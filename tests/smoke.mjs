@@ -65,11 +65,11 @@ test('every published entry exists on disk', () => {
 })
 
 test('the dsh peer survives the runtime compatibility check', () => {
-  // dsh 0.2.2-rc.1 is the single supported generation (v0.28.0). The host
+  // dsh 0.2.3-alpha.1 is the single supported generation (v0.39.0). The host
   // reads engines.dsh when it exists (packages/boot/app-boot/src/plugin-compatibility.ts)
   // and satisfies it with includePrerelease:true, so one open floor is enough.
   const peer = pkg.peerDependencies['@deepseek-ai/dsh']
-  assert.equal(pkg.engines.dsh, '>=0.2.2-rc.1')
+  assert.equal(pkg.engines.dsh, '>=0.2.3-alpha.1')
   assert.equal(peer, pkg.engines.dsh, 'the dsh peer must mirror engines.dsh exactly')
   assert.equal(pkg.engines.node, '>=24.9.0')
   assert.match(peer, /^>=\d+\.\d+\.\d+-[0-9A-Za-z][0-9A-Za-z.-]*$/, 'the floor must carry the rc tag')

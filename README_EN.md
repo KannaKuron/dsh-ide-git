@@ -50,7 +50,7 @@ Both can coexist; this plugin does not replace the built-in panel.
 
 ## Install and open
 
-Requires DSH `>=0.2.2-rc.1`. This release has been fully verified in the `web` profile only; the desktop client reuses the same renderer but has not been verified on a device (see Known limits).
+Requires DSH `>=0.2.3-alpha.1`. This release has been fully verified in the `web` profile only; the desktop client reuses the same renderer but has not been verified on a device (see Known limits).
 
 ```sh
 dsh plugin --profile web add dsh-ide-git
@@ -178,7 +178,7 @@ If the panel takes more than 2 seconds to load, a diagnostic bar appears: phase 
 
 ### Compatibility
 
-- Both `engines.dsh` and the `@deepseek-ai/dsh` peerDependency are `>=0.2.2-rc.1`, open-ended. Compatibility checks prefer `engines.dsh`; peer is a second declaration marked optional.
+- Both `engines.dsh` and the `@deepseek-ai/dsh` peerDependency are `>=0.2.3-alpha.1`, open-ended. Compatibility checks prefer `engines.dsh`; peer is a second declaration marked optional.
 - Settings have one source of truth: `ctx.configForms` is the only entry point, and every row Config field can be written; old `localStorage` config is read only once during upgrade.
 - Built on official public surfaces: the host side uses `webServer.register({ kind: 'prefix' })`, the client side uses the `window.__ModuleLoader__.load({ id, factory })` wrapper and the `slots` service; settings and dictionaries go through the official `configForms` / `locale` registries. Icons are its own SVG; file-type glyphs and the diff block optionally reuse the official `ui-primitives`, falling back to its own drawing when absent.
 - `dsh-better-sidebar` is an optional peer: absent or broken, the plugin still mounts in the native right sidebar.

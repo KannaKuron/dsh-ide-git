@@ -3,6 +3,16 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.39.0 — 2026-11-28
+
+**类型**:chore + breaking(适配 dsh 0.2.3-alpha.2;仅提交到 `alpha适配` 分支)
+
+- **兼容下限抬到 dsh 0.2.3-alpha.1**:`engines.dsh`、`@deepseek-ai/dsh` peerDependency 与 `dsh.plugin.json` 的 `engines.dsh` 同步改为 `>=0.2.3-alpha.1`,不保留更老宿主分支。下限抬升走 0.x minor,按 breaking 处理。
+- **alpha.2 契约复核**:宿主侧仍只使用 `webServer.register({ kind: 'prefix' })` 与可选 `llm` / `sessions`;客户端侧使用的 `conversation.view`、`conversation.input.left`、`plugins.bundle.config`、`sessions.list` 与 `configForms` 在 alpha.2 中契约未变,本轮无功能代码改动。
+- **文档**:中英文 README 的安装要求与兼容性段、`AGENTS.md` 的单代基线全部改到 `>=0.2.3-alpha.1`。
+- **验证**:`npm test` **178/178**;SSR 自检 4/4;`node --check` 与 `git diff --check` 通过。隔离实例(dsh 0.2.3-alpha.2,端口 3098,web profile)真机:插件页显示 v0.39.0,设置卡 `status=ready`,动作条 / 面板放置 / 历史列表 / AI 提交信息 4 个 fold 全部展开,差异位置与日期格式下拉可读;会话顶部 Git 标签打开真实 `squash-fixture` 仓库,HEAD / 本地 / 远程 / 标签树、提交列表、变更 0 与提交框正常;「全部仓库」概览显示「1 个仓库 · 0 处改动」;composer 的仓库 / 分支胶囊显示 `squash-fixture` / `main`,菜单分别列出仓库与 `main` / `alpha` / `gamma`;全程 0 pageerror(仅 3 条 macOS 非 win32 的 Git Bash status 404,属预期)。
+- **范围**:只提交到 `alpha适配` 分支;本轮不合并 `main`、不发 npm。
+
 ## v0.38.1 — 2026-11-27
 
 **类型**:chore(全部仓库概览读取优化,PR #40 by @BearBin1215)

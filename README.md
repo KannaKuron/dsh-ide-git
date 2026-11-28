@@ -50,7 +50,7 @@ DSH 内置的 Git 面板覆盖暂存、提交、还原和历史。这个插件�
 
 ## 安装与打开
 
-要求：DSH `>=0.2.2-rc.1`。本版本只在 `web` profile 做了完整验证；桌面端复用同一套渲染器，但未做真机验证（见「已知限制」）。
+要求：DSH `>=0.2.3-alpha.1`。本版本只在 `web` profile 做了完整验证；桌面端复用同一套渲染器，但未做真机验证（见「已知限制」）。
 
 ```sh
 dsh plugin --profile web add dsh-ide-git
@@ -178,7 +178,7 @@ dsh plugin --profile web add dsh-better-sidebar
 
 ### 兼容性
 
-- `engines.dsh` 与 `@deepseek-ai/dsh` 的 peerDependency 都是 `>=0.2.2-rc.1`，开放下界、不封顶。兼容门禁优先读 `engines.dsh`；peer 是第二份声明，标为 optional。
+- `engines.dsh` 与 `@deepseek-ai/dsh` 的 peerDependency 都是 `>=0.2.3-alpha.1`，开放下界、不封顶。兼容门禁优先读 `engines.dsh`；peer 是第二份声明，标为 optional。
 - 设置只有一份来源：`ctx.configForms` 是唯一入口，每个行 Config 字段都可写；旧的 `localStorage` 配置只在升级时读一次。
 - 站在官方公开面上：宿主半用 `webServer.register({ kind: 'prefix' })` 路由，客户端半用 `window.__ModuleLoader__.load({ id, factory })` 包装与 `slots` 服务；设置卡与词典分别走官方 `configForms` / `locale` 注册表。图标是自带 SVG，文件类型字形与 diff 块可选复用官方 `ui-primitives`，缺失时降级为自绘。
 - `dsh-better-sidebar` 是可选 peer：没装或装坏都不影响本插件挂到原生右侧栏。
