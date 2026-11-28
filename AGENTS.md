@@ -38,7 +38,7 @@
 
 ## 单代基线与大版本清理纪律
 
-- 运行时只服务 `engines.dsh` 声明的下限版本(当前 `>=0.2.3-alpha.1`),不再为更老的 dsh 保留运行时探测分支;下限抬升走 0.x 的 minor,并在 CHANGELOG 标 breaking。
+- 运行时只服务 `engines.dsh` 声明的下限版本(当前 `>=0.2.3-alpha.3`),不再为更老的 dsh 保留运行时探测分支;下限抬升走 0.x 的 minor,并在 CHANGELOG 标 breaking。
 - **每次 dsh 大版本或破坏性 rc 适配,重做一次全仓单代审计**:删除旧设置面(`settings.register` / `settingsScope` / `settings.get`)、旧版本能力探测、按旧宿主物化的资产与夹具、只为旧 host 存在的回退;官方已删除的 API 不保留“以防万一”的路径。
 - 例外必须保留:用户数据迁移(旧 localStorage / 旧物化目录 / 旧 profile 字段)、跨插件主动兼容(如 dsh-ops / FastCtx / ptc / better-sidebar 联动)、可选官方能力缺失时的防御性 fallback。审计时逐条写明保留理由。
 
@@ -77,7 +77,7 @@
    - **没有它** → DSH **原生右侧栏**座位:`ctx.sidebarRightTabs.register({ id: 'dsh-ide-git', kind: 'ide-git', title, guide: [胶囊] })` 加上 keyed slot `sidebar.right.pane.tab`(键同 id)。`guide` **至少要有一项**——原生右侧栏里 guide 胶囊是打开一个 page 类型的唯一入口,没有它 tab 注册了也进不去。
    - 两条通道**永不并存**:原生注册留着 disposer,晚到的 better-sidebar 会先撤掉它再接管(`hostedByBetterSidebar`)。
    - 原生座位不给 cwd:`NativePanel` 从 `useWorkspaces(state => state.items)` 里找 **sessionIds 含当前会话**的 workspace,取它的 `path`——与底座通道的 `scope.cwd` 同源。
-   - **第三座位(独立于上两条,v0.13.0 起,issue #8):主对话区 `conversation.view` 槽**(ui-conversation 的 tab 环,「对话/轨迹」那一排;契约与 dsh-context 相同)。默认注册、由 row Config 字段 `conversationTab`(default true)经 `subscribeRailConfig` **实时**注册/注销;`ConversationPanel` 的 cwd 取 `ctx.get('sessions')` 的 `session.byId[sessionId].cwd`(带 subscribe 跟随)。`dsh.client.inject` 里声明了 `@deepseek-ai/dsh-client-ui-conversation`。回回归:`scripts/conversation-probe.mjs`(含开关翻转与 `/remote` 回退,10 项断言)。
+   - **第三座位(独立于上两条,v0.13.0 起,issue #8):主对话区 `conversation.view` 槽**(ui-conversation 的 tab 环,「对话/轨迹」那一排;契约与 dsh-context 相同)。默认注册、由 row Config 字段 `conversationTab`(default true)经 `subscribeRailConfig` **实时**注册/注销;`ConversationPanel` 的 cwd 取 `ctx.get('sessions')` 的 `session.byId[sessionId].cwd`(带 subscribe 跟随)。`dsh.client.inject` 里声明了 `@deepseek-ai/dsh-client-ui-conversation`。该 view 故意不声明 `accepts`：alpha.3 的 focus 只有 `tool-call` / `request`，而 Git 面板不渲染时间线，声明了只会把用户拽到一个看不到所点内容的 Git 标签。回回归:`scripts/conversation-probe.mjs`(含开关翻转与 `/remote` 回退,10 项断言)。
 7. **布局用测量而不是猜测,而且宽度说了算**。`TabComponentProps` 不携带「我在右栏还是底部面板」的信息,所以只看容器尺寸:`compact`(**宽度 < 400** → 单行头部 + 变更/历史分段,即窄栏 chrome);否则 `width >= 600 且 width >= height * 1.15` → `columns`(三栏);其余 → `stack`(纵向)。**高度没有否决权**:它只参与 `columns` / `stack` 的区分,**绝不能单独触发 `compact`**——v0.1.3 用 `height < 330` 判紧凑,把 1500x300 的底部工作台判成了单栏;v0.3.5 仍留着 `height < 200`,于是 1320x180 的底部面板一拉矮就整块翻成右栏样式(用户报告,v0.3.6 修掉)。回归验证用 `scripts/layout-probe.mjs`(驱动干净实例把面板从 480 拉到 90px,逐档记录实际 chrome 并截图)。不要引入「按面板类型」的分支,也不要硬编码高度。
 8. **服务只在 client 半**。宿主半既没有 `ctx.betterSidebar` 也没有 `sidebarRightTabs`;宿主侧要读侧栏状态只能走它自己的 `/sidebar/*` 路由。宿主半不依赖任何插件;客户端半用 `ctx.get()` **探测**两个宿主服务,一个都没有时只挂样式、什么都不注册,绝不抛错。
 9. **版本两处一致**:`package.json` 与 `dsh.plugin.json` 的 version 必须相同(冒烟测试强制);`files[]` 里列出的每个文件都必须真实存在。
@@ -111,12 +111,12 @@
 
 ## 宿主演进跟随(dsh 升级时必查)
 
-- **Git 预览的 LineDiff(v0.14.3)是 ui-deliverables 审视图(ReviewTab + FileDiff)的逐文件移植**:头部(官方 Menu/PathLabel/Tooltip/图标,均来自 seed)、unified 双列行号、split 双列同步滚动、双侧 Shiki 高亮、± 统计、单边强制单列、5000 行截断——布局与状态层写在 `src/client.js`,其余积木(`useCodeHighlighter`、`languageForPath`、file-diff alias token、Menu/Tooltip/图标)全部来自平台 seed 表。配色自动跟随主题,**布局与功能不会**。
+- **Git 预览的 LineDiff(v0.14.3)是 ui-deliverables 审视图(ReviewTab + FileDiff)的逐文件移植**:头部(官方 Menu/PathLabel/Tooltip/图标,均来自官方 `ui-primitives` 入口)、unified 双列行号、split 双列同步滚动、双侧 Shiki 高亮、± 统计、单边强制单列、5000 行截断——布局与状态层写在 `src/client.js`,其余积木(`useCodeHighlighter`、`languageForPath`、file-diff alias token、Menu/Tooltip/图标)全部来自官方 `ui-primitives` 入口。alpha.3 起该包是 immediately 动态客户端包，`dsh.client.inject` 必须声明它；require 仍保持 guarded，缺包时降级。配色自动跟随主题,**布局与功能不会**。
 - **机制事实(2026-10-08 实证,修正早前结论)**:boot 图行的包**可以**被插件 client bundle require(modules/manifest.ts 解析契约;真机实测 `require('@deepseek-ai/dsh-client-ui-deliverables')` 返回 `{apply, inject}` 不抛错);拿不到 FileDiff 仅因其入口未导出组件——官方一旦 re-export(讨论 #9148),LineDiff 整块删除换官方组件。
 - **cordis ctx 属性直读必须先 inject 声明(v0.21.0 血泪)**:渲染期直接读 `ctx.modelDirectories` 这类官方挂载的服务会抛 `cannot get property "..." without inject`,且炸掉整个宿主 slot(会话视图全白)。正确姿势是模块级 `let xxxRef = null` + 订阅集合,apply 里 `ctx.inject(['服务名'], (svcCtx) => { ...校验形状... xxxRef = svcCtx.get('服务名'); 逐个 notify() })`,组件挂载时加入订阅集合响应注入晚到(同款先例:better-workspace v0.32.x 的 ctx.remote 软注入)。
 - **官方模型目录(ui-model-selection)消费模式(v0.21.0 实证)**:`ctx.modelDirectories.directoryFor(sessionId)` 返回会话级 ModelDirectory;**快照/订阅在 `dir.store` 上**(`dir.store.getSnapshot()` / `dir.store.subscribe(fn)`),`dir.load()` / `dir.select({provider,model,reasoningEffort?})` 直接挂 directory;`select` 内部 `assertAvailable` 对 subagent 会话 throw、失败写 store(`status:'error'`,`error:'code: message'`);state.groups 形如 `{id,name,models:[{id,name,reasoning?}]}`(reasoning.efforts/defaultEffort)。官方 ModelSelect 组件**未从包入口 re-export**(v0.21.0 自绘面板选择器即因此)——入口一旦导出即整体切换。
 - **每次更新插件版本、以及 dsh 升级时,都主动查一遍「官方是否开放了整个预览模块」**(讨论 #9148:https://github.com/deepseek-ai/deepseek-harness/discussions/9148 )。两个落地形态,任一出现即整体切换:
-  1. `ui-primitives` 把行号 diff 渲染提升为 seed 组件(查 `packages/client/ui-primitives/src/index.ts` 导出);
+  1. `ui-primitives` 把行号 diff 渲染提升为一级导出(查 `packages/client/ui-primitives/src/index.ts` 导出);
   2. `ui-deliverables` 的 client 入口 re-export `FileDiff` / `hunkRows` / `splitRows`(查 `packages/client/ui-deliverables/src/client/index.ts` 的导出——机制已实证可行,boot 图行可 require,只差这一行导出)。
   一旦落地:**整体删除 LineDiff 换官方组件**,本节随之作废。
 - **dsh 升级版本时,按序检查三件事**:

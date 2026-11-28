@@ -1,7 +1,7 @@
 # 宿主客户端 API 研究简报(2026-10-07)
 
 面向「Git 面板 → 当前会话输入框插入引用」「文件图标 / diff 渲染复用」「`dsh.client.inject` 机制」三个问题的只读源码研究。
-证据全部来自 DSH 源码 checkout(`/e/project/deepseek-harness`,`git describe` = `dsh-v0.2.1-alpha.1-12-gb0f100fa44`),行号为该 checkout 现状;凡涉兼容性均另核对了 `dsh-v0.1.6-alpha.2`(本插件 `engines.dsh` 下限)与 `dsh-v0.1.7-rc.1` 两个 tag。
+证据最初来自 DSH 源码 checkout(`/e/project/deepseek-harness`,`git describe` = `dsh-v0.2.1-alpha.1-12-gb0f100fa44`);2026-11-28 在 `dsh-v0.2.3-alpha.3` 上复核了 `ui-primitives` / `dsh.client.inject` 两部分并更新了对应结论,其余通道沿用原始证据。
 
 ---
 
@@ -52,7 +52,7 @@
 - 草稿持久化模型 `DraftSnapshot { text, references }`,reference 占 `[offset, offset+length)` 区间、文本等于 clipboardText:`contract/draft-editor.ts:26-38`;`Occurrence`(offset/length/clipboardText/appearance):`draft-editor.ts:101-121`。
 - 未成 chip 的裸 `@name` 文本有 lexicon 扫描**装饰**(纯外观、非状态):`input/decorations.ts:66` 附近;plain-text pick 路径的说明见 `facade.ts:505-517` 注释(「no chip node; the chip look is a scan-derived decoration, never state」)。
 - mention 语法(`@path`,含空格用 `@"path"`,目录尾随 `/`,含控制字符/引号的路径不可表示):`formatFileMention`,`@deepseek-ai/dsh-file-reference/grammar` `grammar.ts:45-57`。
-  - **勘误补充(2026-10-07,实现时核实)**:`@deepseek-ai/dsh-file-reference` **不在 seed 词表**(client/web `src/seed.ts` 仅 react/react-dom/cordis/store/ui-slots/ui-primitives/ui-dockkit),插件客户端半不能 require 它——`formatFileMention` 只能内联等价实现(实现见 src/client.js `fileMentionOf`,与 grammar.ts 语义逐条对齐:目录尾 `/`、含空白 `@"path"`、目录带引号不闭合、控制字符/引号返回不可表示)。上文代码片段同样采用的是内联写法,特此注明以免后人误 require。
+  - **勘误补充(2026-10-07,实现时核实)**:`@deepseek-ai/dsh-file-reference` **不在 alpha.3 的 seed 词表**(client/web `src/seed.ts` 仅 react/jsx-runtime/react-dom/react-dom-client/cordis/zod/react-virtual/store;ui-primitives 等已移到动态包),插件客户端半不能 require 它——`formatFileMention` 只能内联等价实现(实现见 src/client.js `fileMentionOf`,与 grammar.ts 语义逐条对齐:目录尾 `/`、含空白 `@"path"`、目录带引号不闭合、控制字符/引号返回不可表示)。上文代码片段同样采用的是内联写法,特此注明以免后人误 require。
   - **勘误补充 2(2026-10-07,v0.13.5 行级引用实现时核实)**:file-reference 的 grammar/codec **没有行号 / 行段锚点的官方格式**——`FileReferenceCandidate` 只有 `path` + `kind`(types.ts),`formatFileMention` 与序列化 codec 均不携带行信息;想在 `@path` 之后追加行段,官方没有约定,插件用「结构化 chip + 纯文本后缀」的自行约定(chip 先插,行号句随后经 `slash/input-insert-text` 追加在草稿尾部;纯文本兜底时 `@…` 段仍严格按 grammar 生成,用户再编辑该行时 @ 解析不碎)。
 - 输入框的 @ 菜单 source 名为 **`reference`**(trigger `'@'`):ui-reference `src/client/index.ts:47,52-154`。
 
@@ -96,7 +96,7 @@ function mentionFileInComposer(ctx, sessionId, relPath, label) {
 
 ### 结论
 
-`@deepseek-ai/dsh-client-ui-primitives` **在平台 seed 模块表里,插件客户端半无需任何 inject 即可同步 require**,smoke BASELINE 也已放行。变更列表要的「文件图标 + 颜色」与 diff 预览要的「语法高亮」都有现成导出:
+`@deepseek-ai/dsh-client-ui-primitives` 的导出仍然可用,但 **alpha.3 起它已不在平台 seed 模块表里**:`packages/client/ui-primitives/package.json` 是 `dsh.client.platform: 'web'` + `immediately: true` 的动态客户端包(根与 `./client` 同导出)。插件必须在 `dsh.client.inject` 里声明 `@deepseek-ai/dsh-client-ui-primitives`,保证本包 factory 物化前该行已到达;标准 web-app roster 已含此行,自定义 roster 需要在 `ui-renderer` 前加行。变更列表要的「文件图标 + 颜色」与 diff 预览要的「语法高亮」都有现成导出:
 
 | 需求 | 导出 | 位置 |
 |---|---|---|
@@ -117,7 +117,7 @@ function mentionFileInComposer(ctx, sessionId, relPath, label) {
 
 ### 能直接 require 的 / 做不到的
 
-**能直接 require(全部来自 seed 词表,与 BASELINE 一一对应)**:
+**能直接从 `ui-primitives` 入口 require(动态包,不是 seed 词表;入口导出仍与 BASELINE 对应)**:
 
 - 上表全部 primitives 导出;以及 `Tag`、`Pill`、`SegmentedTabs`、`Menu`/`MenuSurface`、`Modal`、`Tooltip`、`JsonTree`、`TerminalBlock`、`ReadBlock`、`relativeTime`、`fileSizeText`、`writeClipboard` 等(index.ts:6-115 全量)。
 
@@ -128,9 +128,9 @@ function mentionFileInComposer(ctx, sessionId, relPath, label) {
 
 ### require 的前置条件(与问题 3 呼应)
 
-- seed 词表 = 平台单例模块表,**任何 bundle 的 require 第一步就命中**:client/web `src/seed.ts:24-38`(react、react/jsx-runtime、react-dom、react-dom/client、`@deepseek-ai/cordis`、`@deepseek-ai/dsh-client-store`、`@deepseek-ai/dsh-client-ui-slots`、`@deepseek-ai/dsh-client-ui-primitives`、`@deepseek-ai/dsh-client-ui-dockkit`)。
-- **不需要**在 package.json 的 `dsh.client.inject` 里加 `@deepseek-ai/dsh-client-ui-primitives`;smoke BASELINE(`tests/smoke.mjs:27-36`)已放行该 require。
-- 版本覆盖:`dsh-v0.1.6-alpha.2` 与 `dsh-v0.1.7-rc.1` 的 seed.ts 均已含 ui-primitives(已核两 tag 的 `packages/client/web/src/seed.ts` 第 16/36 行),服务范围内全版本可用。历史纪律(AGENTS「不引用 ui-primitives 图标集」)指的是 0.1.6 的**图标子集退役**波及底座一事——`icons/` 子目录仍按 index.ts:109 的 `export *` 暴露,新引用仍建议只取稳定导出(FileTypeIcon/PathLabel 这类一级导出),规避图标集再退役。
+- alpha.3 的 seed 词表只剩八个平台单例:client/web `src/seed.ts`(react、react/jsx-runtime、react-dom、react-dom/client、`@deepseek-ai/cordis`、`zod`、`@tanstack/react-virtual`、`@deepseek-ai/dsh-client-store`)。`ui-slots` / `ui-primitives` / `ui-dockkit` 都已改成 `immediately: true` 的动态客户端包。
+- **必须**在 package.json 的 `dsh.client.inject` 里声明 `@deepseek-ai/dsh-client-ui-primitives`(本插件已声明);只放行 smoke BASELINE 的 require 不够,加载器需要该行作为前置边。
+- 版本覆盖:alpha.3 的 `packages/client/ui-primitives/package.json` 同时导出 `.` 与 `./client`;已构建插件 require 包根仍拿到同一组浏览器导出(官方兼容承诺)。历史纪律(AGENTS「不引用 ui-primitives 图标集」)指的是 0.1.6 的**图标子集退役**波及底座一事——新引用仍建议只取稳定导出(FileTypeIcon/PathLabel 这类一级导出),规避图标集再退役。
 
 ---
 
@@ -138,7 +138,7 @@ function mentionFileInComposer(ctx, sessionId, relPath, label) {
 
 ### 一句话结论
 
-`dsh.client.inject` 声明的是「这些包的 client bundle 必须在本包 factory 物化**之前到达**」的模块图加载前置(同时作为 Cordis entry 组合边与 HMR prune 的 retain 边);它**不决定 Cordis 插件激活顺序**(那由 fiber service waiting 决定),对 boot 图里不存在的名字**静默跳过**——因此把 seed 词(如 ui-primitives)写进 inject 没有任何效果,而写 ui-conversation 这类真实包能保证 `require` 时其 factory 已注册,但**服务可用性仍要靠 Cordis 服务等待 / `ctx.get` 探测**。
+`dsh.client.inject` 声明的是「这些包的 client bundle 必须在本包 factory 物化**之前到达**」的模块图加载前置(同时作为 Cordis entry 组合边与 HMR prune 的 retain 边);它**不决定 Cordis 插件激活顺序**(那由 fiber service waiting 决定),对 boot 图里不存在的名字**静默跳过**——因此把只在平台 seed 表里的名字(如 `react`)写进 inject 没有额外效果;而 `ui-primitives` / `ui-conversation` 这类真实 boot 行写进 inject 才能保证 `require` 时其 factory 已注册,但**服务可用性仍要靠 Cordis 服务等待 / `ctx.get` 探测**。
 
 ### 证据(文件:行号)
 
@@ -152,8 +152,8 @@ function mentionFileInComposer(ctx, sessionId, relPath, label) {
 
 ### 对本插件的实际含义
 
-- 现有 inject 四项(locale / ui-slots / modules / ui-conversation)里,`@deepseek-ai/dsh-client-ui-conversation` 是真实 boot 行 → 保证本插件 client.js 物化前其 bundle 已注册,`ctx.get('conversation')` 在 Cordis 服务等待语义下可用;其余三项若与图不符也只是静默跳过(v0.12.1 清理 `dsh-client-runtime` 死引用前后行为一致的原理)。
-- 若日后要 require 非 seed 包(不建议,见问题 2),除 inject 外还需该包确实被 boot 图收编(它是某个 row 或被别的 row inject);seed 词表(问题 2 列表)永远不需要 inject。
+- 现有 inject 六项(locale / ui-slots / ui-primitives / ui-settings / modules / ui-conversation)里,`@deepseek-ai/dsh-client-ui-primitives` 与 `@deepseek-ai/dsh-client-ui-conversation` 都是真实 boot 行 → 保证本插件 client.js 物化前其 bundle 已注册;`ctx.get('conversation')` 在 Cordis 服务等待语义下可用。其余项若与图不符只是静默跳过(v0.12.1 清理 `dsh-client-runtime` 死引用前后行为一致的原理)。
+- 若日后要 require 非 seed 包(不建议,见问题 2),除 inject 外还需该包确实被 boot 图收编(它是某个 row 或被别的 row inject);平台 seed 词表(react 等)不需要 inject。
 
 ---
 
@@ -161,4 +161,4 @@ function mentionFileInComposer(ctx, sessionId, relPath, label) {
 
 1. **插入输入框**:能。推荐 `ctx.get('conversation')?.input.for(ctx.get('sessions').scope(sessionId)).insertReference(ref, span)` + `focus()`;@文件 = `{ source:'reference', ref:'@path'('@"p a t h"' 含空格), appearance:'file', clipboardText:'@path' }`,草稿里是 chip、对模型是 `@path` 原文;`inputTriggers…openReference` 是预览不是插入;0.1.6-alpha.2 起全可用。
 2. **图标与渲染**:能。`FileTypeIcon` + `PathLabel`(列表行)、`DiffBlock` / `CodeBlock` / `useCodeHighlighter`(diff 预览)全部来自 ui-primitives,seed 直取、无需 inject、BASELINE 已放行;聊天文件 chip = `MarkdownText` + ui-deliverables 的 `chatFileMentions` 投影,不可反向用于插入。
-3. **inject 机制**:到达顺序前置 + entry 组合边 + retain 边;不影响 Cordis 激活顺序;图外名字静默跳过;seed 词写了等于没写(system.ts:251-279 / 325-337)。
+3. **inject 机制**:到达顺序前置 + entry 组合边 + retain 边;不影响 Cordis 激活顺序;图外名字静默跳过;平台 seed 词写了等于没写,`ui-primitives` 这类动态包必须写(system.ts:251-279 / 325-337)。

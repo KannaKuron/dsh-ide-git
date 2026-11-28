@@ -65,11 +65,11 @@ test('every published entry exists on disk', () => {
 })
 
 test('the dsh peer survives the runtime compatibility check', () => {
-  // dsh 0.2.3-alpha.1 is the single supported generation (v0.39.0). The host
+  // dsh 0.2.3-alpha.3 is the single supported generation (v0.40.0). The host
   // reads engines.dsh when it exists (packages/boot/app-boot/src/plugin-compatibility.ts)
   // and satisfies it with includePrerelease:true, so one open floor is enough.
   const peer = pkg.peerDependencies['@deepseek-ai/dsh']
-  assert.equal(pkg.engines.dsh, '>=0.2.3-alpha.1')
+  assert.equal(pkg.engines.dsh, '>=0.2.3-alpha.3')
   assert.equal(peer, pkg.engines.dsh, 'the dsh peer must mirror engines.dsh exactly')
   assert.equal(pkg.engines.node, '>=24.9.0')
   assert.match(peer, /^>=\d+\.\d+\.\d+-[0-9A-Za-z][0-9A-Za-z.-]*$/, 'the floor must carry the rc tag')
@@ -78,6 +78,20 @@ test('the dsh peer survives the runtime compatibility check', () => {
   // releases are prereleases, which a plain range excludes before the host gate
   // ever runs (ERR_PNPM_NO_MATCHING_VERSION for the whole install).
   assert.equal(pkg.peerDependenciesMeta?.['@deepseek-ai/dsh']?.optional, true)
+})
+
+test('client half injects the alpha.3 dynamic ui-primitives row', () => {
+  // alpha.3 moved ui-slots / ui-primitives / ui-dockkit out of the platform
+  // seed table into immediately-loaded client plugins (packages/client/web/src/seed.ts
+  // no longer lists ui-primitives). The guarded require at src/client.js:43 still
+  // degrades when the row is absent, but a custom web roster would otherwise
+  // materialize this factory before the primitives factory and permanently fall
+  // back to the hand-drawn glyphs. Declare the row so the loader arrives it first.
+  assert.ok(Array.isArray(pkg.dsh.client.inject), 'dsh.client.inject must stay an array')
+  assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-primitives'),
+    'alpha.3 requires the ui-primitives row as a client load-order dependency')
+  assert.equal(new Set(pkg.dsh.client.inject).size, pkg.dsh.client.inject.length,
+    'dsh.client.inject must not list a package twice')
 })
 
 test('cordis patch mounts exactly one row named dsh-ide-git', () => {
@@ -485,6 +499,17 @@ test('the conversation seat convergence is a controlled loop with a content trig
     'probing the host structure rides a try/catch: a missing scrollport skips silently')
 })
 
+test('immersive width handles are hidden by descent, not sibling adjacency', () => {
+  // alpha.3 renders the scroll body through the conversation.hero.frame slot.
+  // A third-party frame occupant wraps it in [data-slot-children], so the old
+  // [data-conversation-scroll] ~ [data-width-handle] rule silently stops
+  // matching. The content root is stable; reach the handles from there.
+  assert.match(client, /\[data-conversation-content\]:has\(\.dig-conversation-seat\[data-immersive="1"\]\) \[data-width-handle\]\{display:none\}/,
+    'the hide rule must descend from the conversation content root')
+  assert.doesNotMatch(client, /\[data-conversation-scroll\][^\n]*~ \[data-width-handle\]/,
+    'the width handle must not depend on being a following sibling of the scroll body')
+})
+
 test('client API base is mount-relative (sub-path support, issue #4)', () => {
   // dsh 0.1.7 serves the shell with <base href="./">: document.baseURI is the
   // mount the page loaded from, and fetch() resolves relative URLs against it.
@@ -733,6 +758,10 @@ test('client half has three doors: better-sidebar, native right sidebar, convers
   assert.match(client, /return value !== false/, 'an absent or true field means the tab is shown')
   assert.match(client, /slots\.inject\('conversation\.view', \(\) => slots\.register\(/)
   assert.match(client, /name: 'conversation\.view', id: CONVERSATION_VIEW_ID, order: 30, locale: LOCALE_NS/)
+  const viewSeat = client.slice(client.indexOf("slots.inject('conversation.view'"), client.indexOf("'dsh-ide-git: conversation view tab'"))
+  assert.ok(viewSeat.length > 0, 'the conversation view registration must stay sliceable')
+  assert.doesNotMatch(viewSeat, /accepts:\s*\[/,
+    'the Git tab renders no timeline, so it must not claim a tool-call/request focus kind')
   // The seat follows the setting live through the rail-config watchers.
   assert.match(client, /const unsubscribe = subscribeRailConfig\(sync\)/)
   const registrations = client.match(/registerTab\(/g) || []

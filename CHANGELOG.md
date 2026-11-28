@@ -3,6 +3,18 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.40.0 — 2026-11-29
+
+**类型**:chore + breaking(适配 dsh 0.2.3-alpha.3;仅提交到 `alpha适配` 分支)
+
+- **兼容下限抬到 dsh 0.2.3-alpha.3**:`engines.dsh`、`@deepseek-ai/dsh` peerDependency 与 `dsh.plugin.json` 的 `engines.dsh` 同步改为 `>=0.2.3-alpha.3`,不保留更老宿主分支。下限抬升走 0.x minor,按 breaking 处理。
+- **ui-primitives 改为动态客户端包(alpha.3)**:alpha.3 的 `packages/client/web/src/seed.ts` 只剩八个平台单例,`ui-primitives` 变成 `immediately: true` 的动态包。`dsh.client.inject` 补声明 `@deepseek-ai/dsh-client-ui-primitives`,保证本包 factory 物化前该行已到达;标准 web-app roster 已含此行,自定义 roster 需要在 `ui-renderer` 前加行。`src/client.js` 的 require 仍是 guarded,缺包时图标 / 差异块继续降级。
+- **沉浸态宽度手柄改用后代选择器**:alpha.3 的 `conversation.hero.frame` 槽可能把滚动区包进 `[data-slot-children]`,原来的 `[data-conversation-scroll] ~ [data-width-handle]` 会失效,全出血 Git 面板上仍会露出并拖动宽度手柄。改为从 `[data-conversation-content]` 向下匹配 `[data-width-handle]`,不依赖兄弟关系。
+- **conversation view 明确不声明 `accepts`**:alpha.3 的 focus 只有 `tool-call` / `request`,`openView` 只打开声明了对应 kind 的 view。Git 面板不渲染时间线,声明 focus 会把用户拽到一个看不到所点内容的 Git 标签,因此保持不声明并在注册处写明理由。
+- **文档**:中英文 README 的安装要求与兼容性段、`AGENTS.md` 的单代基线全部改到 `>=0.2.3-alpha.3`;`docs/research/host-api-notes.md` 的 seed / inject 结论按 alpha.3 改写(ui-primitives 必须 inject)。
+- **验证**:`npm test` **180/180**;SSR 自检 4/4;`node --check` 与 `git diff --check` 通过。隔离实例(dsh 0.2.3-alpha.3,端口 3101,web profile)真机:插件页显示 Git 工具窗口 v0.40.0;设置卡 4 个 fold(动作条 / 面板放置 / 历史列表 / AI 提交信息)全部展开;会话标签环在「对话 / 轨迹」旁出现 Git 标签,面板加载真实 `squash-fixture` 仓库(HEAD / 本地 / 远程 / 标签树、提交列表、变更 0 与提交框正常);composer 的仓库 / 分支胶囊显示 `squash-fixture` / `main`;Git 视图沉浸态下 `.dig-conversation-seat[data-immersive="1"]` 存在,两个 `[data-width-handle]` 的 computed `display` 均为 `none`;全程 0 pageerror(仅 3 条 macOS 非 win32 的 Git Bash status 404,属预期)。
+- **范围**:只提交到 `alpha适配` 分支;本轮不合并 `main`、不发 npm。
+
 ## v0.39.0 — 2026-11-28
 
 **类型**:chore + breaking(适配 dsh 0.2.3-alpha.2;仅提交到 `alpha适配` 分支)

@@ -19690,12 +19690,14 @@ window.__ModuleLoader__.load({
          stay reachable even though the plain input card is hidden, or a user
          sitting in the Git view could never approve anything. */
       '[data-conversation-scroll]:has(.dig-conversation-seat[data-immersive="1"]) > [data-composer-seat]:not(:has([data-approval-key],[data-question-key],[data-plan-review-key])){display:none}',
-      /* The transcript-width drag strips are FOLLOWING SIBLINGS of the shared
-         scroller (children of the conversation body), full-height and
+      /* The transcript-width drag strips live in the shared conversation body
+         (siblings of the scroller in the current skeleton), full-height and
          z-index 8: over a full-bleed Git pane they glow and drag straight
-         through it. Same sibling combinator lesson dsh-context recorded in
-         its own issue #50 — a descendant combinator here matches nothing. */
-      '[data-conversation-scroll]:has(.dig-conversation-seat[data-immersive="1"]) ~ [data-width-handle]{display:none}',
+         through it. Reach them from the content root by DESCENT, not by a
+         sibling combinator: alpha.3's `conversation.hero.frame` slot may wrap
+         the scroller in a `[data-slot-children]` layer, and then the handle is
+         no longer a sibling of `[data-conversation-scroll]`. */
+      '[data-conversation-content]:has(.dig-conversation-seat[data-immersive="1"]) [data-width-handle]{display:none}',
       /* ---- native preview tab (external diff preview) ---- */
       /* The body mounts straight into the right-sidebar pane: full height,
          internal scrolling in the body region, a one-line header for the
@@ -21476,6 +21478,11 @@ window.__ModuleLoader__.load({
             const enabled = conversationTabEnabled()
             if (enabled === true && offView === null) {
               try {
+                /* Deliberately no `accepts`: alpha.3 opens a view for a
+                   tool-call/request focus only when the definition claims that
+                   kind. This seat renders the Git workspace, not the timeline,
+                   so claiming a focus kind would yank the user to a Git tab
+                   that cannot show the thing they clicked. */
                 offView = slots.inject('conversation.view', () => slots.register(
                   { name: 'conversation.view', id: CONVERSATION_VIEW_ID, order: 30, locale: LOCALE_NS, label: () => t('title') },
                   view,
