@@ -3,6 +3,16 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.38.2 — 2026-11-30
+
+**类型**:fix([PR #41](https://github.com/KannaKuron/dsh-ide-git/pull/41) by @BearBin1215:全部仓库按钮被固定宽度挤压)
+
+- **根因**:顶栏的「全部仓库 / 当前仓库」切换按钮同时带 `dig-icon-btn`、`dig-icon-btn-small`、`dig-viewmode` 三个类。`.dig-icon-btn-small` 把宽度固定为 20px,而 `.dig-viewmode` 是单类选择器,同权重下被后写的 20px 覆盖;文本被压进 20px,图标与文字重叠。
+- **修法**:宽度声明改为 `.dig-icon-btn.dig-viewmode{...}`(两个 class),只提高选择器特异性;布局、颜色、交互与其他按钮均未变。
+- **回归测试**:既有 smoke 断言新增一行,锁定该组合选择器,防止后续又退回单类 `.dig-viewmode` 而被 `.dig-icon-btn-small` 覆盖。
+- **验证**:`npm test` **178/178**;`node --check` 与 `git diff --check` 通过;SSR 自检 4/4。纯 CSS 修复,未另起浏览器实例做像素级复验。
+- **链接**:[PR #41](https://github.com/KannaKuron/dsh-ide-git/pull/41)、[issue #37](https://github.com/KannaKuron/dsh-ide-git/issues/37)
+
 ## v0.38.1 — 2026-11-27
 
 **类型**:chore(全部仓库概览读取优化,PR #40 by @BearBin1215)
