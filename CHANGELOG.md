@@ -25,6 +25,17 @@
 - **验证**:`npm test` **178/178**;SSR 自检 4/4;`node --check` 与 `git diff --check` 通过。隔离实例(dsh 0.2.3-alpha.2,端口 3098,web profile)真机:插件页显示 v0.39.0,设置卡 `status=ready`,动作条 / 面板放置 / 历史列表 / AI 提交信息 4 个 fold 全部展开,差异位置与日期格式下拉可读;会话顶部 Git 标签打开真实 `squash-fixture` 仓库,HEAD / 本地 / 远程 / 标签树、提交列表、变更 0 与提交框正常;「全部仓库」概览显示「1 个仓库 · 0 处改动」;composer 的仓库 / 分支胶囊显示 `squash-fixture` / `main`,菜单分别列出仓库与 `main` / `alpha` / `gamma`;全程 0 pageerror(仅 3 条 macOS 非 win32 的 Git Bash status 404,属预期)。
 - **范围**:只提交到 `alpha适配` 分支;本轮不合并 `main`、不发 npm。
 
+## v0.38.2 — 2026-11-30
+
+**类型**:fix([PR #41](https://github.com/KannaKuron/dsh-ide-git/pull/41) by @BearBin1215:全部仓库按钮被固定宽度挤压)
+
+- **根因**:顶栏的「全部仓库 / 当前仓库」切换按钮同时带 `dig-icon-btn`、`dig-icon-btn-small`、`dig-viewmode` 三个类。`.dig-icon-btn-small` 把宽度固定为 20px,而 `.dig-viewmode` 是单类选择器,同权重下被后写的 20px 覆盖;文本被压进 20px,图标与文字重叠。
+- **修法**:宽度声明改为 `.dig-icon-btn.dig-viewmode{...}`(两个 class),只提高选择器特异性;布局、颜色、交互与其他按钮均未变。
+- **回归测试**:既有 smoke 断言新增一行,锁定该组合选择器,防止后续又退回单类 `.dig-viewmode` 而被 `.dig-icon-btn-small` 覆盖。
+- **验证**:`npm test` **178/178**;`node --check` 与 `git diff --check` 通过;SSR 自检 4/4。纯 CSS 修复,未另起浏览器实例做像素级复验。
+- **链接**:[PR #41](https://github.com/KannaKuron/dsh-ide-git/pull/41)、[issue #37](https://github.com/KannaKuron/dsh-ide-git/issues/37)
+- **并入**:本条目来自 `main` 分支的 v0.38.2 发布线,已随本轮合并进入 `alpha适配`;alpha 分支版本仍为 v0.40.0。
+
 ## v0.38.1 — 2026-11-27
 
 **类型**:chore(全部仓库概览读取优化,PR #40 by @BearBin1215)

@@ -2611,6 +2611,8 @@ test('every repository in the workspace gets its own card (issue #37)', () => {
     'the narrow sidebar gets exactly one column')
   assert.ok(client.includes("'.dig-all-card{position:relative;"), 'cards are positioned inside the panel (no fixed overlays)')
   assert.ok(client.includes("'.dig-all-diff .dig-lf-body{max-height:300px}'"), 'a card diff scrolls inside its own box')
+  assert.ok(client.includes("'.dig-icon-btn.dig-viewmode{gap:4px;width:auto;padding:0 6px;flex:none;color:var(--dsw-alias-label-secondary)}'"),
+    'the overview toggle outranks the 20px icon-button width (PR #41)')
   for (const key of ['all.show', 'all.back', 'all.summary', 'all.retry', 'all.open']) {
     assert.equal((client.match(new RegExp("'" + key.replace(/\./g, '\\.') + "':", 'g')) || []).length, 21,
       '21 gates carry ' + key)
