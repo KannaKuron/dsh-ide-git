@@ -19168,7 +19168,7 @@ window.__ModuleLoader__.load({
       '.dig-banner{display:flex;align-items:center;gap:8px;padding:4px 8px;flex:none;color:var(--dsw-alias-state-error-primary)}',
       '.dig-note{display:flex;align-items:center;gap:8px;padding:4px 8px;flex:none;color:var(--dsw-alias-label-secondary)}',
       /* ---- cross-repository overview (issue #37) ---- */
-      '.dig-viewmode{gap:4px;width:auto;padding:0 6px;flex:none;color:var(--dsw-alias-label-secondary)}',
+      '.dig-icon-btn.dig-viewmode{gap:4px;width:auto;padding:0 6px;flex:none;color:var(--dsw-alias-label-secondary)}',
       '.dig-viewmode:hover{color:var(--dsw-alias-label-primary)}',
       '.dig-viewmode-on{background:var(--dsw-alias-interactive-bg-active,var(--dsw-alias-interactive-bg-hover));color:var(--dsw-alias-label-primary)}',
       '.dig-viewmode-label{font-size:12px;white-space:nowrap}',
