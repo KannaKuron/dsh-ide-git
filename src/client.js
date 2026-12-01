@@ -19423,7 +19423,9 @@ window.__ModuleLoader__.load({
          html.dab-input-frost marker); without the plugin the extra layer is
          transparent over the stock opaque fallback. */
       '.dig-pick{display:flex;flex-direction:column;gap:2px;width:300px;max-width:100%;min-height:0;color:var(--dsw-alias-label-primary)}',
-      '.dig-pick-search{position:sticky;top:0;z-index:1;padding:2px 2px 6px;background:transparent}',
+      /* Reserve the 2px focus outline plus its 2px offset inside the menu's
+         scrollport; keep this strip from shrinking when the list is tall. */
+      '.dig-pick-search{position:sticky;top:0;z-index:1;flex:none;padding:4px 4px 6px;background:transparent}',
       /* v0.27.2: the search field never paints its own fill. It sits directly on
          the popover surface, so it fades and frosts with the menu instead of
          stacking a second opaque layer over it (the old layer pin made this
@@ -19462,14 +19464,11 @@ window.__ModuleLoader__.load({
       '.dig-tree{display:flex;flex-direction:column;min-height:0;flex:1;position:relative}',
       '.dig-tree-scroll{flex:1;overflow:auto;padding-bottom:6px}',
       '.dig-section{display:flex;flex-direction:column}',
-      '.dig-section-head{display:flex;align-items:center;gap:4px;width:100%;padding:3px 8px;border:none;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-weight:600;cursor:pointer;text-align:left}',
+      // Section headers can be buttons or divs; include padding in their 100% width.
+      '.dig-section-head{display:flex;align-items:center;gap:4px;box-sizing:border-box;width:100%;padding:3px 8px;border:none;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-weight:600;cursor:pointer;text-align:left}',
       '.dig-section-head-static{cursor:default;padding-left:20px}',
       '.dig-section-head:hover{color:var(--dsw-alias-label-primary)}',
-      // The header became a DIV (it now holds buttons), and a div is content-box
-      // while a button is border-box: without this, width:100% plus its own padding
-      // overflowed the pane by 16px and clipped the last toolbar icon (reported on
-      // v0.3.8).
-      '.dig-changes-head{cursor:default;gap:2px;box-sizing:border-box}',
+      '.dig-changes-head{cursor:default;gap:2px}',
       '.dig-section-toggle{display:flex;align-items:center;gap:4px;flex:1;min-width:0;padding:0;border:none;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-align:left}',
       '.dig-folder{display:flex;flex-direction:column}',
       '.dig-branch-folder{display:flex;flex-direction:column}',
