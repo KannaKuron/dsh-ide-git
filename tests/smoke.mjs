@@ -1080,7 +1080,7 @@ function paneCore() {
   const exported = 'return { PANES_KEY: PANES_KEY, PANE_LIMITS: PANE_LIMITS, PANE_DEFAULTS: PANE_DEFAULTS,'
     + ' PANE_CHROME_KEYS: PANE_CHROME_KEYS, PANE_BUCKETS: PANE_BUCKETS, PANE_GUTTER_PX: PANE_GUTTER_PX,'
     + ' PANE_MAIN_FLOOR_PX: PANE_MAIN_FLOOR_PX,'
-    + ' panBucket: panBucket, normalizePanes: normalizePanes, withPaneRatio: withPaneRatio, paneGeometry: paneGeometry }'
+    + ' panBucket: panBucket, normalizePanes: normalizePanes, withPaneRatio: withPaneRatio, paneGeometry: paneGeometry, samePaneSizes: samePaneSizes }'
   return new Function(client.slice(start, end) + '\n' + exported)()
 }
 
@@ -1186,6 +1186,109 @@ test('the pane clamps hold at both ends and never shrink a pane below its own bo
   const folded = core.paneGeometry('stack', tall, core.normalizePanes({ treeOpen: false, panes: { 'stack:tall': { changes: 1 } } }))
   assert.equal(folded.overrides.tree, undefined)
   assert.equal(folded.overrides.changes, core.PANE_LIMITS['stack:changes'].max)
+})
+
+function paneStyleFor(layout, byWidth, key) {
+  const start = client.indexOf('const paneStyle = (key) => {')
+  const end = client.indexOf('\n      /* A divider is a control', start)
+  assert.ok(start >= 0 && end > start, 'the actual inline pane style must be available')
+  return new Function('paneLayout', 'paneByWidth', 'key', client.slice(start, end) + '\nreturn paneStyle(key)')(layout, byWidth, key)
+}
+
+function paneDragHarness(chrome, box, treeOpen, initial, borders) {
+  const core = paneCore()
+  const start = client.indexOf('const dragPane = (key, rawPx) => {')
+  const end = client.indexOf('\n      /* One write per gesture', start)
+  assert.ok(start >= 0 && end > start, 'the actual drag clamp must be available')
+  const byWidth = chrome === 'columns'
+  let measured = { ...initial }
+  let sizes = measured
+  const panesRef = { current: core.normalizePanes({ treeOpen }) }
+  const drag = new Function('measurePanes', 'setPaneSizes', 'paneGeometry', 'chrome', 'paneBox', 'panesRef',
+    'paneByWidth', 'commitPanes', 'withPaneRatio', 'samePaneSizes', client.slice(start, end) + '\nreturn dragPane')(
+    () => ({ ...measured }), (update) => { sizes = update(sizes) }, core.paneGeometry, chrome, box, panesRef,
+    byWidth, (next) => { panesRef.current = next }, core.withPaneRatio, core.samePaneSizes)
+  const style = (key) => paneStyleFor(core.paneGeometry(chrome, box, panesRef.current, measured), byWidth, key)
+  return {
+    style,
+    config: () => panesRef.current,
+    reset(key) {
+      panesRef.current = core.withPaneRatio(panesRef.current, core.panBucket(chrome, box), key, null)
+      return style(key)
+    },
+    move(key, raw) {
+      drag(key, raw)
+      const inline = style(key)
+      const axis = key === 'diff' || !byWidth ? 'height' : 'width'
+      // Model the CSS box only; drag clamping and generated styles above are the
+      // production implementation. A content-box write adds the border again.
+      measured = { ...measured, [key]: Math.round(parseFloat(inline[axis]) + (inline.boxSizing === 'border-box' ? 0 : borders[key])) }
+      const layout = core.paneGeometry(chrome, box, panesRef.current, measured)
+      return { size: measured[key], max: layout.limits[key].max, inline }
+    },
+  }
+}
+
+test('only overridden pane sizes include their borders, and reset removes that override', () => {
+  for (const chrome of ['stack', 'compact', 'columns']) {
+    const core = paneCore()
+    const box = chrome === 'columns' ? { width: 1000, height: 600 } : { width: 380, height: 900 }
+    const bucket = core.panBucket(chrome, box)
+    for (const key of core.PANE_CHROME_KEYS[chrome]) {
+      const fresh = core.paneGeometry(chrome, box, core.normalizePanes(null))
+      assert.equal(paneStyleFor(fresh, chrome === 'columns', key), null, chrome + ':' + key + ' keeps its stylesheet default')
+      const config = core.withPaneRatio(core.normalizePanes(null), bucket, key, 0.3)
+      const layout = core.paneGeometry(chrome, box, config)
+      const dimension = key === 'diff' || chrome !== 'columns' ? 'Height' : 'Width'
+      const inline = paneStyleFor(layout, chrome === 'columns', key)
+      assert.deepEqual(inline, {
+        [dimension.toLowerCase()]: layout.overrides[key] + 'px',
+        ['max' + dimension]: layout.overrides[key] + 'px',
+        boxSizing: 'border-box',
+      }, chrome + ':' + key + ' uses an outer-box size, including restored ratios')
+      const reset = core.withPaneRatio(config, bucket, key, null)
+      assert.equal(paneStyleFor(core.paneGeometry(chrome, box, reset), chrome === 'columns', key), null)
+    }
+  }
+})
+
+test('repeated over-limit pane drags stop and never creep during the return gesture', () => {
+  const cases = [
+    ...['stack', 'compact'].flatMap((chrome) => [true, false].map((treeOpen) => ({
+      chrome, treeOpen, box: { width: 380, height: 700 }, key: 'changes', initial: { tree: 200, changes: 300 },
+    }))),
+    { chrome: 'stack', treeOpen: true, box: { width: 500, height: 700 }, key: 'tree', initial: { tree: 200, changes: 300 } },
+    { chrome: 'compact', treeOpen: true, box: { width: 380, height: 700 }, key: 'tree', initial: { tree: 200, changes: 300 } },
+    { chrome: 'columns', treeOpen: true, box: { width: 1000, height: 600 }, key: 'tree', initial: { tree: 200, changes: 290 } },
+    { chrome: 'columns', treeOpen: true, box: { width: 1000, height: 600 }, key: 'changes', initial: { tree: 200, changes: 290 } },
+    { chrome: 'columns', treeOpen: true, box: { width: 1000, height: 600 }, key: 'diff', initial: { tree: 200, changes: 290, diff: 200 } },
+  ]
+  for (const item of cases) {
+    for (const border of [1, 2 / 3]) {
+      const label = item.chrome + ':' + item.key + ' tree=' + item.treeOpen + ' border=' + border
+      const harness = paneDragHarness(item.chrome, item.box, item.treeOpen, item.initial, { [item.key]: border })
+      const initial = item.initial[item.key]
+      assert.equal(harness.style(item.key), null, label + ' starts without an override')
+      assert.equal(harness.move(item.key, initial + 8).size, initial + 8, label + ' follows an in-range drag 1:1')
+      const stopped = harness.move(item.key, 1000)
+      for (const raw of [1100, 1200, 1150, 1100, 1050, 1000]) {
+        const next = harness.move(item.key, raw)
+        assert.equal(next.size, stopped.size, label + ' stays still beyond the limit, including reverse mouse movement')
+        assert.equal(next.max, stopped.max, label + ' keeps a stable upper limit')
+      }
+      assert.equal(harness.move(item.key, stopped.size - 8).size, stopped.size - 8, label + ' follows back inside the range')
+      assert.equal(harness.reset(item.key), null, label + ' resets to stylesheet sizing')
+    }
+  }
+})
+
+test('border-box pane sizing preserves the cramped first-drag protection', () => {
+  const harness = paneDragHarness('columns', { width: 674, height: 482 }, true,
+    { tree: 201, changes: 291 }, { tree: 1 })
+  assert.equal(harness.move('tree', 209).size, 209, 'the first drag grows from the measured size instead of shrinking')
+  const stopped = harness.move('tree', 1000)
+  assert.equal(674 - 16 - stopped.size - 291, paneCore().PANE_MAIN_FLOOR_PX)
+  assert.equal(harness.move('tree', 1100).size, stopped.size, 'the relaxed ceiling stays stable too')
 })
 
 test('the pane dividers are draggable, touch-safe and keyboard reachable', () => {

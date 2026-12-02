@@ -16128,7 +16128,9 @@ window.__ModuleLoader__.load({
         if (px === undefined) return null
         // The diff always takes its size as a height, in every chrome.
         const vertical = key === 'diff' ? true : paneByWidth === false
-        return vertical ? { height: px + 'px', maxHeight: px + 'px' } : { width: px + 'px', maxWidth: px + 'px' }
+        return vertical
+          ? { height: px + 'px', maxHeight: px + 'px', boxSizing: 'border-box' }
+          : { width: px + 'px', maxWidth: px + 'px', boxSizing: 'border-box' }
       }
 
       /* A divider is a control, so it only exists when it can actually move
