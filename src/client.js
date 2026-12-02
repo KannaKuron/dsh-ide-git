@@ -9423,6 +9423,9 @@ window.__ModuleLoader__.load({
     /* Shared frozen-by-convention empty selection: selection Sets are never
        mutated in place, so one instance is safe to hand around. */
     const EMPTY_SELECTION = new Set()
+    const EMPTY_CHANGE_FILES = Object.freeze([])
+    const EMPTY_FOLDED_DIRS = Object.freeze({})
+    const CHANGE_GROUP_KEYS = ['conflicted', 'staged', 'unstaged', 'untracked', 'ignored']
 
     /* ============================== api ============================== */
 
@@ -13595,7 +13598,7 @@ window.__ModuleLoader__.load({
         if (seenTreeClear.current !== treeClearSignal) {
           seenTreeClear.current = treeClearSignal
           reportGestureRef.current = false
-          setPicks(new Set())
+          setPicks((previous) => previous.size === 0 ? previous : new Set())
         }
       }, [treeClearSignal])
       const pickAnchor = useRef(null)
@@ -13847,10 +13850,18 @@ window.__ModuleLoader__.load({
         }
         if (mod === true && (event.key === 'a' || event.key === 'A')) {
           event.preventDefault()
+          /* Ctrl+A is a selection gesture, not a local repaint: without this
+             flag the forwarder below would stay silent, the Panel owner would
+             remain 'changes', and the next change-list click would leave the
+             tree's highlight and the change row selected at once. */
+          reportGestureRef.current = true
           setPicks(new Set(visibleLeaves.map((leaf) => branchSelKeyOf(leaf.entry))))
           return
         }
-        if (event.key === 'Escape') setPicks(new Set())
+        if (event.key === 'Escape') {
+          reportGestureRef.current = true
+          setPicks(new Set())
+        }
       }
       return E('div', {
         className: 'dig-tree',
@@ -13900,14 +13911,105 @@ window.__ModuleLoader__.load({
 
     /* ============================== changes ============================== */
 
-    /* Memoised with a hand-rolled comparison (issue #11): the callbacks are
-       inline arrows and change identity on every parent render, so default
-       shallow memo would never hit. Rows re-render only when their `item`
-       reference changes — which is exactly what the two-phase stats merge
-       produces (untouched rows keep their object). Stale-callback safety:
-       every callback closes over `run`/`base`, and those only change together
-       with a repo switch, which lands as a brand-new summary array — i.e.
-       new `item` references, so the rows do re-render with fresh closures. */
+    /* Project only when a response changes. Statistics and callbacks never
+       become inputs to sorting, directory construction or row offsets. */
+    function projectChangeFiles(previous, changes) {
+      const groups = {}
+      const files = new Map()
+      let unchanged = previous !== null
+      for (const group of CHANGE_GROUP_KEYS) {
+        const entries = changes === null || changes === undefined || changes[group] === undefined ? EMPTY_CHANGE_FILES : changes[group]
+        const old = previous === null ? undefined : previous.groups[group]
+        let same = old !== undefined && old.length === entries.length
+        const projected = []
+        for (let index = 0; index < entries.length; index += 1) {
+          const entry = entries[index]
+          files.set(group + ':' + entry.path, entry)
+          const before = old === undefined ? undefined : old[index]
+          if (before === undefined || before.path !== entry.path || before.index !== entry.index || before.worktree !== entry.worktree) same = false
+          projected.push({ path: entry.path, index: entry.index, worktree: entry.worktree })
+        }
+        groups[group] = same ? old : projected
+        if (same === false) unchanged = false
+      }
+      return { groups: unchanged ? previous.groups : groups, files: files }
+    }
+
+    function sortChangeFiles(entries, sortKey) {
+      if (sortKey === 'path') return entries.slice().sort((a, b) => a.path.localeCompare(b.path))
+      if (sortKey === 'name') return entries.slice().sort((a, b) => baseName(a.path).localeCompare(baseName(b.path)) || a.path.localeCompare(b.path))
+      if (sortKey === 'status') return entries.slice().sort((a, b) => (a.index + a.worktree).localeCompare(b.index + b.worktree) || a.path.localeCompare(b.path))
+      return entries
+    }
+
+    function buildChangeStructure(previous, groups, groupBy, sortKey) {
+      const out = []
+      for (const group of CHANGE_GROUP_KEYS) {
+        const input = groups[group]
+        const old = previous === null ? undefined : previous.groups.find((entry) => entry.group === group)
+        if (old !== undefined && old.input === input && previous.groupBy === groupBy && previous.sortKey === sortKey) {
+          out.push(old)
+          continue
+        }
+        const sorted = old !== undefined && old.input === input && previous.sortKey === sortKey ? old.sorted : sortChangeFiles(input, sortKey)
+        let forest = null
+        if (groupBy === 'dir' && sorted.length > 0) {
+          const source = buildDirForest(sorted, group)
+          const cacheNode = (node) => {
+            const children = source.sortedChildren(node).map(cacheNode)
+            return { path: node.path, files: node.files, children: children, count: node.files.length + children.reduce((sum, child) => sum + child.count, 0) }
+          }
+          forest = { roots: source.roots.map(cacheNode), rootFiles: source.rootFiles }
+        }
+        out.push({ group: group, input: input, sorted: sorted, forest: forest })
+      }
+      return { groups: out, groupBy: groupBy, sortKey: sortKey }
+    }
+
+    function expandChangeRows(structure, foldedDirs) {
+      const rows = []
+      const orderedKeys = []
+      const emitFile = (group, file, depth) => {
+        const key = group + ':' + file.path
+        rows.push({ kind: 'row', key: key, group: group, path: file.path, depth: depth, h: ITEM_HEIGHTS.row })
+        if (group !== 'ignored') orderedKeys.push(key)
+      }
+      for (const entry of structure.groups) {
+        const group = entry.group
+        if (entry.sorted.length === 0) continue
+        rows.push({ kind: 'group', key: 'group:' + group, group: group, count: entry.sorted.length, h: ITEM_HEIGHTS.group })
+        if (entry.forest === null) {
+          for (const file of entry.sorted) emitFile(group, file, -1)
+          continue
+        }
+        const emitFolder = (node, depth, parentLen) => {
+          const dir = node.path.join('/')
+          const id = group + '|' + dir
+          const open = foldedDirs[id] !== true
+          rows.push({ kind: 'folder', key: 'folder:' + id, group: group, dir: dir, id: id, depth: depth, label: node.path.slice(parentLen).join('/'), count: node.count, open: open, h: ITEM_HEIGHTS.folder })
+          if (open === false) return
+          for (const child of node.children) emitFolder(child, depth + 1, node.path.length)
+          for (const file of node.files) emitFile(group, file, depth)
+        }
+        const rootFiles = entry.forest.rootFiles
+        if (rootFiles.length > 0) {
+          const id = group + '|/'
+          const open = foldedDirs[id] !== true
+          rows.push({ kind: 'folder', key: 'folder:' + id, group: group, dir: '', id: id, depth: 0, label: null, count: rootFiles.length, open: open, h: ITEM_HEIGHTS.folder })
+          if (open) for (const file of rootFiles) emitFile(group, file, 0)
+        }
+        for (const node of entry.forest.roots) emitFolder(node, 0, 0)
+      }
+      return { rows: rows, orderedKeys: orderedKeys }
+    }
+
+    function changeRowOffsets(rows) {
+      const offsets = [0]
+      for (const row of rows) offsets.push(offsets[offsets.length - 1] + row.h)
+      return offsets
+    }
+
+    /* A row consumes current data, language and every operation it receives. */
     const ChangeRow = memo(function ChangeRow(props) {
       const t = props.t
       const item = props.item
@@ -13942,10 +14044,10 @@ window.__ModuleLoader__.load({
         item.additions > 0 ? E('span', { className: 'dig-stat-add' }, '+' + item.additions) : null,
         item.deletions > 0 ? E('span', { className: 'dig-stat-del' }, '-' + item.deletions) : null,
         readOnly ? null : (props.group === 'staged'
-          ? E('button', { type: 'button', className: 'dig-mini', title: t('action.unstage'), onClick: (event) => { event.stopPropagation(); props.onUnstage(item) } }, E(Icon, { name: 'minus', size: 12 }))
-          : E('button', { type: 'button', className: 'dig-mini', title: t('action.stage'), onClick: (event) => { event.stopPropagation(); props.onStage(item) } }, E(Icon, { name: 'plus', size: 12 }))),
-        readOnly ? null : E('button', { type: 'button', className: 'dig-mini', title: t('action.discard'), onClick: (event) => { event.stopPropagation(); props.onDiscard(item, props.group) } }, E(Icon, { name: 'undo', size: 12 })))
-    }, (prev, next) => prev.item === next.item && prev.group === next.group && prev.t === next.t && prev.selected === next.selected && prev.depth === next.depth)
+          ? E('button', { type: 'button', className: 'dig-mini', title: props.unstageLabel, onClick: (event) => { event.stopPropagation(); props.onUnstage(item) } }, E(Icon, { name: 'minus', size: 12 }))
+          : E('button', { type: 'button', className: 'dig-mini', title: props.stageLabel, onClick: (event) => { event.stopPropagation(); props.onStage(item) } }, E(Icon, { name: 'plus', size: 12 }))),
+        readOnly ? null : E('button', { type: 'button', className: 'dig-mini', title: props.discardLabel, onClick: (event) => { event.stopPropagation(); props.onDiscard(item, props.group) } }, E(Icon, { name: 'undo', size: 12 })))
+    }, (prev, next) => prev.item === next.item && prev.group === next.group && prev.t === next.t && prev.stageLabel === next.stageLabel && prev.unstageLabel === next.unstageLabel && prev.discardLabel === next.discardLabel && prev.selected === next.selected && prev.depth === next.depth && prev.onRowClick === next.onRowClick && prev.onDblClick === next.onDblClick && prev.onMenu === next.onMenu && prev.onStage === next.onStage && prev.onUnstage === next.onUnstage && prev.onDiscard === next.onDiscard)
 
     function ChangesPanel(props) {
       const t = props.t
@@ -13986,7 +14088,7 @@ window.__ModuleLoader__.load({
       /* foldedDirs lifted too (v0.16.1): the header row lost its four buttons —
          everything they did lives in the ⋯ menu now, so the menu drives this
          state directly through props. */
-      const foldedDirs = props.foldedDirs === undefined ? {} : props.foldedDirs
+      const foldedDirs = props.foldedDirs === undefined ? EMPTY_FOLDED_DIRS : props.foldedDirs
       const setFoldedDirs = props.onFoldedDirs
       /* ---- multi-select (issue #13): the state lives in Panel so the right-click
          menu and the keyboard shortcuts can act on it; this panel renders it,
@@ -13994,8 +14096,37 @@ window.__ModuleLoader__.load({
       const selection = props.selection === undefined ? EMPTY_SELECTION : props.selection
       const setSelection = props.onSelectionChange
       const anchorRef = props.anchorRef
+      /* The parent hands us fresh arrow functions on every render (its own
+         state changes constantly while the list does not). Rows are memoised
+         on handler identity, so passing those arrows straight through defeated
+         that memo. The stable wrappers below read the LATEST callback from a
+         ref when invoked: rows keep one identity, yet stage/diff/menu always
+         act with the current closure. */
+      const latestPropsRef = useRef(props)
+      latestPropsRef.current = props
+      const stableOnDiff = useCallback((item, group) => {
+        const onDiff = latestPropsRef.current.onDiff
+        if (typeof onDiff === 'function') onDiff(item, group)
+      }, [])
+      const stableOnStage = useCallback((item) => {
+        const onStage = latestPropsRef.current.onStage
+        if (typeof onStage === 'function') onStage(item)
+      }, [])
+      const stableOnUnstage = useCallback((item) => {
+        const onUnstage = latestPropsRef.current.onUnstage
+        if (typeof onUnstage === 'function') onUnstage(item)
+      }, [])
+      const stableOnDiscard = useCallback((item, group) => {
+        const onDiscard = latestPropsRef.current.onDiscard
+        if (typeof onDiscard === 'function') onDiscard(item, group)
+      }, [])
+      const stableOnChangeMenu = useCallback((event, item, group) => {
+        const onChangeMenu = latestPropsRef.current.onChangeMenu
+        if (typeof onChangeMenu === 'function') onChangeMenu(event, item, group)
+      }, [])
       const changeItemsRef = useRef(null)
       const changeOffsetsRef = useRef(null)
+      const changeOrderRef = useRef(EMPTY_CHANGE_FILES)
       /* The marquee lives in the shared useRubberBand hook (v0.19.3: history
          and the branch tree drag the same way). changesHostRef is the DRAW
          host — the hook comment explains why the paint rect must be the list
@@ -14003,21 +14134,10 @@ window.__ModuleLoader__.load({
       const changesHostRef = useRef(null)
       /* Rows in their RENDER order (the order windowing flattens them into) —
          Shift-click spans follow what the eye sees, not the git order. */
-      const orderedRowKeys = () => {
-        const items = changeItemsRef.current
-        const keys = []
-        if (items === null) return keys
-        for (const entry of items) {
-          if (entry.kind === 'row' && entry.key.indexOf('ignored:') !== 0) keys.push(entry.key)
-        }
-        return keys
-      }
+      const orderedRowKeys = () => changeOrderRef.current
       const handleRowClick = useCallback((event, item, group) => {
         const key = group + ':' + item.path
-        /* Functional updates ONLY: the memoised rows may hold a stale closure
-           of this handler (their memo compares item/group/t/selected, not the
-           callback — same stale-callback trade-off as the stage buttons), so
-           the selection must never be read from it. */
+        /* Read selection inside the updater so visible rows keep stable handlers. */
         if (event.shiftKey === true && anchorRef !== undefined) {
           const ordered = orderedRowKeys()
           /* Anchor falls back to the FIRST row (VS Code semantics): a Shift
@@ -14031,7 +14151,7 @@ window.__ModuleLoader__.load({
             setSelection((previous) => {
               const next = new Set(previous)
               for (let index = low; index <= high; index += 1) next.add(ordered[index])
-              return next
+              return selectionSetOf(previous, next)
             })
             return
           }
@@ -14052,18 +14172,18 @@ window.__ModuleLoader__.load({
            highlighted the row looked like "nothing happened". Modifier clicks
            above stay pure multi-select; ignored rows have no diff to show. */
         setSelection((previous) => previous.size === 1 && previous.has(key) === true ? previous : new Set([key]))
-        if (group !== 'ignored' && props.onDiff !== undefined) props.onDiff(item, group)
-      }, [setSelection, anchorRef, props.onDiff])
+        if (group !== 'ignored') stableOnDiff(item, group)
+      }, [setSelection, anchorRef, stableOnDiff])
       /* Rubber-band selection now comes from the shared useRubberBand hook
          (see its comment): the fixed row heights + the prefix-sum offsets
          still turn a pixel span back into row keys without any DOM rows —
-         the rectsOf below is the exact former marqueeKeysAt, reshaped. */
+         the indexed query below also covers rows outside the DOM window. */
       const changes = summary === null ? null : summary.changes
-      const conflicted = changes === null ? [] : changes.conflicted
-      const staged = changes === null ? [] : changes.staged
-      const unstaged = changes === null ? [] : changes.unstaged
-      const untracked = changes === null ? [] : changes.untracked
-      const ignored = changes === null || changes.ignored === undefined ? [] : changes.ignored
+      const conflicted = changes === null ? EMPTY_CHANGE_FILES : changes.conflicted
+      const staged = changes === null ? EMPTY_CHANGE_FILES : changes.staged
+      const unstaged = changes === null ? EMPTY_CHANGE_FILES : changes.unstaged
+      const untracked = changes === null ? EMPTY_CHANGE_FILES : changes.untracked
+      const ignored = changes === null || changes.ignored === undefined ? EMPTY_CHANGE_FILES : changes.ignored
       const total = conflicted.length + staged.length + unstaged.length + untracked.length
       const aiRun = async () => {
         setAiAsk(false)
@@ -14130,128 +14250,68 @@ window.__ModuleLoader__.load({
         setAmend((current) => (current === amendDraft ? false : current))
         return true
       }
-      const entryRow = (key, item, depth) => E(ChangeRow, {
-        key: key + ':' + item.path, item: item, group: key, t: t,
-        depth: typeof depth === 'number' ? depth : -1,
-        selected: selection.has(key + ':' + item.path) === true,
+      const stageLabel = t('action.stage')
+      const unstageLabel = t('action.unstage')
+      const discardLabel = t('action.discard')
+      const entryRow = (row) => E(ChangeRow, {
+        key: row.key, item: changeProjection.files.get(row.key), group: row.group, t: t,
+        stageLabel: stageLabel, unstageLabel: unstageLabel, discardLabel: discardLabel,
+        depth: row.depth,
+        selected: selection.has(row.key) === true,
         onRowClick: handleRowClick,
-        onDblClick: props.onDiff,
-        onStage: props.onStage, onUnstage: props.onUnstage, onDiscard: props.onDiscard, onDiff: props.onDiff, onMenu: props.onChangeMenu,
+        onDblClick: stableOnDiff,
+        onStage: stableOnStage, onUnstage: stableOnUnstage, onDiscard: stableOnDiscard, onMenu: stableOnChangeMenu,
       })
-      /* The "..." menu's sort orders (v0.15). 'git' keeps git's own status
-         order; the others are pure client-side sorts of already-loaded
-         entries — no extra git calls, no re-fetch. */
-      const sortedOf = (entries) => {
-        if (sortKey === 'path') return entries.slice().sort((a, b) => a.path.localeCompare(b.path))
-        if (sortKey === 'name') return entries.slice().sort((a, b) => baseName(a.path).localeCompare(baseName(b.path)) || a.path.localeCompare(b.path))
-        if (sortKey === 'status') return entries.slice().sort((a, b) => (a.index + a.worktree).localeCompare(b.index + b.worktree) || a.path.localeCompare(b.path))
-        return entries
-      }
       /* Windowing: the change list is flattened into (group-head | folder-head
          | row) items with FIXED heights (see ITEM_HEIGHTS + the CSS pins), a
          prefix-sum index locates the visible window, and only that slice is
-         mounted. A tree with thousands of files scrolls at frame rate. */
+         mounted as React elements. */
       const changesScrollRef = useRef(null)
       const changesViewport = useViewportBox(changesScrollRef)
       const changeMarquee = useRubberBand({
         scrollRef: changesScrollRef,
         drawRef: changesHostRef,
-        rectsOf: () => {
-          const items = changeItemsRef.current
-          const offsets = changeOffsetsRef.current
-          if (items === null || offsets === null || items.length === 0) return []
-          const rects = []
-          for (let index = 0; index < items.length; index += 1) {
-            const entry = items[index]
-            if (entry.kind === 'row' && entry.key.indexOf('ignored:') !== 0) rects.push({ key: entry.key, top: offsets[index], bottom: offsets[index + 1] })
-          }
-          return rects
-        },
-        onPick: (keys) => setSelection(new Set(keys)),
+        keysAt: (low, high) => collapsed === true ? EMPTY_SELECTION : marqueeKeysAtOffsets(changeItemsRef.current, changeOffsetsRef.current, low, high, (row) => row.kind === 'row' && row.group !== 'ignored' ? row.key : null),
+        onPick: (keys) => setSelection((previous) => selectionSetOf(previous, keys)),
       })
-      const changeItems = useMemo(() => {
-        const out = []
-        const groupHead = (key, title, entries) => E('div', { className: 'dig-group-head' },
-          E('span', null, title),
-          key === 'staged' ? E('button', { type: 'button', className: 'dig-link', onClick: () => props.onUnstageAll() }, t('changes.unstageAll')) : null,
-          key === 'unstaged' || key === 'untracked' ? E('button', { type: 'button', className: 'dig-link', onClick: () => props.onStageAll(entries) }, t('changes.stageAll')) : null)
-        const emitRows = (key, entries) => {
-          const sorted = sortedOf(entries)
-          if (groupBy !== 'dir') {
-            for (const item of sorted) out.push({ kind: 'row', key: key + ':' + item.path, h: ITEM_HEIGHTS.row, node: entryRow(key, item) })
-            return
-          }
-          const forest = buildDirForest(sorted, key)
-          /* The label is the chain THIS node adds below its parent (issue
-             #18): a compressed "java/cn/com/pxwk/base" node repeats only the
-             segments below "…/src/main", not the full path from the group
-             root — same convention as the IDE commit tree. */
-          const renderFolder = (node, depth, parentLen) => {
-            const id = key + '|' + node.path.join('/')
-            const open = foldedDirs[id] !== true
-            out.push({
-              kind: 'folder', key: 'folder:' + id, h: ITEM_HEIGHTS.folder,
-              node: E('button', {
-                type: 'button', className: 'dig-folder-head',
-                style: { paddingLeft: (4 + depth * 12) + 'px' },
-                onClick: () => setFoldedDirs((previous) => Object.assign({}, previous, { [id]: previous[id] !== true })),
-                onContextMenu: (event) => { event.preventDefault(); props.onFolderMenu(event, node.path.join('/'), key) },
-              },
-                E('span', { className: 'dig-chevron' + (open ? ' dig-chevron-open' : '') }, E(Icon, { name: 'chevron', size: 10 })),
-                E('span', { className: 'dig-row-icon dig-tone-accent' }, E(Icon, { name: 'folder', size: 10 })),
-                E('span', { className: 'dig-folder-name' }, node.path.slice(typeof parentLen === 'number' ? parentLen : 0).join('/')),
-                E('span', { className: 'dig-count' }, String(forest.countOf(node)))),
-            })
-            if (open === true) {
-              /* VS Code order inside a folder: subfolders first (recursively,
-                 each indented one more level), then this folder's own files. */
-              for (const child of forest.sortedChildren(node)) renderFolder(child, depth + 1, node.path.length)
-              for (const item of sortedOf(node.files)) out.push({ kind: 'row', key: key + ':' + item.path, h: ITEM_HEIGHTS.row, node: entryRow(key, item, depth) })
-            }
-          }
-          /* Files sitting at the group ROOT get their own (root) head, sorted
-             first — the flat grouping used to give them a localized head too. */
-          if (forest.rootFiles.length > 0) {
-            const rootId = key + '|/'
-            const rootOpen = foldedDirs[rootId] !== true
-            out.push({
-              kind: 'folder', key: 'folder:' + rootId, h: ITEM_HEIGHTS.folder,
-              node: E('button', {
-                type: 'button', className: 'dig-folder-head',
-                onClick: () => setFoldedDirs((previous) => Object.assign({}, previous, { [rootId]: previous[rootId] !== true })),
-                onContextMenu: (event) => { event.preventDefault(); props.onFolderMenu(event, '', key) },
-              },
-                E('span', { className: 'dig-chevron' + (rootOpen ? ' dig-chevron-open' : '') }, E(Icon, { name: 'chevron', size: 10 })),
-                E('span', { className: 'dig-row-icon dig-tone-accent' }, E(Icon, { name: 'folder', size: 10 })),
-                E('span', { className: 'dig-folder-name' }, t('changes.rootDir')),
-                E('span', { className: 'dig-count' }, String(forest.rootFiles.length))),
-            })
-            if (rootOpen === true) for (const item of sortedOf(forest.rootFiles)) out.push({ kind: 'row', key: key + ':' + item.path, h: ITEM_HEIGHTS.row, node: entryRow(key, item, 0) })
-          }
-          for (const node of forest.roots) renderFolder(node, 0)
-        }
-        const emitGroup = (key, title, entries) => {
-          if (entries.length === 0) return
-          out.push({ kind: 'group', key: 'group:' + key, h: ITEM_HEIGHTS.group, node: groupHead(key, title, entries) })
-          emitRows(key, entries)
-        }
-        emitGroup('conflicted', fill(t('counts.conflicted'), { n: conflicted.length }), conflicted)
-        emitGroup('staged', fill(t('counts.staged'), { n: staged.length }), staged)
-        emitGroup('unstaged', fill(t('counts.unstaged'), { n: unstaged.length }), unstaged)
-        emitGroup('untracked', fill(t('counts.untracked'), { n: untracked.length }), untracked)
-        emitGroup('ignored', fill(t('counts.ignored'), { n: ignored.length }), ignored)
-        return out
-      }, [conflicted, staged, unstaged, untracked, ignored, groupBy, foldedDirs, sortKey, t, selection, handleRowClick, props.onUnstageAll, props.onStageAll, props.onFolderMenu])
-      const changeOffsets = useMemo(() => {
-        const sums = [0]
-        for (const item of changeItems) sums.push(sums[sums.length - 1] + item.h)
-        return sums
-      }, [changeItems])
+      const projectionRef = useRef(null)
+      const changeProjection = useMemo(() => {
+        const next = projectChangeFiles(projectionRef.current, changes)
+        projectionRef.current = next
+        return next
+      }, [changes])
+      const structureRef = useRef(null)
+      const changeStructure = useMemo(() => {
+        const next = buildChangeStructure(structureRef.current, changeProjection.groups, groupBy, sortKey)
+        structureRef.current = next
+        return next
+      }, [changeProjection.groups, groupBy, sortKey])
+      const expanded = useMemo(() => expandChangeRows(changeStructure, foldedDirs), [changeStructure, foldedDirs])
+      const changeItems = expanded.rows
+      const changeOffsets = useMemo(() => changeRowOffsets(changeItems), [changeItems])
+      const renderChangeItem = (row) => {
+        if (row.kind === 'row') return entryRow(row)
+        if (row.kind === 'group') return E('div', { className: 'dig-group-head' },
+          E('span', null, fill(t('counts.' + row.group), { n: row.count })),
+          row.group === 'staged' ? E('button', { type: 'button', className: 'dig-link', onClick: props.onUnstageAll }, t('changes.unstageAll')) : null,
+          row.group === 'unstaged' || row.group === 'untracked' ? E('button', { type: 'button', className: 'dig-link', onClick: () => props.onStageAll(changes[row.group]) }, t('changes.stageAll')) : null)
+        return E('button', {
+          type: 'button', className: 'dig-folder-head',
+          style: row.dir === '' ? undefined : { paddingLeft: (4 + row.depth * 12) + 'px' },
+          onClick: () => setFoldedDirs((previous) => Object.assign({}, previous, { [row.id]: previous[row.id] !== true })),
+          onContextMenu: (event) => { event.preventDefault(); props.onFolderMenu(event, row.dir, row.group) },
+        },
+          E('span', { className: 'dig-chevron' + (row.open ? ' dig-chevron-open' : '') }, E(Icon, { name: 'chevron', size: 10 })),
+          E('span', { className: 'dig-row-icon dig-tone-accent' }, E(Icon, { name: 'folder', size: 10 })),
+          E('span', { className: 'dig-folder-name' }, row.label === null ? t('changes.rootDir') : row.label),
+          E('span', { className: 'dig-count' }, String(row.count)))
+      }
       /* Render-phase mirrors: the drag-select and Shift-range logic read these
          through refs, so their callbacks keep stable identities (invariant 12:
          a dep array is evaluated during render — no forward references). */
       changeItemsRef.current = changeItems
       changeOffsetsRef.current = changeOffsets
+      changeOrderRef.current = expanded.orderedKeys
       /* Virtual window, VSCode-style (ListView.getVisibleRange): both ends are
          pixel→index conversions over the same prefix-sum array, so no "row
          count" ever enters the math (issue #12 — the old winLimit computed a
@@ -14372,7 +14432,7 @@ window.__ModuleLoader__.load({
         props.onBulkUnstage === undefined ? null : E('button', { type: 'button', className: 'dig-link', onClick: () => props.onBulkUnstage() }, t('action.unstage')),
         props.onBulkDiscard === undefined ? null : E('button', { type: 'button', className: 'dig-link dig-link-danger', onClick: () => props.onBulkDiscard() }, t('action.discard')),
         props.onCopySelection === undefined ? null : E('button', { type: 'button', className: 'dig-link', onClick: () => props.onCopySelection() }, t('selection.copyPaths')),
-        E('button', { type: 'button', className: 'dig-link', onClick: () => setSelection(new Set()) }, t('selection.clear')))
+        E('button', { type: 'button', className: 'dig-link', onClick: () => { setSelection((previous) => selectionSetOf(previous, EMPTY_SELECTION)) } }, t('selection.clear')))
       return E('div', { className: 'dig-changes', ref: changesHostRef },
         aiConfirmDialog,
         head,
@@ -14389,10 +14449,11 @@ window.__ModuleLoader__.load({
             onPointerDown: changeMarquee.onPointerDown,
             onClickCapture: (event) => {
               if (changeMarquee.swallowRef.current === true) { event.preventDefault(); event.stopPropagation(); return }
-              /* v0.19.4: blank click clears — the wrapped setter also bumps the
-                 other lists' epochs, so this is a clear-everywhere gesture. */
+              /* Blank clicks report ownership even when this list is empty. */
               const target = event.target
-              if (target instanceof Element && target.closest('.dig-row,.dig-group-head,button,input,textarea,select,a') === null) setSelection(new Set())
+              if (target instanceof Element && target.closest('.dig-row,.dig-group-head,button,input,textarea,select,a') === null) {
+                setSelection((previous) => selectionSetOf(previous, EMPTY_SELECTION))
+              }
             },
           },
             collapsed ? null : [
@@ -14405,7 +14466,7 @@ window.__ModuleLoader__.load({
               /* Windowed slice: spacers above/below stand in for the unmounted
                  rows (fixed heights, see ITEM_HEIGHTS). */
               winFirst > 0 ? E('div', { key: 'pad-top', style: { height: String(changeOffsets[winFirst]) + 'px' } }) : null,
-              visibleItems.map((item) => E(Fragment, { key: item.key }, item.node)),
+              visibleItems.map((item) => E(Fragment, { key: item.key }, renderChangeItem(item))),
               winLast < changeItems.length ? E('div', { key: 'pad-bottom', style: { height: String(changeOffsets[changeItems.length] - changeOffsets[winLast]) + 'px' } }) : null,
             ]),
           /* In-flow BETWEEN the list and the composer: a first selection
@@ -14493,6 +14554,37 @@ window.__ModuleLoader__.load({
        A 4px threshold keeps plain clicks clicky; pointerdown is preventDefault-ed
        so drags never start a native text selection; edge auto-scroll and the
        rAF-throttled sync carry over unchanged from v0.18.x. */
+    function sameSelectionSet(previous, next) {
+      if (previous === next) return true
+      if (previous.size !== next.size) return false
+      for (const key of next) if (previous.has(key) === false) return false
+      return true
+    }
+
+    function selectionSetOf(previous, keys) {
+      const next = keys instanceof Set ? keys : new Set(keys)
+      return sameSelectionSet(previous, next) === true ? previous : next
+    }
+
+    /* Prefix offsets are ordered vertically. The binary search excludes
+       bottom === low; the scan excludes top === high. */
+    function marqueeKeysAtOffsets(rows, offsets, low, high, keyOf) {
+      const keys = new Set()
+      if (high <= low || rows.length === 0) return keys
+      let start = 0
+      let end = rows.length
+      while (start < end) {
+        const mid = (start + end) >> 1
+        if (offsets[mid + 1] <= low) start = mid + 1
+        else end = mid
+      }
+      for (let index = start; index < rows.length && offsets[index] < high; index += 1) {
+        const key = keyOf === undefined ? rows[index].key : keyOf(rows[index])
+        if (offsets[index + 1] > low && key !== null && key !== undefined) keys.add(key)
+      }
+      return keys
+    }
+
     function useRubberBand(options) {
       const [box, setBox] = useState(null)
       const stateRef = useRef(null)
@@ -14512,11 +14604,13 @@ window.__ModuleLoader__.load({
         const y1 = state.clientY - hostRect.top + host.scrollTop
         const low = Math.min(y0, y1)
         const high = Math.max(y0, y1)
-        const keys = []
-        for (const rect of opts.rectsOf()) {
-          if (rect.top < high && rect.bottom > low) keys.push(rect.key)
+        const keys = opts.keysAt === undefined
+          ? new Set(opts.rectsOf().filter((rect) => rect.top < high && rect.bottom > low).map((rect) => rect.key))
+          : opts.keysAt(low, high)
+        if (state.keys === null || !sameSelectionSet(state.keys, keys)) {
+          state.keys = keys
+          opts.onPick(keys)
         }
-        opts.onPick(keys)
         setBox({
           x: Math.min(state.startX, state.clientX) - drawRect.left,
           y: Math.min(state.startY, state.clientY) - drawRect.top,
@@ -14556,7 +14650,7 @@ window.__ModuleLoader__.load({
           scrollY0: host.scrollTop,
           clientX: event.clientX,
           clientY: event.clientY,
-          active: false,
+          active: false, keys: null,
         }
         const onMove = (moveEvent) => {
           const state = stateRef.current
@@ -15816,28 +15910,28 @@ window.__ModuleLoader__.load({
       /* The branch tree reports its picks up (onPicksChange) so the rail can act
          on the selection: "select main, press pull" must pull main, not HEAD. */
       const [branchPicks, setBranchPicks] = useState(() => new Set())
-      /* v0.19.4: the three lists' selections are mutually exclusive — a pick in
-         one list (row click or rubber band) clears the other two, and a blank
-         click inside a list clears everything too. Each interaction bumps the
-         OTHER lists' epoch counters; the effects below (and a clearSignal prop
-         into BranchTree, whose picks live inside it) reset on change. Epochs
-         are monotonic and start at 0, so the mount pass clears nothing. */
+      /* Selections are mutually exclusive. Clear the other lists only when
+         ownership changes; repeated drag frames keep their current epochs. */
       const [pickEpochs, setPickEpochs] = useState(() => ({ changes: 0, history: 0, tree: 0 }))
+      const pickOwnerRef = useRef(null)
       const clearPicksExcept = useCallback((owner) => {
+        if (pickOwnerRef.current === owner) return
+        pickOwnerRef.current = owner
+        if (owner !== 'tree') setBranchPicks((previous) => previous.size === 0 ? previous : new Set())
         setPickEpochs((previous) => ({
           changes: owner === 'changes' ? previous.changes : previous.changes + 1,
           history: owner === 'history' ? previous.history : previous.history + 1,
           tree: owner === 'tree' ? previous.tree : previous.tree + 1,
         }))
       }, [])
-      useEffect(() => { if (pickEpochs.changes > 0) setChangeSelection(new Set()) }, [pickEpochs.changes])
-      useEffect(() => { if (pickEpochs.history > 0) setPickedCommits(new Set()) }, [pickEpochs.history])
+      useEffect(() => { if (pickEpochs.changes > 0) setChangeSelection((previous) => previous.size === 0 ? previous : new Set()) }, [pickEpochs.changes])
+      useEffect(() => { if (pickEpochs.history > 0) setPickedCommits((previous) => previous.size === 0 ? previous : new Set()) }, [pickEpochs.history])
       /* Forwarders: the raw setters wrapped so EVERY selection gesture reports
          an owner. The updates arrive either as a Set or as a functional
          updater (the memoised rows hold stale closures) — forwarded as-is. */
-      const onBranchPicks = useCallback((update) => { setBranchPicks(update); clearPicksExcept('tree') }, [clearPicksExcept])
-      const onChangeSelection = useCallback((update) => { setChangeSelection(update); clearPicksExcept('changes') }, [clearPicksExcept])
-      const onCommitPicks = useCallback((update) => { setPickedCommits(update); clearPicksExcept('history') }, [clearPicksExcept])
+      const onBranchPicks = useCallback((update) => { setBranchPicks((previous) => selectionSetOf(previous, typeof update === 'function' ? update(previous) : update)); clearPicksExcept('tree') }, [clearPicksExcept])
+      const onChangeSelection = useCallback((update) => { setChangeSelection((previous) => selectionSetOf(previous, typeof update === 'function' ? update(previous) : update)); clearPicksExcept('changes') }, [clearPicksExcept])
+      const onCommitPicks = useCallback((update) => { setPickedCommits((previous) => selectionSetOf(previous, typeof update === 'function' ? update(previous) : update)); clearPicksExcept('history') }, [clearPicksExcept])
       const [menu, setMenu] = useState(null)
       /* The header repo/branch switchers need a search box and a branch tree,
          which a plain ContextMenu item list cannot express; they share the
@@ -16070,7 +16164,9 @@ window.__ModuleLoader__.load({
         if (px === undefined) return null
         // The diff always takes its size as a height, in every chrome.
         const vertical = key === 'diff' ? true : paneByWidth === false
-        return vertical ? { height: px + 'px', maxHeight: px + 'px' } : { width: px + 'px', maxWidth: px + 'px' }
+        return vertical
+          ? { height: px + 'px', maxHeight: px + 'px', boxSizing: 'border-box' }
+          : { width: px + 'px', maxWidth: px + 'px', boxSizing: 'border-box' }
       }
 
       /* A divider is a control, so it only exists when it can actually move
@@ -17296,10 +17392,10 @@ window.__ModuleLoader__.load({
           for (const entry of changes.staged) next.add('staged:' + entry.path)
           for (const entry of changes.unstaged) next.add('unstaged:' + entry.path)
           for (const entry of changes.untracked) next.add('untracked:' + entry.path)
-          setChangeSelection(next)
+          onChangeSelection(next)
           return
         }
-        if (event.key === 'Escape') setChangeSelection(new Set())
+        if (event.key === 'Escape') onChangeSelection(new Set())
       }
       /* History keyboard scope: Ctrl/Cmd+C copies full hashes, Esc clears.
          Delete has no commit analogue — deliberately unmapped. */
@@ -17320,7 +17416,7 @@ window.__ModuleLoader__.load({
           const commit = commits.find((entry) => entry.hash === hash)
           if (commit !== undefined) { void selectCommit(commit); return }
         }
-        if (event.key === 'Escape') setPickedCommits(new Set())
+        if (event.key === 'Escape') onCommitPicks(new Set())
       }
       /* Branch-tree Delete: group the picked refs by kind and hand them to ONE
          confirm dialog (head branches never get here — BranchTree filters). */
@@ -19365,7 +19461,9 @@ window.__ModuleLoader__.load({
          html.dab-input-frost marker); without the plugin the extra layer is
          transparent over the stock opaque fallback. */
       '.dig-pick{display:flex;flex-direction:column;gap:2px;width:300px;max-width:100%;min-height:0;color:var(--dsw-alias-label-primary)}',
-      '.dig-pick-search{position:sticky;top:0;z-index:1;padding:2px 2px 6px;background:transparent}',
+      /* Reserve the 2px focus outline plus its 2px offset inside the menu's
+         scrollport; keep this strip from shrinking when the list is tall. */
+      '.dig-pick-search{position:sticky;top:0;z-index:1;flex:none;padding:4px 4px 6px;background:transparent}',
       /* v0.27.2: the search field never paints its own fill. It sits directly on
          the popover surface, so it fades and frosts with the menu instead of
          stacking a second opaque layer over it (the old layer pin made this
@@ -19404,14 +19502,11 @@ window.__ModuleLoader__.load({
       '.dig-tree{display:flex;flex-direction:column;min-height:0;flex:1;position:relative}',
       '.dig-tree-scroll{flex:1;overflow:auto;padding-bottom:6px}',
       '.dig-section{display:flex;flex-direction:column}',
-      '.dig-section-head{display:flex;align-items:center;gap:4px;width:100%;padding:3px 8px;border:none;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-weight:600;cursor:pointer;text-align:left}',
+      // Section headers can be buttons or divs; include padding in their 100% width.
+      '.dig-section-head{display:flex;align-items:center;gap:4px;box-sizing:border-box;width:100%;padding:3px 8px;border:none;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-weight:600;cursor:pointer;text-align:left}',
       '.dig-section-head-static{cursor:default;padding-left:20px}',
       '.dig-section-head:hover{color:var(--dsw-alias-label-primary)}',
-      // The header became a DIV (it now holds buttons), and a div is content-box
-      // while a button is border-box: without this, width:100% plus its own padding
-      // overflowed the pane by 16px and clipped the last toolbar icon (reported on
-      // v0.3.8).
-      '.dig-changes-head{cursor:default;gap:2px;box-sizing:border-box}',
+      '.dig-changes-head{cursor:default;gap:2px}',
       '.dig-section-toggle{display:flex;align-items:center;gap:4px;flex:1;min-width:0;padding:0;border:none;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-align:left}',
       '.dig-folder{display:flex;flex-direction:column}',
       '.dig-branch-folder{display:flex;flex-direction:column}',
