@@ -9,15 +9,18 @@
  *   4. the wide-and-flat bucket and the tall-and-narrow bucket do not share a
  *      size — the bottom workbench and the right sidebar each keep their own;
  *   5. double-click restores the stylesheet default, the arrow keys nudge;
- *   6. the panel raised no uncaught error along the way.
+ *   6. a held drag reaches a stable ceiling without creeping, including while
+ *      returning from overshoot, in stack/compact with the tree open/closed;
+ *   7. the panel raised no uncaught error along the way.
  *
  *   node scripts/panes-probe.mjs "http://127.0.0.1:3099/?token=…" [out-dir]
  *
- * Playwright is loaded from the DSH checkout (DSH_CHECKOUT overrides the path).
+ * Playwright is loaded from DIG_PROBE_PLAYWRIGHT (a package directory) or from the
+ * DSH checkout (DSH_CHECKOUT overrides the path).
  */
 import { createRequire } from 'node:module'
 import { mkdirSync, readdirSync, existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
 const url = process.argv[2]
 if (url === undefined || url === '') {
@@ -29,6 +32,10 @@ const outDir = process.argv[3] === undefined || process.argv[3] === '' ? '/tmp/p
 mkdirSync(outDir, { recursive: true })
 
 function loadPlaywright() {
+  // Same escape hatch as layout-probe: a package directory holds the library
+  // wherever it was installed, so no checkout layout has to be assumed.
+  const configured = process.env.DIG_PROBE_PLAYWRIGHT
+  if (configured !== undefined && configured !== '') return createRequire(resolve(configured, 'package.json'))('playwright')
   const checkout = process.env.DSH_CHECKOUT === undefined || process.env.DSH_CHECKOUT === ''
     ? '/Users/kanna/project/deepseek-harness'
     : process.env.DSH_CHECKOUT
@@ -88,12 +95,16 @@ async function clickText(text, wait) {
 async function enterSession(label) {
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   await settle(7000)
+  /* The first-run dialogs differ between builds: older ones offer 继续/稍后配置,
+     rc.5 offers a 开始使用 dialog whose only exit is 关闭. Every miss is harmless,
+     so all of them are tried before the session is created. */
   await clickText('继续')
   await clickText('稍后配置')
+  await clickText('关闭')
   await clickText('新建会话')
   await settle(1800)
   const editor = page.locator('textarea, [contenteditable="true"]').first()
-  await editor.click({ timeout: 8000 })
+  await editor.click({ timeout: 15000 })
   await page.keyboard.type(label)
   await page.getByRole('button', { name: '发送消息', exact: true }).first().click({ timeout: 8000 })
   await settle(6000)
@@ -154,6 +165,18 @@ async function readState() {
       return null
     }
     const tree = pick('.dig-pane-tree', '.dig-pane-tree-stack', '.dig-compact-tree')
+    const paneBoxes = [...root.querySelectorAll('[data-pane]')].map((node) => {
+      const css = getComputedStyle(node)
+      const rect = node.getBoundingClientRect()
+      return {
+        key: node.getAttribute('data-pane'),
+        outer: { x: rect.x, y: rect.y, w: rect.width, h: rect.height },
+        boxSizing: css.boxSizing,
+        border: { top: css.borderTopWidth, right: css.borderRightWidth, bottom: css.borderBottomWidth, left: css.borderLeftWidth },
+        computed: { width: css.width, height: css.height, maxWidth: css.maxWidth, maxHeight: css.maxHeight },
+        inline: { width: node.style.width, height: node.style.height },
+      }
+    })
     return {
       panel: box(root),
       body: body === null ? null : box(body),
@@ -162,6 +185,8 @@ async function readState() {
       changes: pick('.dig-pane-changes', '.dig-pane-changes-stack'),
       main: pick('.dig-pane-main'),
       diff: pick('.dig-diff-pane'),
+      history: pick('.dig-history'),
+      paneBoxes: paneBoxes,
       gutters: [...root.querySelectorAll('.dig-gutter')].map((gutter) => ({
         vertical: gutter.classList.contains('dig-gutter-v'),
         now: Number(gutter.getAttribute('aria-valuenow')),
@@ -169,7 +194,9 @@ async function readState() {
         max: Number(gutter.getAttribute('aria-valuemax')),
         tabIndex: gutter.getAttribute('tabindex'),
         box: box(gutter),
+        prev: gutter.previousElementSibling === null ? null : gutter.previousElementSibling.getAttribute('data-pane'),
         next: gutter.nextElementSibling === null ? null : gutter.nextElementSibling.getAttribute('data-pane'),
+        active: gutter.classList.contains('dig-gutter-active'),
       })),
       // A divider that occupies no space while still announcing a window of
       // 0..0 is a dead control and must not exist at all (v0.8.0 shipped one in
@@ -210,6 +237,128 @@ async function dragGutter(index, delta) {
   await settle(200)
   await page.mouse.up()
   await settle(600)
+}
+
+/** Let rAF-coalesced drags and ResizeObserver measurements paint between stages.
+ *  Stable means the rendered boxes AND the advertised clamp agree across frames. */
+async function waitForPaneState(label, ready = () => true) {
+  const deadline = Date.now() + 6000
+  let previous = ''
+  let stable = 0
+  let state
+  while (Date.now() < deadline) {
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    state = await readState()
+    const signature = JSON.stringify([state.chrome, state.body, state.tree, state.changes, state.main,
+      state.history, state.paneBoxes, state.gutters])
+    stable = ready(state) && signature === previous ? stable + 1 : 0
+    if (stable >= 3) return state
+    previous = signature
+  }
+  log(label + ' unsettled: ' + JSON.stringify(state))
+  throw new Error(label + ': rendered pane sizes did not settle (last state logged above)')
+}
+
+/** Keep one real pointerdown alive through a ceiling, repeated overshoots and
+ *  the return path. One big mouse.move can be coalesced into just one clamp. */
+async function checkHeldCeiling(key, label) {
+  const initial = await waitForPaneState(label)
+  const index = initial.gutters.findIndex((entry) => entry.prev === key)
+  if (!check(index >= 0, label + ': ' + key + ' has its own preceding divider')) return
+  const gutter = initial.gutters[index]
+  const axis = gutter.vertical ? 'w' : 'h'
+  const startSize = initial.paneBoxes.find((entry) => entry.key === key)?.outer[axis]
+  if (!check(Number.isFinite(startSize) && gutter.max - gutter.min >= 24,
+    label + ': the ceiling test has a usable range (' + gutter.min + '..' + gutter.max + ')')) return
+  const handle = page.locator('.dig-root:visible .dig-gutter').nth(index)
+  const rect = await handle.boundingBox()
+  if (rect === null) throw new Error(label + ': divider has no box')
+  const x = rect.x + rect.width / 2
+  const y = rect.y + rect.height / 2
+  const samples = []
+  const sample = async (phase, raw) => {
+    await page.mouse.move(gutter.vertical ? x + raw - startSize : x,
+      gutter.vertical ? y : y + raw - startSize)
+    const state = await waitForPaneState(label + ' ' + phase)
+    const pane = state.paneBoxes.find((entry) => entry.key === key)
+    const seam = state.gutters[index]
+    if (pane === undefined || seam === undefined) throw new Error(label + ': dragged pane/divider disappeared')
+    const result = { phase, raw, size: pane.outer[axis], max: seam.max,
+      main: state.main?.[axis], history: state.history?.[axis], pane }
+    samples.push(result)
+    log(label + ' ' + phase + ': ' + JSON.stringify(result))
+    check(seam.active, label + ' ' + phase + ': the same pointer drag is still active')
+    // An untouched pane has no inline size at all (the stylesheet default stays);
+    // once one is written it must describe the OUTER box, borders included.
+    const written = pane.inline[gutter.vertical ? 'width' : 'height']
+    if (written !== '') {
+      check(pane.boxSizing === 'border-box', label + ' ' + phase + ': the sized pane uses border-box')
+      check(Math.abs(pane.outer[axis] - Number.parseFloat(written)) <= 1,
+        label + ' ' + phase + ': inline size matches the outer box')
+    }
+    return result
+  }
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  try {
+    // Write an in-range override first, then hit the real rendered ceiling.
+    await sample('in range', Math.round((gutter.min + gutter.max) / 2))
+    const edge = await sample('ceiling', gutter.max + 32)
+    check(Math.abs(edge.size - edge.max) <= 1, label + ': the outer box reaches its advertised ceiling')
+    const outside = []
+    for (const extra of [64, 96, 128, 160]) outside.push(await sample('overshoot +' + extra, edge.max + extra))
+    // These positions reverse direction but the requested size is STILL above
+    // the original ceiling. History must not lose another pixel per render.
+    for (const extra of [112, 72, 32]) outside.push(await sample('return outside +' + extra, edge.max + extra))
+    const plateau = [edge, ...outside]
+    const spread = (field) => Math.max(...plateau.map((entry) => entry[field])) - Math.min(...plateau.map((entry) => entry[field]))
+    check(spread('size') <= 1 && spread('max') <= 1,
+      label + ': repeated overshoots and outside returns drift <=1px (pane ' + spread('size') + ', ceiling ' + spread('max') + ')')
+    check(spread('main') <= 1 && spread('history') <= 1,
+      label + ': history is not squeezed again while returning outside the limit (main ' + spread('main') + ', history ' + spread('history') + ')')
+    const followStep = Math.min(16, Math.floor((edge.max - gutter.min) / 4))
+    const backRaw = Math.round(Math.max(gutter.min + followStep + 4, Math.min(edge.max - 16, edge.size - 16)))
+    const back = await sample('return inside', backRaw)
+    const followRaw = backRaw - followStep
+    const follow = await sample('follow inside', followRaw)
+    check(Math.abs(back.size - backRaw) <= 1 && Math.abs(follow.size - followRaw) <= 1,
+      label + ': returning inside follows the requested outer size (' + back.size + '/' + backRaw + ', ' + follow.size + '/' + followRaw + ')')
+    check(Math.abs((back.size - follow.size) - followStep) <= 1,
+      label + ': further in-range movement follows the pointer by ' + followStep + 'px')
+  } finally {
+    await page.mouse.up()
+    await waitForPaneState(label + ' released', (state) => state.gutters?.every((entry) => !entry.active))
+    rows.push({ step: label + ' ceiling', bucket: bucketOf(initial), tree: key,
+      stored: samples.map((entry) => entry.phase + '=' + entry.size + '/' + entry.max).join(', ') })
+  }
+}
+
+/** Exercise the same stacked sizing path with and without its tree sibling. */
+async function checkStackedCeilings(chrome, viewport) {
+  await page.setViewportSize(viewport)
+  let state = await waitForPaneState(chrome + ' layout', (value) => value.chrome === chrome)
+  await page.locator('.dig-root:visible [data-action="history-tab"]').click({ timeout: 6000 })
+  state = await waitForPaneState(chrome + ' history visible', (value) => value.missing !== true && value.history !== null && value.history.h > 0)
+  const treeWasOpen = state.tree !== null
+  for (const treeOpen of [true, false]) {
+    if ((state.tree !== null) !== treeOpen) {
+      await page.locator('.dig-root:visible .dig-rail-btn[data-action="tree"]:visible, .dig-root:visible [data-action="tree"]:visible').first().click({ timeout: 6000 })
+      state = await waitForPaneState(chrome + ' tree toggle', (value) => value.missing !== true && (value.tree !== null) === treeOpen)
+    }
+    const label = chrome + ' tree ' + (treeOpen ? 'open' : 'closed')
+    check((state.tree !== null) === treeOpen, label + ': tree visibility matches the toggle')
+    if (treeOpen) {
+      await checkHeldCeiling('tree', label + ' tree')
+      await page.locator('.dig-root:visible .dig-gutter').first().dblclick({ timeout: 6000 })
+      await waitForPaneState(label + ' tree reset')
+    }
+    await checkHeldCeiling('changes', label + ' changes')
+    state = await readState()
+  }
+  if ((state.tree !== null) !== treeWasOpen) {
+    await page.locator('.dig-root:visible .dig-rail-btn[data-action="tree"]:visible, .dig-root:visible [data-action="tree"]:visible').first().click({ timeout: 6000 })
+    await waitForPaneState(chrome + ' tree restored', (value) => value.missing !== true && (value.tree !== null) === treeWasOpen)
+  }
 }
 
 /** How far a divider can actually travel from where it is now: the clamp's own
@@ -447,8 +596,11 @@ try {
 
   /* ---------- 4b. the history↔diff divider really resizes the diff ---------- */
 
-  await page.setViewportSize({ width: 1500, height: 1000 })
-  await settle(1800)
+  // stack/compact now tab history and diff together; only columns has this seam.
+  await page.setViewportSize({ width: 1600, height: 520 })
+  const diffColumns = await waitForPaneState('diff columns layout', (state) => state.chrome === 'columns')
+  check(diffColumns.chrome === 'columns', 'the diff divider case explicitly uses the columns chrome')
+  const diffBucket = bucketOf(diffColumns)
   const row = page.locator('.dig-root:visible .dig-changes-list .dig-row-file').first()
   check(await row.count() > 0, 'the changes pane offers a file to diff')
   if (await row.count() > 0) {
@@ -479,10 +631,15 @@ try {
     check(diff1.paneStyles.some((entry) => entry.indexOf('diff:height:') === 0 || entry.indexOf('diff: height:') >= 0),
       'the diff pane carries the inline size the drag wrote')
     const diffStore = stored(diff1)
-    check(diffStore.panes[tallBucket] !== undefined && typeof diffStore.panes[tallBucket].diff === 'number',
-      'and pointerup stored the diff ratio under ' + tallBucket)
-    rows.push({ step: 'diff divider', bucket: tallBucket, tree: diff1.diff === null ? 'gone' : diff1.diff.h + 'px', stored: 'diff kept' })
+    check(diffStore.panes[diffBucket] !== undefined && typeof diffStore.panes[diffBucket].diff === 'number',
+      'and pointerup stored the diff ratio under ' + diffBucket)
+    rows.push({ step: 'diff divider', bucket: diffBucket, tree: diff1.diff === null ? 'gone' : diff1.diff.h + 'px', stored: 'diff kept' })
   }
+
+  /* ---------- 4c. held drags must not move the clamp a pixel per frame ---------- */
+
+  await checkStackedCeilings('stack', { width: 1500, height: 1000 })
+  await checkStackedCeilings('compact', { width: 380, height: 900 })
 
   /* ---------- 5. the narrow panel: overlays must still fit inside it ---------- */
 

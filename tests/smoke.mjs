@@ -5,7 +5,7 @@
  * manifest/bookkeeping consistency, the no-build client wrapper, the baseline
  * require whitelist, and the argv-only git posture of the host half.
  */
-import { test } from 'node:test'
+import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -1080,7 +1080,7 @@ function paneCore() {
   const exported = 'return { PANES_KEY: PANES_KEY, PANE_LIMITS: PANE_LIMITS, PANE_DEFAULTS: PANE_DEFAULTS,'
     + ' PANE_CHROME_KEYS: PANE_CHROME_KEYS, PANE_BUCKETS: PANE_BUCKETS, PANE_GUTTER_PX: PANE_GUTTER_PX,'
     + ' PANE_MAIN_FLOOR_PX: PANE_MAIN_FLOOR_PX,'
-    + ' panBucket: panBucket, normalizePanes: normalizePanes, withPaneRatio: withPaneRatio, paneGeometry: paneGeometry }'
+    + ' panBucket: panBucket, normalizePanes: normalizePanes, withPaneRatio: withPaneRatio, paneGeometry: paneGeometry, samePaneSizes: samePaneSizes }'
   return new Function(client.slice(start, end) + '\n' + exported)()
 }
 
@@ -1186,6 +1186,109 @@ test('the pane clamps hold at both ends and never shrink a pane below its own bo
   const folded = core.paneGeometry('stack', tall, core.normalizePanes({ treeOpen: false, panes: { 'stack:tall': { changes: 1 } } }))
   assert.equal(folded.overrides.tree, undefined)
   assert.equal(folded.overrides.changes, core.PANE_LIMITS['stack:changes'].max)
+})
+
+function paneStyleFor(layout, byWidth, key) {
+  const start = client.indexOf('const paneStyle = (key) => {')
+  const end = client.indexOf('\n      /* A divider is a control', start)
+  assert.ok(start >= 0 && end > start, 'the actual inline pane style must be available')
+  return new Function('paneLayout', 'paneByWidth', 'key', client.slice(start, end) + '\nreturn paneStyle(key)')(layout, byWidth, key)
+}
+
+function paneDragHarness(chrome, box, treeOpen, initial, borders) {
+  const core = paneCore()
+  const start = client.indexOf('const dragPane = (key, rawPx) => {')
+  const end = client.indexOf('\n      /* One write per gesture', start)
+  assert.ok(start >= 0 && end > start, 'the actual drag clamp must be available')
+  const byWidth = chrome === 'columns'
+  let measured = { ...initial }
+  let sizes = measured
+  const panesRef = { current: core.normalizePanes({ treeOpen }) }
+  const drag = new Function('measurePanes', 'setPaneSizes', 'paneGeometry', 'chrome', 'paneBox', 'panesRef',
+    'paneByWidth', 'commitPanes', 'withPaneRatio', 'samePaneSizes', client.slice(start, end) + '\nreturn dragPane')(
+    () => ({ ...measured }), (update) => { sizes = update(sizes) }, core.paneGeometry, chrome, box, panesRef,
+    byWidth, (next) => { panesRef.current = next }, core.withPaneRatio, core.samePaneSizes)
+  const style = (key) => paneStyleFor(core.paneGeometry(chrome, box, panesRef.current, measured), byWidth, key)
+  return {
+    style,
+    config: () => panesRef.current,
+    reset(key) {
+      panesRef.current = core.withPaneRatio(panesRef.current, core.panBucket(chrome, box), key, null)
+      return style(key)
+    },
+    move(key, raw) {
+      drag(key, raw)
+      const inline = style(key)
+      const axis = key === 'diff' || !byWidth ? 'height' : 'width'
+      // Model the CSS box only; drag clamping and generated styles above are the
+      // production implementation. A content-box write adds the border again.
+      measured = { ...measured, [key]: Math.round(parseFloat(inline[axis]) + (inline.boxSizing === 'border-box' ? 0 : borders[key])) }
+      const layout = core.paneGeometry(chrome, box, panesRef.current, measured)
+      return { size: measured[key], max: layout.limits[key].max, inline }
+    },
+  }
+}
+
+test('only overridden pane sizes include their borders, and reset removes that override', () => {
+  for (const chrome of ['stack', 'compact', 'columns']) {
+    const core = paneCore()
+    const box = chrome === 'columns' ? { width: 1000, height: 600 } : { width: 380, height: 900 }
+    const bucket = core.panBucket(chrome, box)
+    for (const key of core.PANE_CHROME_KEYS[chrome]) {
+      const fresh = core.paneGeometry(chrome, box, core.normalizePanes(null))
+      assert.equal(paneStyleFor(fresh, chrome === 'columns', key), null, chrome + ':' + key + ' keeps its stylesheet default')
+      const config = core.withPaneRatio(core.normalizePanes(null), bucket, key, 0.3)
+      const layout = core.paneGeometry(chrome, box, config)
+      const dimension = key === 'diff' || chrome !== 'columns' ? 'Height' : 'Width'
+      const inline = paneStyleFor(layout, chrome === 'columns', key)
+      assert.deepEqual(inline, {
+        [dimension.toLowerCase()]: layout.overrides[key] + 'px',
+        ['max' + dimension]: layout.overrides[key] + 'px',
+        boxSizing: 'border-box',
+      }, chrome + ':' + key + ' uses an outer-box size, including restored ratios')
+      const reset = core.withPaneRatio(config, bucket, key, null)
+      assert.equal(paneStyleFor(core.paneGeometry(chrome, box, reset), chrome === 'columns', key), null)
+    }
+  }
+})
+
+test('repeated over-limit pane drags stop and never creep during the return gesture', () => {
+  const cases = [
+    ...['stack', 'compact'].flatMap((chrome) => [true, false].map((treeOpen) => ({
+      chrome, treeOpen, box: { width: 380, height: 700 }, key: 'changes', initial: { tree: 200, changes: 300 },
+    }))),
+    { chrome: 'stack', treeOpen: true, box: { width: 500, height: 700 }, key: 'tree', initial: { tree: 200, changes: 300 } },
+    { chrome: 'compact', treeOpen: true, box: { width: 380, height: 700 }, key: 'tree', initial: { tree: 200, changes: 300 } },
+    { chrome: 'columns', treeOpen: true, box: { width: 1000, height: 600 }, key: 'tree', initial: { tree: 200, changes: 290 } },
+    { chrome: 'columns', treeOpen: true, box: { width: 1000, height: 600 }, key: 'changes', initial: { tree: 200, changes: 290 } },
+    { chrome: 'columns', treeOpen: true, box: { width: 1000, height: 600 }, key: 'diff', initial: { tree: 200, changes: 290, diff: 200 } },
+  ]
+  for (const item of cases) {
+    for (const border of [1, 2 / 3]) {
+      const label = item.chrome + ':' + item.key + ' tree=' + item.treeOpen + ' border=' + border
+      const harness = paneDragHarness(item.chrome, item.box, item.treeOpen, item.initial, { [item.key]: border })
+      const initial = item.initial[item.key]
+      assert.equal(harness.style(item.key), null, label + ' starts without an override')
+      assert.equal(harness.move(item.key, initial + 8).size, initial + 8, label + ' follows an in-range drag 1:1')
+      const stopped = harness.move(item.key, 1000)
+      for (const raw of [1100, 1200, 1150, 1100, 1050, 1000]) {
+        const next = harness.move(item.key, raw)
+        assert.equal(next.size, stopped.size, label + ' stays still beyond the limit, including reverse mouse movement')
+        assert.equal(next.max, stopped.max, label + ' keeps a stable upper limit')
+      }
+      assert.equal(harness.move(item.key, stopped.size - 8).size, stopped.size - 8, label + ' follows back inside the range')
+      assert.equal(harness.reset(item.key), null, label + ' resets to stylesheet sizing')
+    }
+  }
+})
+
+test('border-box pane sizing preserves the cramped first-drag protection', () => {
+  const harness = paneDragHarness('columns', { width: 674, height: 482 }, true,
+    { tree: 201, changes: 291 }, { tree: 1 })
+  assert.equal(harness.move('tree', 209).size, 209, 'the first drag grows from the measured size instead of shrinking')
+  const stopped = harness.move('tree', 1000)
+  assert.equal(674 - 16 - stopped.size - 291, paneCore().PANE_MAIN_FLOOR_PX)
+  assert.equal(harness.move('tree', 1100).size, stopped.size, 'the relaxed ceiling stays stable too')
 })
 
 test('the pane dividers are draggable, touch-safe and keyboard reachable', () => {
@@ -1826,7 +1929,7 @@ test('overlapping loads keep the busy badge on and do not re-run the mount refre
 
 test('issue #35: a failed commit keeps the draft; Discard All includes staged paths', async () => {
   const submitStart = client.indexOf('const submit = async (push) => {')
-  const submitEnd = client.indexOf('const entryRow =', submitStart)
+  const submitEnd = client.indexOf('const stageLabel =', submitStart)
   assert.ok(submitStart !== -1 && submitEnd > submitStart, 'ChangesPanel submit block found')
   const submitBlock = client.slice(submitStart, submitEnd)
   const makeSubmit = (onCommit) => {
@@ -1982,46 +2085,215 @@ test('the remote branch tree folds by path like the local one (v0.19.9)', () => 
     'the host filters <remote>/HEAD before listing remote branches')
 })
 
-test('the changes tree condenses single-dir chains at every level with relative labels (issue #18)', () => {
-  // buildDirForest always had a compress() pass, but it only ever ran on the
-  // TOP-level roots: the recursion below level one handed back raw
-  // single-child chains, so a deep package path repeated its full prefix on
-  // every row (the reporter's walk-manager-modules/.../controller stack).
-  const start = client.indexOf('function buildDirForest(')
-  assert.ok(start >= 0, 'buildDirForest must exist at module level')
-  const end = client.indexOf('\n    /* ==============================', start + 10)
-  assert.ok(end > start, 'buildDirForest must precede the commit-graph section')
-  // dirName is a module-level sibling helper the forest builder leans on.
-  const helper = client.slice(client.indexOf('function dirName('), client.indexOf('\n    }', client.indexOf('function dirName(')) + 6)
-  const build = new Function(helper + '\n' + client.slice(start, end) + '; return buildDirForest')()
-  const item = (path) => ({ path: path })
-  // JetBrains shape: chains of single-child, file-less directories merge into
-  // one node (path = the whole chain); any branch point stays its own level.
-  const forest = build([
-    item('walk-main/java/cn/com/pxwk/base/controller/Todo.java'),
-    item('walk-main/java/cn/com/pxwk/base/domain/vo/A.java'),
-    item('walk-main/java/cn/com/pxwk/base/domain/vo/B.java'),
-    item('walk-main/java/cn/com/pxwk/base/enums/E.java'),
-    item('walk-main/resources/mapper/base/M.xml'),
-  ], 'untracked')
-  assert.equal(forest.roots.length, 1, 'the top chain stops at the java/resources branch')
-  assert.equal(forest.roots[0].path.join('/'), 'walk-main')
-  const kids = forest.sortedChildren(forest.roots[0])
-  assert.deepEqual(kids.map((n) => n.path.join('/')).sort(), ['walk-main/java/cn/com/pxwk/base', 'walk-main/resources/mapper/base'].sort(), 'chains below the branch condense into one node each')
-  assert.equal(forest.countOf(kids.map((n) => n.path.join('/').endsWith('mapper/base') ? n : n) && kids[1] !== undefined ? kids[0] : kids[0]), 4, 'the count walks the condensed subtree (1+2+1)')
-  const base = kids.map((n) => n.path.join('/')).indexOf('walk-main/java/cn/com/pxwk/base')
-  const baseKids = forest.sortedChildren(kids[base])
-  assert.deepEqual(baseKids.map((n) => n.path.join('/')).sort(), ['walk-main/java/cn/com/pxwk/base/controller', 'walk-main/java/cn/com/pxwk/base/domain/vo', 'walk-main/java/cn/com/pxwk/base/enums'].sort(), 'grandchildren compress their own chains (domain/vo merges)')
-  // The renderer prints the chain RELATIVE to the parent (fold ids stay the
-  // full path, so expanded/collapsed state survives the relabeling).
-  assert.match(client, /renderFolder = \(node, depth, parentLen\) =>/, 'renderFolder takes the parent chain length')
-  assert.match(client, /node\.path\.slice\(typeof parentLen === 'number' \? parentLen : 0\)\.join\('\/'\)/, 'the folder label is the chain below the parent')
-  assert.match(client, /renderFolder\(child, depth \+ 1, node\.path\.length\)/, 'the recursion threads the parent chain length')
-  // Fold-all walks exactly the nodes the renderer shows.
-  const ids = []
-  const walk = (nodes) => { for (const n of nodes) { ids.push('untracked|' + n.path.join('/')); walk(forest.sortedChildren(n)) } }
-  walk(forest.roots)
-  assert.deepEqual(forest.ids, ids, 'collect() enumerates the same compressed tree the renderer shows')
+describe('change-list structure, rendering and selection', () => {
+  function declaration(name) {
+    const start = client.indexOf('    function ' + name + '(')
+    const end = client.indexOf('\n    }\n', start)
+    assert.ok(start >= 0 && end > start, 'missing function: ' + name)
+    return client.slice(start, end + 6)
+  }
+  const names = ['baseName', 'dirName', 'buildDirForest', 'projectChangeFiles', 'sortChangeFiles', 'buildChangeStructure', 'expandChangeRows', 'changeRowOffsets', 'windowStart', 'sameSelectionSet', 'selectionSetOf', 'marqueeKeysAtOffsets']
+  const constants = ['EMPTY_SELECTION', 'EMPTY_CHANGE_FILES', 'EMPTY_FOLDED_DIRS', 'CHANGE_GROUP_KEYS', 'ITEM_HEIGHTS', 'WINDOW_OVERSCAN']
+  const core = constants.map((name) => client.split('\n').find((line) => line.startsWith('    const ' + name + ' = '))).join('\n') + '\n' + names.map(declaration).join('\n')
+  const helpers = new Function(core + '\nreturn { ' + names.join(',') + ', ITEM_HEIGHTS }')()
+  const { projectChangeFiles, buildChangeStructure, expandChangeRows, changeRowOffsets, selectionSetOf, marqueeKeysAtOffsets, ITEM_HEIGHTS } = helpers
+  const file = (path) => ({ path, index: ' ', worktree: 'M', additions: 0, deletions: 0 })
+  const changes = (unstaged = []) => ({ conflicted: [], staged: [], unstaged, untracked: [], ignored: [] })
+
+  function hooks() {
+    const slots = []
+    let cursor = 0
+    let effects = []
+    const useRef = (current) => { const at = cursor++; return slots[at] ??= { current } }
+    const useState = (initial) => {
+      const at = cursor++
+      slots[at] ??= { value: typeof initial === 'function' ? initial() : initial }
+      return [slots[at].value, (next) => { slots[at].value = typeof next === 'function' ? next(slots[at].value) : next }]
+    }
+    const useMemo = (make, deps) => {
+      const at = cursor++
+      if (!slots[at] || deps.some((dep, i) => !Object.is(dep, slots[at].deps[i]))) slots[at] = { value: make(), deps }
+      return slots[at].value
+    }
+    const useEffect = (make, deps) => {
+      const at = cursor++
+      if (!slots[at] || deps.some((dep, i) => !Object.is(dep, slots[at].deps[i]))) {
+        slots[at] = { deps }
+        effects.push(make)
+      }
+    }
+    return {
+      bindings: { useRef, useState, useMemo, useCallback: (fn, deps) => useMemo(() => fn, deps), useEffect },
+      render(fn, props) { cursor = 0; const result = fn(props); const pending = effects; effects = []; pending.forEach((effect) => effect()); return result },
+    }
+  }
+
+  function panelHarness() {
+    const runtime = hooks()
+    const counts = {}
+    let viewport = { scrollTop: 0, viewH: 240 }
+    let elements = []
+    const E = (type, props, ...children) => { const element = { type, props: props || {}, children: children.flat(Infinity) }; elements.push(element); return element }
+    const observed = ['sortChangeFiles', 'buildDirForest']
+    const instrument = observed.map((name) => `${name} = observe('${name}', ${name});`).join('\n')
+    const compiled = new Function('env', `
+      const { E, observe, useViewportBox, useRubberBand, useRef, useState, useMemo, useCallback, useEffect } = env;
+      const memo = (render, compare) => ({ render, compare });
+      const Fragment = 'fragment', Icon = 'icon', ConfirmDialog = 'confirm', ModelRoutePicker = 'model', MarqueeBox = 'marquee';
+      const readTreeState = () => ({}), writeTreeState = () => {};
+      const fill = (text, values) => text.replace('{n}', String(values.n));
+      const isToggleModifier = (event) => event.ctrlKey === true || event.metaKey === true;
+      ${core}
+      ${instrument}
+      ${client.slice(client.indexOf('    const ChangeRow = memo('), client.indexOf('    function ChangesPanel('))}
+      ${declaration('ChangesPanel')}
+      return { ChangeRow, ChangesPanel };
+    `)({
+      ...runtime.bindings, E, useEffect() {}, useViewportBox: () => viewport,
+      useRubberBand: () => ({ box: null, swallowRef: { current: false } }),
+      observe: (name, fn) => (...args) => { counts[name] = (counts[name] || 0) + 1; return fn(...args) },
+    })
+    let props = { t: (key) => key, summary: { changes: changes() }, groupBy: 'flat', selection: new Set(), anchorRef: { current: null }, onSelectionChange() {}, onFoldedDirs() {}, onDiff() {}, onStage() {}, onUnstage() {}, onDiscard() {}, onChangeMenu() {} }
+    return {
+      counts, ChangeRow: compiled.ChangeRow,
+      render(next = {}, box = viewport) { props = { ...props, ...next }; viewport = box; elements = []; runtime.render(compiled.ChangesPanel, props); return { elements, rows: elements.filter((entry) => entry.type === compiled.ChangeRow) } },
+    }
+  }
+
+  test('the changes tree condenses single-dir chains at every level with relative labels (issue #18)', () => {
+    // buildDirForest always had a compress() pass, but it only ever ran on the
+    // TOP-level roots: the recursion below level one handed back raw
+    // single-child chains, so a deep package path repeated its full prefix on
+    // every row (the reporter's walk-manager-modules/.../controller stack).
+    const item = (path) => ({ path: path })
+    // JetBrains shape: chains of single-child, file-less directories merge into
+    // one node (path = the whole chain); any branch point stays its own level.
+    const forest = helpers.buildDirForest([
+      item('walk-main/java/cn/com/pxwk/base/controller/Todo.java'),
+      item('walk-main/java/cn/com/pxwk/base/domain/vo/A.java'),
+      item('walk-main/java/cn/com/pxwk/base/domain/vo/B.java'),
+      item('walk-main/java/cn/com/pxwk/base/enums/E.java'),
+      item('walk-main/resources/mapper/base/M.xml'),
+    ], 'untracked')
+    assert.equal(forest.roots.length, 1, 'the top chain stops at the java/resources branch')
+    assert.equal(forest.roots[0].path.join('/'), 'walk-main')
+    const kids = forest.sortedChildren(forest.roots[0])
+    assert.deepEqual(kids.map((n) => n.path.join('/')).sort(), ['walk-main/java/cn/com/pxwk/base', 'walk-main/resources/mapper/base'].sort(), 'chains below the branch condense into one node each')
+    assert.equal(forest.countOf(kids.map((n) => n.path.join('/').endsWith('mapper/base') ? n : n) && kids[1] !== undefined ? kids[0] : kids[0]), 4, 'the count walks the condensed subtree (1+2+1)')
+    const base = kids.map((n) => n.path.join('/')).indexOf('walk-main/java/cn/com/pxwk/base')
+    const baseKids = forest.sortedChildren(kids[base])
+    assert.deepEqual(baseKids.map((n) => n.path.join('/')).sort(), ['walk-main/java/cn/com/pxwk/base/controller', 'walk-main/java/cn/com/pxwk/base/domain/vo', 'walk-main/java/cn/com/pxwk/base/enums'].sort(), 'grandchildren compress their own chains (domain/vo merges)')
+    // Fold-all walks exactly the nodes the renderer shows.
+    const ids = []
+    const walk = (nodes) => { for (const n of nodes) { ids.push('untracked|' + n.path.join('/')); walk(forest.sortedChildren(n)) } }
+    walk(forest.roots)
+    assert.deepEqual(forest.ids, ids, 'collect() enumerates the same compressed tree the renderer shows')
+  })
+
+  test('statistics update current files while structural changes invalidate their group', () => {
+    const data = changes([file('src/a.js'), file('src/b.js')])
+    const first = projectChangeFiles(null, data)
+    const incoming = structuredClone(data)
+    Object.assign(incoming.unstaged[0], { additions: 8, deletions: 2 })
+    const stats = projectChangeFiles(first, incoming)
+    assert.equal(stats.groups, first.groups)
+    assert.equal(stats.files.get('unstaged:src/a.js'), incoming.unstaged[0])
+    for (const edit of [(next) => { next.unstaged[0].path = 'moved.js' }, (next) => { next.unstaged[0].index = 'A' }, (next) => { next.unstaged[0].worktree = 'D' }, (next) => next.staged.push(next.unstaged.shift())]) {
+      const next = structuredClone(data)
+      edit(next)
+      const projected = projectChangeFiles(first, next)
+      assert.notEqual(projected.groups.unstaged, first.groups.unstaged)
+      assert.equal(projected.groups.ignored, first.groups.ignored)
+    }
+  })
+
+  test('selection and stats reuse sorting while rows, actions and folder contents stay current', () => {
+    const h = panelHarness()
+    let language = 'en'
+    const t = (key) => language + ':' + key
+    const data = changes([file('z/deep/a/b.js'), file('root.js'), file('z/other/c.js')])
+    const first = h.render({ t, summary: { changes: data }, groupBy: 'dir' })
+    assert.deepEqual(first.elements.filter((entry) => entry.props.className === 'dig-folder-name').map((entry) => entry.children[0]), ['en:changes.rootDir', 'z', 'deep/a', 'other'])
+    assert.deepEqual(first.elements.filter((entry) => entry.props.className === 'dig-folder-head').map((entry) => entry.children.find((child) => child?.props?.className === 'dig-count').children[0]), ['1', '2', '1', '1'])
+    const initial = { ...h.counts }
+    h.render({ selection: new Set(['unstaged:root.js']) })
+    const incoming = structuredClone(data)
+    incoming.unstaged[1].additions = 7
+    language = 'zh'
+    const onStage = () => {}
+    const updated = h.render({ summary: { changes: incoming }, onStage })
+    assert.deepEqual(h.counts, initial)
+    assert.equal(updated.rows[0].props.item, incoming.unstaged[1])
+    assert.equal(updated.rows[0].props.stageLabel, 'zh:action.stage')
+    assert.equal(updated.rows[0].props.onStage, onStage)
+    const firstRow = first.rows[0].props
+    assert.equal(h.ChangeRow.compare(firstRow, { ...firstRow, onStage }), false)
+    assert.equal(h.ChangeRow.compare(firstRow, { ...firstRow, stageLabel: 'zh:action.stage' }), false)
+    const folded = h.render({ foldedDirs: { 'unstaged|z': true } })
+    assert.deepEqual(folded.rows.map((row) => row.props.item.path), ['root.js'])
+    assert.deepEqual(h.counts, initial)
+  })
+
+  test('5000 files create a bounded number of rows and scrolling changes the visible files', () => {
+    const h = panelHarness()
+    const entries = Array.from({ length: 5000 }, (_, i) => file('src/' + i + '.js'))
+    const viewport = { scrollTop: 0, viewH: 240 }
+    const minRows = Math.floor(viewport.viewH / ITEM_HEIGHTS.row)
+    const top = h.render({ summary: { changes: changes(entries) } }, viewport)
+    assert.equal(top.rows[0].props.item, entries[0])
+    // Fill the viewport, allowing room for overscan without rendering the whole list.
+    assert.ok(top.rows.length >= minRows && top.rows.length < 50)
+    const counts = { ...h.counts }
+    const middle = h.render({}, { ...viewport, scrollTop: 60000 })
+    assert.deepEqual(h.counts, counts)
+    assert.ok(middle.rows.length >= minRows && middle.rows.length < 50)
+    assert.ok(middle.rows.every((row) => !top.rows.some((first) => first.props.item === row.props.item)))
+  })
+
+  test('indexed marquee excludes headers and ignored files at row boundaries', () => {
+    const data = changes([file('a.js'), file('b.js')])
+    data.ignored.push(file('dist/'))
+    const rows = expandChangeRows(buildChangeStructure(null, projectChangeFiles(null, data).groups, 'flat', 'git'), {}).rows
+    const offsets = changeRowOffsets(rows)
+    const keyOf = (row) => row.kind === 'row' && row.group !== 'ignored' ? row.key : null
+    const first = rows.findIndex((row) => row.key === 'unstaged:a.js')
+    assert.deepEqual(marqueeKeysAtOffsets(rows, offsets, offsets[first], offsets[first + 1], keyOf), new Set(['unstaged:a.js']))
+    assert.deepEqual(marqueeKeysAtOffsets(rows, offsets, 0, offsets.at(-1), keyOf), new Set(['unstaged:a.js', 'unstaged:b.js']))
+  })
+
+  test('switching lists or clearing blanks removes other picks; repeating a selection does no extra work', () => {
+    const runtime = hooks()
+    const start = client.indexOf('      const [pickEpochs, setPickEpochs] = ')
+    const end = client.indexOf('      const [menu, setMenu] = ', start)
+    const coordinator = new Function('env', `
+      const { useRef, useState, useCallback, useEffect, selectionSetOf } = env;
+      return function () {
+        const [changeSelection, setChangeSelection] = useState(() => new Set());
+        const [pickedCommits, setPickedCommits] = useState(() => new Set());
+        const [branchPicks, setBranchPicks] = useState(() => new Set());
+        ${client.slice(start, end)}
+        return { changeSelection, pickedCommits, branchPicks, pickEpochs, onBranchPicks, onChangeSelection, onCommitPicks };
+      };
+    `)({ ...runtime.bindings, selectionSetOf })
+    const render = () => { runtime.render(coordinator); return runtime.render(coordinator) }
+    let state = render()
+    state.onBranchPicks(new Set(['local:main']))
+    state = render()
+    state.onChangeSelection(new Set(['unstaged:a', 'unstaged:b']))
+    state = render()
+    assert.equal(state.branchPicks.size, 0)
+    const epochs = state.pickEpochs, selection = state.changeSelection
+    state.onChangeSelection(new Set(['unstaged:b', 'unstaged:a']))
+    state = render()
+    assert.equal(state.pickEpochs, epochs)
+    assert.equal(state.changeSelection, selection)
+    state.onCommitPicks(new Set(['hash']))
+    state = render()
+    assert.equal(state.changeSelection.size, 0)
+    state.onChangeSelection(new Set())
+    state = render()
+    assert.equal(state.pickedCommits.size, 0)
+  })
 })
 
 test('the composer badge splits files added/deleted and lazily sums uncommitted lines (v0.19.12)', () => {
@@ -2594,9 +2866,9 @@ test('changes folder heads and the diff path expose folder-scoped verbs', () => 
   // A folder head used to be a plain collapse toggle: only a single row could
   // be discarded or ignored. Folder heads, every level of a multi-file diff
   // path and the row menu now resolve the same repo-relative subtree.
-  assert.match(client, /props\.onFolderMenu\(event, node\.path\.join\('\/'\), key\)/,
+  assert.match(client, /props\.onFolderMenu\(event, row\.dir, row\.group\)/,
     'a folder head right-click hands over the folder path')
-  assert.match(client, /props\.onFolderMenu\(event, '', key\)/,
+  assert.match(client, /group: group, dir: '', id: id/,
     'the repository root head is a folder target too')
   assert.match(client, /const changeGroupsUnder = useCallback\(\(folder\) => \{/,
     'folder verbs resolve every group below one path')
