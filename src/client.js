@@ -13850,10 +13850,18 @@ window.__ModuleLoader__.load({
         }
         if (mod === true && (event.key === 'a' || event.key === 'A')) {
           event.preventDefault()
+          /* Ctrl+A is a selection gesture, not a local repaint: without this
+             flag the forwarder below would stay silent, the Panel owner would
+             remain 'changes', and the next change-list click would leave the
+             tree's highlight and the change row selected at once. */
+          reportGestureRef.current = true
           setPicks(new Set(visibleLeaves.map((leaf) => branchSelKeyOf(leaf.entry))))
           return
         }
-        if (event.key === 'Escape') setPicks(new Set())
+        if (event.key === 'Escape') {
+          reportGestureRef.current = true
+          setPicks(new Set())
+        }
       }
       return E('div', {
         className: 'dig-tree',
@@ -14088,6 +14096,34 @@ window.__ModuleLoader__.load({
       const selection = props.selection === undefined ? EMPTY_SELECTION : props.selection
       const setSelection = props.onSelectionChange
       const anchorRef = props.anchorRef
+      /* The parent hands us fresh arrow functions on every render (its own
+         state changes constantly while the list does not). Rows are memoised
+         on handler identity, so passing those arrows straight through defeated
+         that memo. The stable wrappers below read the LATEST callback from a
+         ref when invoked: rows keep one identity, yet stage/diff/menu always
+         act with the current closure. */
+      const latestPropsRef = useRef(props)
+      latestPropsRef.current = props
+      const stableOnDiff = useCallback((item, group) => {
+        const onDiff = latestPropsRef.current.onDiff
+        if (typeof onDiff === 'function') onDiff(item, group)
+      }, [])
+      const stableOnStage = useCallback((item) => {
+        const onStage = latestPropsRef.current.onStage
+        if (typeof onStage === 'function') onStage(item)
+      }, [])
+      const stableOnUnstage = useCallback((item) => {
+        const onUnstage = latestPropsRef.current.onUnstage
+        if (typeof onUnstage === 'function') onUnstage(item)
+      }, [])
+      const stableOnDiscard = useCallback((item, group) => {
+        const onDiscard = latestPropsRef.current.onDiscard
+        if (typeof onDiscard === 'function') onDiscard(item, group)
+      }, [])
+      const stableOnChangeMenu = useCallback((event, item, group) => {
+        const onChangeMenu = latestPropsRef.current.onChangeMenu
+        if (typeof onChangeMenu === 'function') onChangeMenu(event, item, group)
+      }, [])
       const changeItemsRef = useRef(null)
       const changeOffsetsRef = useRef(null)
       const changeOrderRef = useRef(EMPTY_CHANGE_FILES)
@@ -14136,8 +14172,8 @@ window.__ModuleLoader__.load({
            highlighted the row looked like "nothing happened". Modifier clicks
            above stay pure multi-select; ignored rows have no diff to show. */
         setSelection((previous) => previous.size === 1 && previous.has(key) === true ? previous : new Set([key]))
-        if (group !== 'ignored' && props.onDiff !== undefined) props.onDiff(item, group)
-      }, [setSelection, anchorRef, props.onDiff])
+        if (group !== 'ignored') stableOnDiff(item, group)
+      }, [setSelection, anchorRef, stableOnDiff])
       /* Rubber-band selection now comes from the shared useRubberBand hook
          (see its comment): the fixed row heights + the prefix-sum offsets
          still turn a pixel span back into row keys without any DOM rows —
@@ -14223,8 +14259,8 @@ window.__ModuleLoader__.load({
         depth: row.depth,
         selected: selection.has(row.key) === true,
         onRowClick: handleRowClick,
-        onDblClick: props.onDiff,
-        onStage: props.onStage, onUnstage: props.onUnstage, onDiscard: props.onDiscard, onMenu: props.onChangeMenu,
+        onDblClick: stableOnDiff,
+        onStage: stableOnStage, onUnstage: stableOnUnstage, onDiscard: stableOnDiscard, onMenu: stableOnChangeMenu,
       })
       /* Windowing: the change list is flattened into (group-head | folder-head
          | row) items with FIXED heights (see ITEM_HEIGHTS + the CSS pins), a

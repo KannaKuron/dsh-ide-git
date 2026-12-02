@@ -2220,12 +2220,18 @@ describe('change-list structure, rendering and selection', () => {
     const incoming = structuredClone(data)
     incoming.unstaged[1].additions = 7
     language = 'zh'
-    const onStage = () => {}
+    const staged = []
+    const onStage = (entry) => { staged.push(entry.path) }
     const updated = h.render({ summary: { changes: incoming }, onStage })
     assert.deepEqual(h.counts, initial)
     assert.equal(updated.rows[0].props.item, incoming.unstaged[1])
     assert.equal(updated.rows[0].props.stageLabel, 'zh:action.stage')
-    assert.equal(updated.rows[0].props.onStage, onStage)
+    /* The parent's arrow changes identity every render; the row receives a
+       stable wrapper so its memo survives, and the wrapper still calls the
+       LATEST callback (the parent's stage closure). */
+    assert.equal(updated.rows[0].props.onStage, first.rows[0].props.onStage, 'row callbacks stay stable across parent renders')
+    updated.rows[0].props.onStage(incoming.unstaged[1])
+    assert.deepEqual(staged, ['root.js'], 'the stable wrapper calls the current parent callback')
     const firstRow = first.rows[0].props
     assert.equal(h.ChangeRow.compare(firstRow, { ...firstRow, onStage }), false)
     assert.equal(h.ChangeRow.compare(firstRow, { ...firstRow, stageLabel: 'zh:action.stage' }), false)
@@ -2293,6 +2299,23 @@ describe('change-list structure, rendering and selection', () => {
     state.onChangeSelection(new Set())
     state = render()
     assert.equal(state.pickedCommits.size, 0)
+  })
+
+  test('branch-tree keyboard selection reports ownership to the shared picker', () => {
+    const start = client.indexOf("      const onTreeKeyDown = (event) => {")
+    assert.ok(start >= 0, 'BranchTree keyboard handler must exist')
+    const end = client.indexOf("      return E('div', {", start)
+    assert.ok(end > start, 'BranchTree keyboard handler must end at the tree render')
+    const body = client.slice(start, end)
+    /* Ctrl+A / Escape used to set local picks without touching the forwarder,
+       so the Panel still believed the change list owned the selection; the
+       next row click then left both lists highlighted. */
+    const ctrlA = body.slice(body.indexOf("event.key === 'a'"), body.indexOf("event.key === 'Escape'"))
+    assert.match(ctrlA, /reportGestureRef\.current = true/, 'Ctrl+A must report the tree as the pick owner')
+    assert.match(ctrlA, /setPicks\(new Set\(visibleLeaves/, 'Ctrl+A still selects every visible branch')
+    const escape = body.slice(body.indexOf("event.key === 'Escape'"))
+    assert.match(escape, /reportGestureRef\.current = true/, 'Escape must report the tree as the pick owner')
+    assert.match(escape, /setPicks\(new Set\(\)\)/, 'Escape still clears the tree picks')
   })
 })
 
@@ -2638,8 +2661,10 @@ test('clicking a changed file shows its diff in every chrome (v0.25.1)', () => {
   // User report (right column): clicking a changed file did nothing visible.
   // The row handler only selected, and the compact chrome had no diff pane at
   // all, so the patch that was already fetched had nowhere to render.
-  assert.match(client, /if \(group !== 'ignored' && props\.onDiff !== undefined\) props\.onDiff\(item, group\)/,
+  assert.match(client, /if \(group !== 'ignored'\) stableOnDiff\(item, group\)/,
     'a plain click on a changed file opens its diff')
+  assert.match(client, /const stableOnDiff = useCallback\(\(item, group\) => \{[\s\S]{0,180}latestPropsRef\.current\.onDiff/,
+    'the row keeps a stable diff handler while calling the latest parent closure')
   assert.match(client, /'dig-diff-pane' \+ \(fill === true \? ' dig-diff-pane-fill' : ''\)/,
     'the compact chrome can render a filling diff pane')
   assert.match(client, /const diffActive = splitTab === 'diff' && fillDiff !== null/,

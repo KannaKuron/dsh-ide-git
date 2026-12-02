@@ -3,6 +3,19 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.38.3 — 2026-12-02
+
+**类型**:fix(合并 [PR #42](https://github.com/KannaKuron/dsh-ide-git/pull/42) by @BearBin1215，并补两处后续修复)
+
+- **变更列表性能**:拆分列表结构计算与行渲染，只为可视区及预渲染范围创建 React 元素；缓存排序、目录树与行偏移；框选改用行偏移索引按范围定位，选区未变化时复用原状态；补全行组件的缓存比较条件，让原先失效的 `memo` 恢复作用。
+- **样式修复**:选择仓库/选择分支的下拉搜索框外边框不再被裁切；分支列表去掉宽度叠加内边距造成的横向溢出与多余滚动条。
+- **交互修复**:提交历史面板拖动到最低高度后不再继续缓慢移动(每次刷新 1px)；与分支列表同源，都是 `box-sizing` 问题。
+- **键盘选择归属(后续修复)**:分支树的 `Ctrl+A` / `Escape` 原先只改本地高亮、不上报选择归属；配合 PR 的 `clearPicksExcept` 提前返回，会出现「树高亮 + 变更行选中」并存。现在两种键盘手势都标记为用户操作并上报，下一个列表的点击会正确清空对方；拖拽多帧仍不会反复清场。
+- **行级缓存(后续修复)**:`ChangesPanel` 把父层每次渲染新建的 `onDiff/onStage/onUnstage/onDiscard/onChangeMenu` 包成身份稳定的 `useCallback`，内部从 `latestPropsRef` 读最新闭包；`ChangeRow` 的 `memo` 不再被回调身份变化抵消，同时不会调用到旧状态。
+- **回归测试**:新增「分支树键盘选择上报归属」用例；稳定回调用例改为断言跨渲染身份不变、且调用时命中最新父回调。`npm test` **187/187**；`node --check` 与 `git diff --check` 通过；SSR 自检 4/4。
+- **真机验证**:隔离实例(dsh 0.2.2-rc.5 + dsh-better-sidebar 0.33.0，端口 3099)实测 `layout-probe` 1600→380 共 11 档 `bleed = 0`；点变更行 → 聚焦分支树 `Ctrl+A`(树选中 11 行、变更选中归零)→ 再点另一变更行(树归零、变更选中 1)，全程 0 pageerror。
+- **链接**:[PR #42](https://github.com/KannaKuron/dsh-ide-git/pull/42)
+
 ## v0.38.2 — 2026-11-30
 
 **类型**:fix([PR #41](https://github.com/KannaKuron/dsh-ide-git/pull/41) by @BearBin1215:全部仓库按钮被固定宽度挤压)
