@@ -12,7 +12,7 @@
 - **最近可撤回图标(issue #44)**:顶栏「最近可撤回的操作」改用时钟图标 `recent`，与左侧动作条的「刷新」圆环区分；`undo` 箭头保持不变。
 - **文档**:README 中英文补充单击/双击与右键入口，说明抽屉保留过滤、排序和滚动位置。
 - **回归测试**:新增抽屉覆盖层、Escape 关闭、右键标签与顶栏时钟断言。`npm test` **190/190**；`node --check` 与 `git diff --check` 通过；SSR 自检 4/4。
-- **真机验证**:隔离实例(dsh 0.2.2-rc.5 + dsh-better-sidebar 0.33.0，端口 3099)在右侧栏打开 Git 面板；范围切到「全部分支」、列表滚到 240px 后双击提交，抽屉显示提交与 `theme.js` 文件，列表仍在 DOM 且滚动位置/过滤标签保持；Escape 关闭后状态不变。顶栏时钟路径与刷新路径已不同形；全程 0 pageerror。
+- **真机验证**:隔离实例(dsh 0.2.2-rc.5 + dsh-better-sidebar 0.33.0，端口 3099)在右侧栏打开 Git 面板；范围切到「全部分支」、列表滚到 240px 后右键提交行，菜单首项为「查看变更文件」，点击后抽屉显示提交与 `theme.js` 文件，列表仍在 DOM 且滚动位置/过滤标签保持；Escape 关闭后状态不变。顶栏时钟路径与刷新路径已不同形；全程 0 pageerror。
 - **链接**:[issue #43](https://github.com/KannaKuron/dsh-ide-git/issues/43)、[issue #44](https://github.com/KannaKuron/dsh-ide-git/issues/44)
 
 ## v0.38.3 — 2026-12-02
