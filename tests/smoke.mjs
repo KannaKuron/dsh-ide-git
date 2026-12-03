@@ -3014,11 +3014,47 @@ test('closing a diff invalidates the in-flight response and the dedupe window (v
   // file inside the 400ms guard was silently swallowed.
   assert.match(client, /const resetDiff = useCallback\(\(\) => \{\s*diffSeq\.current \+= 1\s*diffLast\.current = \{ key: '', at: 0 \}/,
     'resetDiff bumps the request stamp and clears the double-click window')
-  assert.match(client, /onBack: \(\) => \{ setView\('history'\); setSelectedPath\(null\); resetDiff\(\) \}/,
-    'leaving commit detail cancels a pending patch request')
+  assert.match(client, /const closeDetail = useCallback\(\(\) => \{\s*setView\('history'\)\s*setSelectedPath\(null\)\s*resetDiff\(\)/,
+    'the drawer close funnel cancels a pending patch request')
+  assert.match(client, /onBack: closeDetail/, 'leaving commit detail goes through that funnel')
   assert.match(client, /onClick: \(\) => \{ resetDiff\(\); setSelectedPath\(null\); setSplitTab\('history'\) \}/,
     'closing the diff pane cancels a pending patch request')
   assert.match(client, /entry\.run = \(\) => \{ resetDiff\(\); setView\(view === 'worktrees'/, 'switching views does too')
   assert.doesNotMatch(client, /entry\.run = \(\) => \{ setPatch\(''\)/, 'no clear path bypasses resetDiff')
+})
+
+test('the commit detail is a drawer over the history list (issue #43)', () => {
+  // A detail view that replaced HistoryList unmounted its local filters, sort
+  // order and scroll position. The list now stays rendered underneath and the
+  // detail rides in a panel-internal side drawer.
+  assert.match(client, /const historyPane = E\(HistoryList, \{/, 'the history list is unconditional')
+  assert.doesNotMatch(client, /const historyPane = view === 'detail'/, 'the replacement branch is gone')
+  assert.match(client, /const detailOverlay = view === 'detail'/, 'the drawer is its own overlay')
+  assert.match(client, /className: 'dig-detail-overlay'/, 'the overlay wrapper is panel-internal')
+  assert.match(client, /className: 'dig-detail-drawer'/, 'the drawer has its own surface')
+  assert.match(client, /onBack: closeDetail/, 'the drawer closes through the reset funnel')
+  assert.match(client, /onKeyDown: \(event\) => \{\s*if \(event\.key !== 'Escape'\) return/, 'Escape closes the drawer')
+})
+
+test('the topbar undo menu uses the recent clock glyph (issue #44)', () => {
+  // The undo MENU and the refresh action were the same 300-degree ring with a
+  // bent tip at 13px. The menu now carries a clock; the undo verb keeps its
+  // arrow.
+  const table = client.slice(client.indexOf('const ICONS = {'), client.indexOf('const NATIVE_ID'))
+  assert.match(table, /recent: \['M8 3\.3a4\.7 4\.7 0 1 0 0 9\.4/, 'the clock glyph is in the icon table')
+  assert.match(table, /undo: \['M5 6H2V3'/, 'the undo arrow is unchanged')
+  const topbar = client.slice(client.indexOf('const repoTopBar = E'), client.indexOf('const allTopBar = E'))
+  assert.match(topbar, /openUndoMenu\(event\)[\s\S]*?name: 'recent'/, 'the menu button draws the clock')
+  assert.doesNotMatch(topbar, /name: 'undo'/, 'the menu button no longer draws the undo arrow')
+})
+
+test('the commit menu offers an explicit view-changed-files entry (issue #43)', () => {
+  // The entry that opens the detail drawer was labelled "Commit details"; the
+  // issue asks for a discoverable "View changed files" action in the context
+  // menu. Every dictionary carries the new label.
+  assert.match(client, /\{ id: 'details', icon: 'file', tone: 'primary', label: t\('action\.viewFiles'\), run: \(\) => \{ void selectCommit\(commit\) \} \}/,
+    'the commit context menu names the changed-files entry')
+  const occurrences = client.split("'action.viewFiles'").length - 1
+  assert.ok(occurrences >= 21, 'action.viewFiles must exist in ZH + EN + every LOCALES entry (saw ' + occurrences + ')')
 })
 
