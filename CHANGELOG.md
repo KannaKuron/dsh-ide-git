@@ -24,6 +24,19 @@
 - **文档**:中英文 README 的安装要求与兼容性段、`AGENTS.md` 的单代基线全部改到 `>=0.2.3-alpha.1`。
 - **验证**:`npm test` **178/178**;SSR 自检 4/4;`node --check` 与 `git diff --check` 通过。隔离实例(dsh 0.2.3-alpha.2,端口 3098,web profile)真机:插件页显示 v0.39.0,设置卡 `status=ready`,动作条 / 面板放置 / 历史列表 / AI 提交信息 4 个 fold 全部展开,差异位置与日期格式下拉可读;会话顶部 Git 标签打开真实 `squash-fixture` 仓库,HEAD / 本地 / 远程 / 标签树、提交列表、变更 0 与提交框正常;「全部仓库」概览显示「1 个仓库 · 0 处改动」;composer 的仓库 / 分支胶囊显示 `squash-fixture` / `main`,菜单分别列出仓库与 `main` / `alpha` / `gamma`;全程 0 pageerror(仅 3 条 macOS 非 win32 的 Git Bash status 404,属预期)。
 - **范围**:只提交到 `alpha适配` 分支;本轮不合并 `main`、不发 npm。
+
+## v0.38.4 — 2026-12-03
+
+**类型**:fix(issue [#43](https://github.com/KannaKuron/dsh-ide-git/issues/43) / [#44](https://github.com/KannaKuron/dsh-ide-git/issues/44))
+
+- **提交详情改为抽屉(issue #43)**:单击提交行仍只选中；双击或右键「查看变更文件」在历史列表右侧打开面板内详情抽屉。`HistoryList` 不再被详情视图替换，过滤、排序与滚动位置在打开/关闭抽屉后保持不变；返回按钮与 Escape 都走 `closeDetail`，同时取消在途的 diff 请求。抽屉不引入视口固定定位，遵循面板内浮层不变量。
+- **右键入口(issue #43)**:提交右键原本叫「提交详情」的入口改名为「查看变更文件」，新增 `action.viewFiles` 文案；21 门词典同步。
+- **最近可撤回图标(issue #44)**:顶栏「最近可撤回的操作」改用时钟图标 `recent`，与左侧动作条的「刷新」圆环区分；`undo` 箭头保持不变。
+- **文档**:README 中英文补充单击/双击与右键入口，说明抽屉保留过滤、排序和滚动位置。
+- **回归测试**:新增抽屉覆盖层、Escape 关闭、右键标签与顶栏时钟断言。`npm test` **190/190**；`node --check` 与 `git diff --check` 通过；SSR 自检 4/4。
+- **真机验证**:隔离实例(dsh 0.2.2-rc.5 + dsh-better-sidebar 0.33.0，端口 3099)在右侧栏打开 Git 面板；范围切到「全部分支」、列表滚到 240px 后右键提交行，菜单首项为「查看变更文件」，点击后抽屉显示提交与 `theme.js` 文件，列表仍在 DOM 且滚动位置/过滤标签保持；Escape 关闭后状态不变。顶栏时钟路径与刷新路径已不同形；全程 0 pageerror。
+- **链接**:[issue #43](https://github.com/KannaKuron/dsh-ide-git/issues/43)、[issue #44](https://github.com/KannaKuron/dsh-ide-git/issues/44)
+
 ## v0.38.3 — 2026-12-02
 
 **类型**:fix(合并 [PR #42](https://github.com/KannaKuron/dsh-ide-git/pull/42) by @BearBin1215，并补两处后续修复)

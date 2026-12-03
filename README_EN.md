@@ -75,7 +75,7 @@ Open it:
 
 | | |
 |---|---|
-| ![Commit context menu](docs/screenshots/2-commit-menu.png)<br/>**Commit context menu**: details, copy revision, checkout, new branch / tag, cherry-pick, revert, reset. | ![Commit details and line-level diff](docs/screenshots/5-commit-detail.png)<br/>**Commit details**: full message, author / date, file list and line-level diff. |
+| ![Commit context menu](docs/screenshots/2-commit-menu.png)<br/>**Commit context menu**: view changed files, copy revision, checkout, new branch / tag, cherry-pick, revert, reset. | ![Commit details and line-level diff](docs/screenshots/5-commit-detail.png)<br/>**Commit details**: full message, author / date, file list and line-level diff. |
 | ![Undo after branch delete](docs/screenshots/3-branch-undo.png)<br/>**Delete with undo**: a deleted branch or stash can be restored for 30 minutes. | ![The same panel in the native right sidebar](docs/screenshots/6-right-sidebar.png)<br/>**Right sidebar**: narrow and tall switches to the stacked layout. |
 
 <details>
@@ -102,8 +102,8 @@ Open it:
 ### Commits, diffs and references
 
 - **Commit list**: IDEA column order: date → author → graph → refs → subject. Dates are relative by default and can be absolute in settings.
-- **Commit details**: full message, author / date, changed files with +/−, and a line-level diff per file (line numbers, hunk highlights, red/green backgrounds).
-- **Commit context menu**: details, copy revision, checkout this revision (confirm), new branch here, new tag, cherry-pick, revert commit, reset here (keep / discard changes), send to chat.
+- **Commit details**: full message, author / date, changed files with +/−, and a line-level diff per file (line numbers, hunk highlights, red/green backgrounds). Clicking a commit row only selects it; double-click it or right-click → View changed files to open a detail drawer over the list. The drawer keeps the list mounted, so filters, sort order and scroll position survive closing it. Click a file for its line-level diff.
+- **Commit context menu**: view changed files, copy revision, checkout this revision (confirm), new branch here, new tag, cherry-pick, revert commit, reset here (keep / discard changes), send to chat.
 - **Diff**: side-by-side / wrap, copy, drag to resize (height is remembered per placement); opens in the panel by default. Settings → Diff open location can be Git panel / right sidebar / bottom workbench; double-clicking a file then lands there. The inline header also has Open in right sidebar, and a multi-file patch follows the active file. The button is disabled with a reason when there is no right sidebar or the diff is still loading.
 - **Path actions**: the full path in the diff header is split on `/` and highlights on hover. Right-click any directory segment to discard all changes under it or add it to `.gitignore` (untracked content only); the last segment handles the file itself.
 - **Send selected lines to chat**: select text in a diff and right-click; see Send to chat for the exact formats.

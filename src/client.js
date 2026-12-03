@@ -221,6 +221,7 @@ window.__ModuleLoader__.load({
       'action.resetHard': '重置到此(丢弃更改)',
       'action.copyHash': '复制修订号',
       'action.details': '提交详情',
+      'action.viewFiles': '查看变更文件',
       'menu.sendToChat': '发送到对话',
       'send.commitText': 'git 提交 {hash}「{subject}」(仓库 {repo})',
       'send.branchText': 'git 分支 {name}(仓库 {repo})',
@@ -659,6 +660,7 @@ window.__ModuleLoader__.load({
       'action.resetHard': 'Reset here (discard changes)',
       'action.copyHash': 'Copy revision number',
       'action.details': 'Commit details',
+      'action.viewFiles': 'View changed files',
       'menu.sendToChat': 'Send to chat',
       'send.commitText': 'git commit {hash} "{subject}" (repo {repo})',
       'send.branchText': 'git branch {name} (repo {repo})',
@@ -1105,6 +1107,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': '重置到此(丟棄變更)',
         'action.copyHash': '複製修訂號',
         'action.details': '提交詳情',
+        'action.viewFiles': '查看變更檔案',
         'menu.sendToChat': '傳送到對話',
         'send.commitText': 'git 提交 {hash}「{subject}」(存放庫 {repo})',
         'send.branchText': 'git 分支 {name}(存放庫 {repo})',
@@ -1543,6 +1546,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': '重置到此(丟棄變更)',
         'action.copyHash': '複製修訂編號',
         'action.details': '提交詳情',
+        'action.viewFiles': '查看變更檔案',
         'menu.sendToChat': '傳送至對話',
         'send.commitText': 'git 提交 {hash}「{subject}」(版本庫 {repo})',
         'send.branchText': 'git 分支 {name}(版本庫 {repo})',
@@ -1981,6 +1985,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': '重置到此(丟棄變更)',
         'action.copyHash': '複製修訂號',
         'action.details': '提交詳情',
+        'action.viewFiles': '查看變更檔案',
         'menu.sendToChat': '傳送至對話',
         'send.commitText': 'git 提交 {hash}「{subject}」(存放庫 {repo})',
         'send.branchText': 'git 分支 {name}(存放庫 {repo})',
@@ -2419,6 +2424,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': 'ここにリセット(変更を破棄)',
         'action.copyHash': 'リビジョン番号をコピー',
         'action.details': 'コミットの詳細',
+        'action.viewFiles': '変更ファイルを表示',
         'menu.sendToChat': 'チャットへ送る',
         'send.commitText': 'git コミット {hash}「{subject}」(リポジトリ {repo})',
         'send.branchText': 'git ブランチ {name}(リポジトリ {repo})',
@@ -2857,6 +2863,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': '여기로 리셋(변경 버림)',
         'action.copyHash': '리비전 번호 복사',
         'action.details': '커밋 상세',
+        'action.viewFiles': '변경된 파일 보기',
         'menu.sendToChat': '대화로 보내기',
         'send.commitText': 'git 커밋 {hash} "{subject}" (저장소 {repo})',
         'send.branchText': 'git 브랜치 {name} (저장소 {repo})',
@@ -3295,6 +3302,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': 'Hierher zurücksetzen (Änderungen verwerfen)',
         'action.copyHash': 'Revisionsnummer kopieren',
         'action.details': 'Commit-Details',
+        'action.viewFiles': 'Geänderte Dateien anzeigen',
         'menu.sendToChat': 'Im Chat senden',
         'send.commitText': 'git-Commit {hash} "{subject}" (Repository {repo})',
         'send.branchText': 'git-Branch {name} (Repository {repo})',
@@ -3733,6 +3741,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': 'Réinitialiser ici (abandonner les modifications)',
         'action.copyHash': 'Copier le numéro de révision',
         'action.details': 'Détails du commit',
+        'action.viewFiles': 'Afficher les fichiers modifiés',
         'menu.sendToChat': 'Envoyer dans la conversation',
         'send.commitText': 'commit git {hash} « {subject} » (dépôt {repo})',
         'send.branchText': 'branche git {name} (dépôt {repo})',
@@ -4171,6 +4180,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': 'Сбросить сюда (отбросить изменения)',
         'action.copyHash': 'Скопировать номер ревизии',
         'action.details': 'Сведения о коммите',
+        'action.viewFiles': 'Показать изменённые файлы',
         'menu.sendToChat': 'Отправить в чат',
         'send.commitText': 'git-коммит {hash} «{subject}» (репозиторий {repo})',
         'send.branchText': 'git-ветка {name} (репозиторий {repo})',
@@ -4609,6 +4619,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': 'Redefinir aqui (descartar alterações)',
         'action.copyHash': 'Copiar número da revisão',
         'action.details': 'Detalhes do commit',
+        'action.viewFiles': 'Ver arquivos alterados',
         'menu.sendToChat': 'Enviar para a conversa',
         'send.commitText': 'commit git {hash} "{subject}" (repositório {repo})',
         'send.branchText': 'branch git {name} (repositório {repo})',
@@ -5047,6 +5058,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': 'Ripristina qui (scarta le modifiche)',
         'action.copyHash': 'Copia il numero di revisione',
         'action.details': 'Dettagli del commit',
+        'action.viewFiles': 'Mostra file modificati',
         'menu.sendToChat': 'Invia alla conversazione',
         'send.commitText': 'commit git {hash} "{subject}" (repository {repo})',
         'send.branchText': 'branch git {name} (repository {repo})',
@@ -5485,6 +5497,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': 'Hierheen resetten (wijzigingen weggooien)',
         'action.copyHash': 'Revisienummer kopiëren',
         'action.details': 'Commit-details',
+        'action.viewFiles': 'Gewijzigde bestanden bekijken',
         'menu.sendToChat': 'Naar het gesprek verzenden',
         'send.commitText': 'git-commit {hash} "{subject}" (repository {repo})',
         'send.branchText': 'git-branch {name} (repository {repo})',
@@ -5923,6 +5936,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': 'Przywróć tutaj (odrzuć zmiany)',
         'action.copyHash': 'Kopiuj numer wersji',
         'action.details': 'Szczegóły commita',
+        'action.viewFiles': 'Pokaż zmienione pliki',
         'menu.sendToChat': 'Wyślij do rozmowy',
         'send.commitText': 'commit git {hash} „{subject}" (repozytorium {repo})',
         'send.branchText': 'gałąź git {name} (repozytorium {repo})',
@@ -6361,6 +6375,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': 'Återställ hit (förkasta ändringar)',
         'action.copyHash': 'Kopiera revisionsnummer',
         'action.details': 'Commit-detaljer',
+        'action.viewFiles': 'Visa ändrade filer',
         'menu.sendToChat': 'Skicka till samtalet',
         'send.commitText': 'git-commit {hash} ”{subject}” (arkiv {repo})',
         'send.branchText': 'git-gren {name} (arkiv {repo})',
@@ -6799,6 +6814,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': 'Buraya sıfırla (değişiklikleri at)',
         'action.copyHash': 'Revizyon numarasını kopyala',
         'action.details': 'Commit ayrıntıları',
+        'action.viewFiles': 'Değişen dosyaları görüntüle',
         'menu.sendToChat': 'Sohbete gönder',
         'send.commitText': 'git commit {hash} "{subject}" (depo {repo})',
         'send.branchText': 'git dalı {name} (depo {repo})',
@@ -7237,6 +7253,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': 'Reset ke sini (buang perubahan)',
         'action.copyHash': 'Salin nomor revisi',
         'action.details': 'Detail commit',
+        'action.viewFiles': 'Lihat berkas yang berubah',
         'menu.sendToChat': 'Kirim ke obrolan',
         'send.commitText': 'commit git {hash} "{subject}" (repositori {repo})',
         'send.branchText': 'cabang git {name} (repositori {repo})',
@@ -7675,6 +7692,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': 'Đặt lại về đây (bỏ thay đổi)',
         'action.copyHash': 'Sao chép số hiệu bản sửa',
         'action.details': 'Chi tiết commit',
+        'action.viewFiles': 'Xem tệp đã thay đổi',
         'menu.sendToChat': 'Gửi vào hội thoại',
         'send.commitText': 'git commit {hash} "{subject}" (kho {repo})',
         'send.branchText': 'nhánh git {name} (kho {repo})',
@@ -8113,6 +8131,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': 'إعادة التعيين هنا (مع تجاهل التغييرات)',
         'action.copyHash': 'نسخ رقم المراجعة',
         'action.details': 'تفاصيل الالتزام',
+        'action.viewFiles': 'عرض الملفات المتغيّرة',
         'menu.sendToChat': 'إرسال إلى المحادثة',
         'send.commitText': 'التزام git {hash} "{subject}" (المستودع {repo})',
         'send.branchText': 'فرع git {name} (المستودع {repo})',
@@ -8551,6 +8570,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': 'यहाँ रीसेट करें (परिवर्तन छोड़ें)',
         'action.copyHash': 'रिवीज़न संख्या कॉपी करें',
         'action.details': 'कमिट विवरण',
+        'action.viewFiles': 'बदली हुई फ़ाइलें देखें',
         'menu.sendToChat': 'बातचीत में भेजें',
         'send.commitText': 'git कमिट {hash} "{subject}" (रिपॉज़िटरी {repo})',
         'send.branchText': 'git ब्रांच {name} (रिपॉज़िटरी {repo})',
@@ -8989,6 +9009,7 @@ window.__ModuleLoader__.load({
         'action.resetHard': 'รีเซ็ตมาที่นี่ (ทิ้งการเปลี่ยนแปลง)',
         'action.copyHash': 'คัดลอกเลขรีวิชัน',
         'action.details': 'รายละเอียดคอมมิต',
+        'action.viewFiles': 'ดูไฟล์ที่เปลี่ยน',
         'menu.sendToChat': 'ส่งไปยังบทสนทนา',
         'send.commitText': 'git คอมมิต {hash} "{subject}" (รีโพซิทอรี {repo})',
         'send.branchText': 'git บรานช์ {name} (รีโพซิทอรี {repo})',
@@ -11894,6 +11915,11 @@ window.__ModuleLoader__.load({
       plus: ['M8 3v10', 'M3 8h10'],
       minus: ['M3 8h10'],
       undo: ['M5 6H2V3', 'M2.5 6.5a5.5 5.5 0 1 1 1.8 5'],
+      /* The topbar undo entry is a MENU of recent undoable operations, not the
+         undo verb itself (issue #44). At 13px the curved undo arrow and the
+         refresh arrow read as the same ring + bent tip, so the menu gets a
+         clock: "recent" is the meaning, and undo keeps its own glyph. */
+      recent: ['M8 3.3a4.7 4.7 0 1 0 0 9.4a4.7 4.7 0 1 0 0-9.4', 'M8 8V5.2', 'M8 8h2.3'],
       chevron: ['M5 6.5 8 9.5l3-3'],
       close: ['M4 4l8 8', 'M12 4l-8 8'],
       star: ['M8 2.2l1.8 3.8 4 .5-2.9 2.7.8 4-3.7-2.1-3.7 2.1.8-4L2.2 6.5l4-.5z'],
@@ -15226,7 +15252,7 @@ window.__ModuleLoader__.load({
       if (detail === null || detail === undefined) return E('div', { className: 'dig-empty' }, t('status.loading'))
       return E('div', { className: 'dig-detail' },
         E('div', { className: 'dig-detail-head' },
-          E('button', { type: 'button', className: 'dig-btn dig-btn-small', onClick: props.onBack }, '← ' + t('detail.back')),
+          E('button', { type: 'button', className: 'dig-btn dig-btn-small', autoFocus: true, onClick: props.onBack }, '← ' + t('detail.back')),
           E('span', { className: 'dig-mono' }, detail.shortHash),
           E('span', { className: 'dig-detail-author' }, detail.author),
           E('span', { className: 'dig-detail-date' }, shortDate(detail.date))),
@@ -16946,6 +16972,16 @@ window.__ModuleLoader__.load({
         }
       }, [base, resetDiff])
 
+      /* Issue #43: the commit detail is a drawer over the history list, not a
+         replacement view. Closing it must not remount HistoryList — its text /
+         author / branch / date filters, sort order and scroll offset are local
+         state, so keeping the list mounted is what preserves them. */
+      const closeDetail = useCallback(() => {
+        setView('history')
+        setSelectedPath(null)
+        resetDiff()
+      }, [resetDiff])
+
       const checkout = useCallback(async (entry) => {
         if (entry.tag === true) { void run('checkout', { branch: entry.name }); return }
         if (entry.remote === true) { void run('checkout', { branch: entry.name.slice(entry.name.indexOf('/') + 1) }); return }
@@ -17556,7 +17592,7 @@ window.__ModuleLoader__.load({
           return
         }
         const items = [
-          { id: 'details', icon: 'file', tone: 'primary', label: t('action.details'), run: () => { void selectCommit(commit) } },
+          { id: 'details', icon: 'file', tone: 'primary', label: t('action.viewFiles'), run: () => { void selectCommit(commit) } },
           { id: 'copy', icon: 'tag', tone: 'secondary', label: t('action.copyHash'), run: () => { copyText(commit.hash) } },
           { id: 'send', icon: 'send', tone: 'accent', label: t('menu.sendToChat'), run: () => {
             // A commit whose subject is empty (git tolerates empty messages)
@@ -17993,7 +18029,7 @@ window.__ModuleLoader__.load({
           type: 'button', className: 'dig-icon-btn dig-icon-btn-small',
           title: t('undo.menu'),
           onClick: (event) => { void openUndoMenu(event) },
-        }, E(Icon, { name: 'undo', size: 13 })),
+        }, E(Icon, { name: 'recent', size: 13 })),
         E('span', { className: 'dig-topbar-spacer' }),
         busy ? E('span', { className: 'dig-busy' }, t('status.busy')) : null)
 
@@ -18038,24 +18074,7 @@ window.__ModuleLoader__.load({
         E('button', { type: 'button', className: 'dig-link', onClick: () => setNote(null) }, t('error.dismiss')))
 
 
-      const historyPane = view === 'detail'
-        ? E(CommitDetail, {
-            t: t, detail: detail, selectedPath: selectedPath,
-            onBack: () => { setView('history'); setSelectedPath(null); resetDiff() },
-            /* Plain click only highlights the file; the DOUBLE-click opens its
-               diff (v0.18.3, one click model across every list). */
-            onSelectFile: (file) => { setSelectedPath(file.path) },
-            onOpenFile: (file) => {
-              setSelectedPath(file.path)
-              showDiff({
-                hash: detail === null || detail === undefined ? undefined : detail.hash,
-                subject: detail === null || detail === undefined ? '' : detail.subject,
-                path: file.path,
-              })
-            },
-            onFileMenu: detailFileMenu,
-          })
-        : E(HistoryList, {
+      const historyPane = E(HistoryList, {
             t: t, commits: commits, commitsLoaded: commitsLoaded, hasMore: hasMore, busy: busy, selectedHash: selectedHash,
             /* Read per render: the row Config subscription re-renders this
                component, so a settings-card change applies without a reload. */
@@ -18075,6 +18094,40 @@ window.__ModuleLoader__.load({
             base: base,
             request: request,
           })
+
+      /* Issue #43: the detail is a NON-MODAL side drawer over the list. The
+         wrapper is pointer-transparent, so the list behind it stays mounted
+         and usable; only the drawer itself takes clicks. Keeping HistoryList
+         rendered is what preserves its filters, sort order and scroll offset
+         when the drawer closes. */
+      const detailOverlay = view === 'detail'
+        ? E('div', { className: 'dig-detail-overlay' },
+            E('div', {
+              className: 'dig-detail-drawer',
+              role: 'dialog',
+              'aria-label': t('action.details'),
+              onKeyDown: (event) => {
+                if (event.key !== 'Escape') return
+                event.stopPropagation()
+                closeDetail()
+              },
+            }, E(CommitDetail, {
+              t: t, detail: detail, selectedPath: selectedPath,
+              onBack: closeDetail,
+              /* Plain click only highlights the file; the DOUBLE-click opens its
+                 diff (v0.18.3, one click model across every list). */
+              onSelectFile: (file) => { setSelectedPath(file.path) },
+              onOpenFile: (file) => {
+                setSelectedPath(file.path)
+                showDiff({
+                  hash: detail === null || detail === undefined ? undefined : detail.hash,
+                  subject: detail === null || detail === undefined ? '' : detail.subject,
+                  path: file.path,
+                })
+              },
+              onFileMenu: detailFileMenu,
+            })))
+        : null
 
       /* The compact chrome renders the diff INSTEAD of the changes list (the
          narrow right column has no neighbour to show it beside), so it needs a
@@ -19191,6 +19244,7 @@ window.__ModuleLoader__.load({
         E('div', { className: 'dig-shell' },
           columns === true && repoRoot !== null && allMode !== true ? renderRail(true) : null,
           body),
+        detailOverlay,
         gitOutput === null ? null : E(GitOutputDrawer, {
           t: t, entries: gitOutput,
           onRefresh: () => { void openGitOutput() },
@@ -19696,6 +19750,12 @@ window.__ModuleLoader__.load({
       '.dig-btn-primary{margin-left:auto;background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary));border-color:transparent;color:var(--dsw-alias-label-primary-inverted,#fff)}',
       '.dig-btn-primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover,var(--dsw-alias-brand-primary))}',
       '.dig-btn-danger{background:var(--dsw-alias-state-error-primary);border-color:transparent;color:var(--dsw-alias-label-primary-inverted,#fff)}',
+      /* Issue #43: the commit detail is a non-modal side drawer over the
+         history list. The wrapper is pointer-transparent so the list behind it
+         keeps its own clicks, scroll and filters; only the drawer takes input. */
+      '.dig-detail-overlay{position:absolute;inset:0;z-index:50;display:flex;justify-content:flex-end;pointer-events:none}',
+      '.dig-detail-drawer{pointer-events:auto;box-sizing:border-box;width:min(480px,94%);height:100%;display:flex;flex-direction:column;min-height:0;background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1));border-left:1px solid var(--dsw-alias-border-l2);box-shadow:var(--dsw-elevation-prominent,-12px 0 28px rgba(0,0,0,.3));outline:none}',
+      '.dig-detail-drawer .dig-detail{flex:1;min-height:0}',
       '.dig-detail{display:flex;flex-direction:column;min-height:0;flex:1;overflow:auto;padding:6px 8px;gap:6px}',
       '.dig-detail-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
       '.dig-detail-author,.dig-detail-date{color:var(--dsw-alias-label-tertiary)}',
