@@ -3,6 +3,17 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.41.0 — 2026-12-07
+
+**类型**:feat + breaking(适配 dsh 0.2.3-alpha.4:推理档隐藏规则与单代门槛;仅提交到 `alpha适配` 分支)
+
+- **自绘模型选择器跟随官方隐藏 Off**:官方 `ui-model-selection` 在 alpha.4 引入 `OFF_HIDDEN_PROVIDERS = {'deepseek-account', 'deepseek-official'}`,当前路由属于这两个 provider 时不再列出 `off` 推理档,除非该模型的 provider 默认档本身就是 `off`。面板的 `ModelRoutePicker` 现在用同一判据过滤 `reasoning.efforts`,其余 provider 仍显示完整档位;触发按钮上的已选档位名称与 `directory.select` 的写入路径不变。
+- **兼容下限抬到 dsh 0.2.3-alpha.4**:`engines.dsh`、`@deepseek-ai/dsh` peerDependency 与 `dsh.plugin.json` 的 `engines.dsh` 同步改为 `>=0.2.3-alpha.4`,不保留更老宿主分支;下限抬升走 0.x minor,按 breaking 处理。
+- **alpha.4 契约复核**:`modelDirectories` 的 `directoryFor / store.getSnapshot / subscribe / load / select` 形态未变;`session-controller` 的 `sessions.list` 与 `session.requestHeader()` 仍存在;本插件不构造 `Session`、不使用 `ctx.emit`、不使用被移除的 `session.modelCatalog` / `openWorkspacePath` 等接口。`ui-conversation` 的 `conversation.view`、`plugins.bundle.config`、`conversation.input.left` 座位契约未变。
+- **文档**:中英文 README 的安装要求与兼容性段、`AGENTS.md` 的单代基线全部改到 `>=0.2.3-alpha.4`。
+- **测试**:冒烟新增 `OFF_HIDDEN_PROVIDERS` / `hidesOff` / off 过滤与 `offeredEfforts` 接线四条断言;版本门槛断言同步 alpha.4。`npm test` **193/193**,`node --check` 与 `git diff --check` 通过;SSR 自检 4/4。
+- **真机验证(web,alpha.4)**:用发布版 dsh 0.2.3-alpha.4 CLI 与独立 `DSH_HOME` 起 127.0.0.1:3098 实例;插件页显示 `Git 工具窗口 v0.41.0` 且 README 门槛为 alpha.4;原生右侧栏 Guide 的 `Git` 胶囊可打开面板,`.dig-root` 渲染真实仓库 `squash-fixture`(分支树 / 历史 / 变更 0)且全流程 0 pageerror。隔离实例未登录 DeepSeek 官方 provider,因此 Off 档位的实际隐藏只做了源码级测试,未做真机下拉验证。桌面端沿用同一渲染器,本版未单独真机验证。
+
 ## v0.40.0 — 2026-11-29
 
 **类型**:chore + breaking(适配 dsh 0.2.3-alpha.3;仅提交到 `alpha适配` 分支)

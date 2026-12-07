@@ -65,11 +65,11 @@ test('every published entry exists on disk', () => {
 })
 
 test('the dsh peer survives the runtime compatibility check', () => {
-  // dsh 0.2.3-alpha.3 is the single supported generation (v0.40.0). The host
+  // dsh 0.2.3-alpha.4 is the single supported generation (v0.41.0). The host
   // reads engines.dsh when it exists (packages/boot/app-boot/src/plugin-compatibility.ts)
   // and satisfies it with includePrerelease:true, so one open floor is enough.
   const peer = pkg.peerDependencies['@deepseek-ai/dsh']
-  assert.equal(pkg.engines.dsh, '>=0.2.3-alpha.3')
+  assert.equal(pkg.engines.dsh, '>=0.2.3-alpha.4')
   assert.equal(peer, pkg.engines.dsh, 'the dsh peer must mirror engines.dsh exactly')
   assert.equal(pkg.engines.node, '>=24.9.0')
   assert.match(peer, /^>=\d+\.\d+\.\d+-[0-9A-Za-z][0-9A-Za-z.-]*$/, 'the floor must carry the rc tag')
@@ -2609,6 +2609,13 @@ test('panel model picker rides the official model directories (v0.21.0, issue #1
   assert.match(client, /choose\(\{ provider: group\.id, model: model\.id \}\)/, 'model rows choose provider/model only')
   assert.match(client, /choose\(\{ provider: current\.provider, model: current\.model, reasoningEffort: level\.effort \}\)/, 'effort rows keep the current route')
   assert.match(client, /reasoning\.defaultEffort === undefined \? \[\{ key: 'provider-default', effort: undefined/, "a 'follow default' row exists only without a provider default")
+  // alpha.4 hides Off for the official DeepSeek providers, exactly like
+  // ui-model-selection's OFF_HIDDEN_PROVIDERS / hidesOff; an off provider
+  // default still survives so the default stays selectable.
+  assert.match(client, /const OFF_HIDDEN_PROVIDERS = new Set\(\['deepseek-account', 'deepseek-official'\]\)/, 'the official hidden-provider set is declared')
+  assert.match(client, /const hidesOff = current !== null && OFF_HIDDEN_PROVIDERS\.has\(current\.provider\)/, 'the current provider decides hiding')
+  assert.match(client, /filter\(\(row\) => row\.id !== 'off' \|\| row\.id === reasoning\.defaultEffort\)/, 'off is filtered unless it is the provider default')
+  assert.match(client, /\.\.\.offeredEfforts\.map/, 'the filtered list feeds the effort rows')
   assert.match(client, /setPane\('model'\)/, 'the menu drills into models')
   assert.match(client, /setPane\('effort'\)/, 'the menu drills into reasoning')
   // Outside close rides pointerdown in capture phase (the v0.19.2 lesson:

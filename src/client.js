@@ -20363,6 +20363,12 @@ window.__ModuleLoader__.load({
        inject declaration); until it lands, and on any older host, the picker
        hides itself instead of throwing, and the AI-write button still works
        through the host's served-models fallback. */
+    /* alpha.4 hides the Off reasoning effort for the official DeepSeek
+       providers: account-backed routes should never expose "off" as a served
+       choice, while a model whose provider DEFAULT is off keeps that one row
+       (otherwise the default itself would be unselectable). This mirrors
+       ui-model-selection's OFF_HIDDEN_PROVIDERS / hidesOff rule. */
+    const OFF_HIDDEN_PROVIDERS = new Set(['deepseek-account', 'deepseek-official'])
     /* A listing badge's text may be a literal string or a language table
        (llm-deepseek only accepts lowercase language ids plus "en"). The
        official ModelSelect resolves this through its slot inject, which a
@@ -20482,9 +20488,13 @@ window.__ModuleLoader__.load({
         return badge === null ? null : E('span', { className: 'dig-mrp-badge', 'data-tone': badge.tone }, badge.text)
       }
       const routeBadge = badgeOf(routeModel)
+      const hidesOff = current !== null && OFF_HIDDEN_PROVIDERS.has(current.provider)
+      const offeredEfforts = reasoning === undefined ? [] : hidesOff
+        ? reasoning.efforts.filter((row) => row.id !== 'off' || row.id === reasoning.defaultEffort)
+        : reasoning.efforts
       const effortChoices = reasoning === undefined ? [] : ([
         ...(reasoning.defaultEffort === undefined ? [{ key: 'provider-default', effort: undefined, label: t('modelRoute.effortDefault') }] : []),
-        ...reasoning.efforts.map((row) => ({ key: row.id, effort: row.id, label: row.name })),
+        ...offeredEfforts.map((row) => ({ key: row.id, effort: row.id, label: row.name })),
       ])
       const closeMenu = () => { setOpen(false); setPane('root') }
       const choose = (selection) => {
