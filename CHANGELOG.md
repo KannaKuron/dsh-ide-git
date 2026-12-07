@@ -3,6 +3,17 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.38.5 — 2026-12-07
+
+**类型**:fix([issue #45](https://github.com/KannaKuron/dsh-ide-git/issues/45):变更列表隐藏 macOS 的未跟踪 `.DS_Store`)
+
+- **只过滤未跟踪的 Finder 元数据**:`src/host/git.js` 的 `classify` 在 `??` 分支比较 `path.basename(entry.path) === '.DS_Store'` 后跳过;根目录与子目录的未跟踪 `.DS_Store` 都不再出现在「未跟踪」中,`changes` / `summary` 两个入口同时生效。
+- **已跟踪文件不误伤**:只跳过 `??`。已跟踪的 `.DS_Store` 修改仍按普通 `modified` 行显示,`notes.DS_Store` 这类名字相近的文件也保留。
+- **不扩大到其它系统文件**:本次只处理 `.DS_Store`;`._*` / `Thumbs.db` / `desktop.ini` 未纳入,避免替用户隐藏可能存在的项目文件。
+- **测试**:新增真实仓库用例,覆盖根/子目录未跟踪 `.DS_Store`、名称相近的 `notes.DS_Store`、跟踪后修改仍显示,以及 `summary` 与 `changes` 结果一致;`npm test` **191/191**,SSR 4/4,`node --check` 与 `git diff --check` 通过。
+
+**链接**:[issue #45](https://github.com/KannaKuron/dsh-ide-git/issues/45)
+
 ## v0.38.4 — 2026-12-03
 
 **类型**:fix(issue [#43](https://github.com/KannaKuron/dsh-ide-git/issues/43) / [#44](https://github.com/KannaKuron/dsh-ide-git/issues/44))

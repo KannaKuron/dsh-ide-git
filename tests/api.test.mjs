@@ -229,6 +229,28 @@ test('changes preserves mixed MM/add/delete/rename/binary and special-name rows'
   })
 })
 
+test('changes hides untracked .DS_Store but keeps tracked edits and similar names (issue #45)', async () => {
+  await withChangesFixture(async (root, run) => {
+    // Clear any global macOS excludes so the fixture actually reports .DS_Store.
+    const excludes = join(root, '.git', 'empty-excludes')
+    writeFileSync(excludes, '')
+    run('config', 'core.excludesFile', excludes)
+    mkdirSync(join(root, 'nested'), { recursive: true })
+    writeFileSync(join(root, '.DS_Store'), 'root metadata\n')
+    writeFileSync(join(root, 'nested', '.DS_Store'), 'nested metadata\n')
+    writeFileSync(join(root, 'notes.DS_Store'), 'not the exact metadata name\n')
+    const before = await equivalentChanges(root)
+    assert.deepEqual(before.changes.untracked.map((row) => row.path).sort(), ['notes.DS_Store'])
+    run('add', '.DS_Store', 'nested/.DS_Store')
+    run('commit', '-q', '-m', 'track Finder metadata')
+    writeFileSync(join(root, '.DS_Store'), 'root metadata changed\n')
+    writeFileSync(join(root, 'nested', '.DS_Store'), 'nested metadata changed\n')
+    const after = await equivalentChanges(root)
+    assert.deepEqual(after.changes.unstaged.map((row) => row.path).sort(), ['.DS_Store', 'nested/.DS_Store'])
+    assert.deepEqual(after.changes.untracked.map((row) => row.path), ['notes.DS_Store'])
+  })
+})
+
 test('changes shared porcelain parser preserves NUL-delimited control names and rename sources', () => {
   const rows = parsePorcelain('R  new\t中文.txt\0old\nname.txt\0?? nested/line\nname.txt\0')
   assert.deepEqual(rows, [
