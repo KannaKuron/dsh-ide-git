@@ -261,7 +261,12 @@ function classify(entries) {
   const conflicted = []
   for (const entry of entries) {
     const pair = entry.x + entry.y
-    if (pair === '??') { untracked.push(entry); continue }
+    if (pair === '??') {
+      // macOS Finder metadata (issue #45): hide only untracked .DS_Store.
+      // A tracked .DS_Store still shows up as an ordinary modification.
+      if (path.basename(entry.path) === '.DS_Store') continue
+      untracked.push(entry); continue
+    }
     if (pair === '!!') continue
     if (pair === 'DD' || pair === 'AU' || pair === 'UD' || pair === 'UA' || pair === 'DU' || pair === 'AA' || pair === 'UU') {
       conflicted.push(entry)

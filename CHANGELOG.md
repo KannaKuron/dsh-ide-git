@@ -25,6 +25,17 @@
 - **验证**:`npm test` **178/178**;SSR 自检 4/4;`node --check` 与 `git diff --check` 通过。隔离实例(dsh 0.2.3-alpha.2,端口 3098,web profile)真机:插件页显示 v0.39.0,设置卡 `status=ready`,动作条 / 面板放置 / 历史列表 / AI 提交信息 4 个 fold 全部展开,差异位置与日期格式下拉可读;会话顶部 Git 标签打开真实 `squash-fixture` 仓库,HEAD / 本地 / 远程 / 标签树、提交列表、变更 0 与提交框正常;「全部仓库」概览显示「1 个仓库 · 0 处改动」;composer 的仓库 / 分支胶囊显示 `squash-fixture` / `main`,菜单分别列出仓库与 `main` / `alpha` / `gamma`;全程 0 pageerror(仅 3 条 macOS 非 win32 的 Git Bash status 404,属预期)。
 - **范围**:只提交到 `alpha适配` 分支;本轮不合并 `main`、不发 npm。
 
+## v0.38.5 — 2026-12-07
+
+**类型**:fix([issue #45](https://github.com/KannaKuron/dsh-ide-git/issues/45):变更列表隐藏 macOS 的未跟踪 `.DS_Store`)
+
+- **只过滤未跟踪的 Finder 元数据**:`src/host/git.js` 的 `classify` 在 `??` 分支比较 `path.basename(entry.path) === '.DS_Store'` 后跳过;根目录与子目录的未跟踪 `.DS_Store` 都不再出现在「未跟踪」中,`changes` / `summary` 两个入口同时生效。
+- **已跟踪文件不误伤**:只跳过 `??`。已跟踪的 `.DS_Store` 修改仍按普通 `modified` 行显示,`notes.DS_Store` 这类名字相近的文件也保留。
+- **不扩大到其它系统文件**:本次只处理 `.DS_Store`;`._*` / `Thumbs.db` / `desktop.ini` 未纳入,避免替用户隐藏可能存在的项目文件。
+- **测试**:新增真实仓库用例,覆盖根/子目录未跟踪 `.DS_Store`、名称相近的 `notes.DS_Store`、跟踪后修改仍显示,以及 `summary` 与 `changes` 结果一致;`npm test` **191/191**,SSR 4/4,`node --check` 与 `git diff --check` 通过。
+
+**链接**:[issue #45](https://github.com/KannaKuron/dsh-ide-git/issues/45)
+
 ## v0.38.4 — 2026-12-03
 
 **类型**:fix(issue [#43](https://github.com/KannaKuron/dsh-ide-git/issues/43) / [#44](https://github.com/KannaKuron/dsh-ide-git/issues/44))
