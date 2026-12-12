@@ -101,6 +101,32 @@ const clickCenter = async (finder, arg) => {
   return true
 }
 
+/* Every full page load shows the preview notice and — on 0.3.0-rc.1 with no
+   configured provider — the sign-in takeover ("开始使用"), which has no close
+   button; Escape closes it. Both overlay the composer and swallow clicks, and
+   the gate comes back after each reload, so every load goes through here. */
+async function dismissGate() {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const visible = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"]')].some((el) => el.getBoundingClientRect().height > 0))
+    if (visible === false) return
+    let dismissed = false
+    for (const label of ['继续', '稍后配置', '关闭', '稍后再说']) {
+      dismissed = await clickCenter((text) => {
+        for (const el of document.querySelectorAll('button')) {
+          const r = el.getBoundingClientRect()
+          if (r.width === 0 || r.x < 280 || r.y < 300 || r.y > 720) continue
+          if ((el.textContent || '').trim() === text) return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+        }
+        return null
+      }, label)
+      if (dismissed === true) break
+    }
+    if (dismissed === true) { await settle(1200); continue }
+    await page.keyboard.press('Escape').catch((error) => { void error })
+    await settle(600)
+  }
+}
+
 /* ---- enter: gate → workspace → session (see scripts/layout-probe.mjs; the
    0.2.1 gate takes a key up front, and a dummy one is enough — the probe never
    needs a model reply, only a session record with a cwd) ----
@@ -116,20 +142,7 @@ const clickCenter = async (finder, arg) => {
 async function enterSession() {
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   await settle(9000)
-  /* The preview notice re-appears whenever the home's settings were wiped (the
-     runner does exactly that); it overlays the composer and swallows clicks. */
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const dismissed = await clickCenter(() => {
-      for (const el of document.querySelectorAll('button')) {
-        const r = el.getBoundingClientRect()
-        if (r.width === 0 || r.x < 280 || r.y < 300 || r.y > 720) continue
-        if ((el.textContent || '').trim() === '继续') return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
-      }
-      return null
-    })
-    if (dismissed !== true) break
-    await settle(1500)
-  }
+  await dismissGate()
   const key = page.locator('input[type="password"]').first()
   if (await key.count() > 0) {
     await key.click({ timeout: 6000 })
@@ -183,6 +196,7 @@ async function enterSession() {
        when the reload restores the now-attached session. */
     await page.reload({ waitUntil: 'domcontentloaded' })
     await settle(9000)
+    await dismissGate()
   }
   const live = await page.evaluate(() => [...document.querySelectorAll('[contenteditable="true"]')].length > 0)
   if (live !== true) {
@@ -626,6 +640,15 @@ try {
      marker and the pin-to-scrollport fallback takes over (the composer seat
      is visible again); on → back to the full-height overlay layout. Same
      dock-settings surface as the placement switch, same re-entry pattern. */
+  /* The gear opens the panel's own rail editor, which carries NO placement
+     rows — placement lives on the plugin detail page. Leaving that overlay
+     open would swallow the next rail click and fail the probe with a locator
+     timeout instead of an honest skip, so close it before giving up. */
+  const closeRailEditor = async () => {
+    const overlay = page.locator('.dig-overlay').first()
+    if (await overlay.count() > 0) await overlay.click({ position: { x: 8, y: 8 }, timeout: 4000 }).catch((error) => { void error })
+    await settle(800)
+  }
   const flipImmersive = async () => {
     if (await dockGit() !== true) { log('dock Git tab not found (immersive flip)'); return false }
     const rail = page.locator('.dig-root:visible .dig-rail-settings').first()
@@ -636,7 +659,7 @@ try {
     await rail.click({ timeout: 6000 })
     await settle(3000)
     const placement = page.locator('input#dig-placement-immersive').first()
-    if (await placement.count() === 0) { log('immersive switch not found on the settings surface'); return false }
+    if (await placement.count() === 0) { log('immersive switch not found on the settings surface'); await closeRailEditor(); return false }
     await placement.click({ timeout: 6000 })
     await settle(2500)
     return true
@@ -704,7 +727,7 @@ try {
     await rail.click({ timeout: 6000 })
     await settle(3000)
     const placement = page.locator('input#dig-placement-conversationTab').first()
-    if (await placement.count() === 0) { log('placement switch not found on the settings surface'); return false }
+    if (await placement.count() === 0) { log('placement switch not found on the settings surface'); await closeRailEditor(); return false }
     await placement.click({ timeout: 6000 })
     await settle(2500)
     return true

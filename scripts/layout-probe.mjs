@@ -85,11 +85,38 @@ async function clickText(text, options) {
   return false
 }
 
+/** Onboarding takeovers are host-version drift, not plugin state: 0.3.0-rc.1 puts
+ *  a sign-in takeover ("开始使用") and a credential step on top of the welcome
+ *  notice alpha.4 showed. Dismiss whatever is on screen before touching the
+ *  composer, otherwise the modal swallows the click. */
+async function dismissOnboarding() {
+  const labels = ['继续', '关闭', '稍后配置', '稍后再说']
+  for (let round = 0; round < 6; round++) {
+    if (await page.locator('[role="dialog"]:visible').count() === 0) return
+    let clicked = false
+    for (const label of labels) {
+      const button = page.locator('[role="dialog"]:visible').getByRole('button', { name: label, exact: true }).first()
+      if (await button.count() === 0) continue
+      try {
+        await button.click({ timeout: 2000 })
+        clicked = true
+        await settle(500)
+      } catch (error) { void error }
+    }
+    /* 0.3.0-rc.1's sign-in takeover has no dismiss button (only `添加 API Key`
+     * and `登录`); Escape closes it. Without this the composer is unreachable
+     * and every data path stays unverified. */
+    if (!clicked) {
+      await page.keyboard.press('Escape').catch((error) => { void error })
+      await settle(500)
+    }
+  }
+}
+
 async function enterSession() {
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   await settle(7000)
-  await clickText('继续', { timeout: 1000, wait: 200 })
-  await clickText('关闭', { timeout: 1000, wait: 200 })
+  await dismissOnboarding()
   const workspace = process.env.DIG_PROBE_WORKSPACE
   if (workspace !== undefined && workspace !== '') {
     const workspaceRow = page.locator('[role="treeitem"][data-row-key^="workspace:"]').filter({ hasText: workspace }).first()
@@ -102,10 +129,30 @@ async function enterSession() {
     await page.getByRole('button', { name: '打开右侧边栏', exact: true }).waitFor({ state: 'visible', timeout: 15000 })
     return
   }
-  await clickText('稍后配置')
-  await clickText('新建会话')
+  await dismissOnboarding()
+  /* 0.3.0-rc.1's start page asks for a workspace before it renders a composer
+     ("选择一个工作区开始"); alpha.4 opened the composer directly. Pick the
+     probe workspace from that chip when the editor is missing, then fall back
+     to the old new-session button for hosts that still have it. */
+  if (await page.locator('textarea, [contenteditable="true"]').count() === 0) {
+    const chip = page.getByRole('button', { name: '选择工作区', exact: true }).first()
+    if (await chip.count() > 0) {
+      await chip.click({ timeout: 6000 }).catch((error) => { void error })
+      await settle(800)
+      const wanted = process.env.DIG_PROBE_WORKSPACE
+      const item = wanted !== undefined && wanted !== ''
+        ? page.getByText(wanted, { exact: true }).first()
+        : page.locator('[role="menuitem"], [role="option"]').first()
+      if (await item.count() > 0) await item.click({ timeout: 6000 }).catch((error) => { void error })
+      await settle(2000)
+      await dismissOnboarding()
+    }
+  }
+  if (await page.locator('textarea, [contenteditable="true"]').count() === 0) await clickText('新建会话')
   await settle(2000)
+  await dismissOnboarding()
   const editor = page.locator('textarea, [contenteditable="true"]').first()
+  await editor.waitFor({ state: 'visible', timeout: 15000 })
   await editor.click({ timeout: 8000 })
   await page.keyboard.type('布局探针会话')
   await page.getByRole('button', { name: '发送消息', exact: true }).first().click({ timeout: 8000 })
@@ -133,6 +180,34 @@ async function openPanel() {
   if (await card.count() === 0) throw new Error('the Git card is not on the sidebar start page')
   await card.click({ timeout: 8000 })
   await settle(6000)
+}
+
+/** ssr-check renders the PRE-repository state, so it can never catch a crash in
+ *  the chrome that only exists once data arrives (the 2026-09-14 BranchRow bug:
+ *  every empty-state path was green while the real panel died). This is the
+ *  data half: one repository, one branch row, one commit, and the changed-file
+ *  rows all have to be visible before the width sweep means anything. */
+async function dataChrome() {
+  return page.evaluate(() => {
+    const root = Array.from(document.querySelectorAll('.dig-root'))
+      .find((node) => node.getBoundingClientRect().width > 0)
+    if (root === undefined) return null
+    const count = (selector) => root.querySelectorAll(selector).length
+    const sample = (selector) => Array.from(root.querySelectorAll(selector))
+      .slice(0, 4)
+      .map((node) => (node.textContent === null ? '' : node.textContent).trim())
+      .filter((value) => value !== '')
+    return {
+      branches: count('[data-pane="tree"] .dig-row'),
+      branchNames: sample('[data-pane="tree"] .dig-row-label'),
+      commits: count('.dig-commit'),
+      commitSubjects: sample('.dig-commit-subject'),
+      changes: count('.dig-row-file'),
+      changeFiles: sample('.dig-row-file .dig-row-label'),
+      repo: root.querySelector('.dig-repo-name') === null ? '' : root.querySelector('.dig-repo-name').textContent.trim(),
+      empty: sample('.dig-empty'),
+    }
+  })
 }
 
 const CHROMES = ['dig-body-columns', 'dig-body-stack', 'dig-body-compact']
@@ -191,6 +266,33 @@ try {
   const monitor = overview === null ? null : await installOverviewMonitor(page)
   await enterSession()
   await openPanel()
+
+  /* The host answers asynchronously; wait for the first commit row so the
+     counts below describe loaded data rather than the loading skeleton. A
+     repository with no commit at all still has a branch row, so this timeout
+     is only the failure path and reports the real state below. */
+  try {
+    await page.locator('.dig-root:visible .dig-commit').first().waitFor({ state: 'visible', timeout: 25000 })
+  } catch (error) { void error }
+  const data = await dataChrome()
+  if (data === null) {
+    log('FAILED: no visible .dig-root — the panel never mounted')
+    process.exitCode = 1
+  } else {
+    log('data: repo=' + JSON.stringify(data.repo)
+      + ', branches=' + data.branches + ' ' + JSON.stringify(data.branchNames)
+      + ', commits=' + data.commits + ' ' + JSON.stringify(data.commitSubjects)
+      + ', changes=' + data.changes + ' ' + JSON.stringify(data.changeFiles)
+      + (data.empty.length === 0 ? '' : ', empty=' + JSON.stringify(data.empty)))
+    if (data.branches === 0) {
+      log('FAILED: no branch rows — the panel is not bound to the probe repository (set DIG_PROBE_WORKSPACE/DIG_PROBE_SESSION_ID)')
+      process.exitCode = 1
+    }
+    if (data.commits === 0) {
+      log('FAILED: no commit rows — the history pane never rendered')
+      process.exitCode = 1
+    }
+  }
 
   if (overview !== null) {
     const overviewReport = await runOverview({ page, fixtures: overview, monitor, outDir, log })

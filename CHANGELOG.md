@@ -3,6 +3,17 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.42.0 — 2026-12-13
+
+**类型**:chore(适配 dsh 0.2.2-rc.5 与 0.3.0-rc.1 双宿主;源码无功能改动)
+
+- **双宿主兼容下限**:`engines.dsh`、`@deepseek-ai/dsh` peerDependency 与 `dsh.plugin.json` 的 `engines.dsh` 统一回落为 `>=0.2.2-rc.1`,同一份构建同时放行 0.2.2 线(0.2.2-rc.5)与 0.3.0 线(0.3.0-rc.1);`engines.node` 保持 `>=24.9.0`。
+- **rc.1 契约复核**:`sidebarRight` 的 `openTab` / `openResource`、`dsh-resource://` 文件地址语法、`modelDirectories` 的 `directoryFor / store.getSnapshot / store.subscribe / load / select`、`conversation.view` 与 `plugins.bundle.config` 座位在两代一致;本插件不构造 `Session`、不消费 `ctx.emit`,因此 `src/client.js` 与 `src/host/` **零改动**,不需要版本探测分支。`dsh.client.inject` 保持 6 行;rc.1 与 rc.5 对未知 inject / external 名都静默跳过,`slots.inject` 的等待语义不受影响。
+- **探针适配 rc.1**:`scripts/layout-probe.mjs` 新增 `dismissOnboarding()`(rc.1 的「开始使用」没有关闭按钮,用 Escape 关闭)与「先选择工作区」分支,`dataChrome()` 现在断言真实数据的 branches / commits / changes;`scripts/conversation-probe.mjs` 新增 `dismissGate()` 与 `closeRailEditor()`,避免新手引导与面板内动作条编辑器遮挡后续点击。
+- **验证**:`npm test` **193/193**;两套隔离 `DSH_HOME` + 发布版 CLI(dsh 0.2.2-rc.5 端口 49405 / dsh 0.3.0-rc.1 端口 49404),同一份 tarball 装进各自 web profile。fixture-repo 真数据:11 个分支、16 个提交、7 项变更;1600→380px 共 11 档布局全部通过(stack → 380px compact,rail 恒横排,无溢出);主对话区 Git 标签页 13 项核心检查全部通过(含 `/remote` 回退 remoteHits=31、沉浸态 seatHeight 924、提交详情 columns),两代均 **0 pageerror**。rc.1 插件详情页设置卡渲染出 4 个折叠节(动作条 / 面板放置 / 历史列表 / AI 提交信息),0 错误。
+- **验证限制**:本机桌面 App 为 0.2.2-rc.5,0.3.0-rc.1 桌面宿主未单独真机验证;未登录官方 provider,模型选择器 Off 档隐藏仍只有源码级覆盖;会话内 settings surface 的沉浸 / 放置开关在探针里不可达,按诚实跳过处理,插件详情页设置卡已另行验证。
+- **发布**:v0.42.0 由 `alpha适配` 合并回 `main` 后随 GitHub Release 发布到 npm。
+
 ## v0.41.0 — 2026-12-07
 
 **类型**:feat + breaking(适配 dsh 0.2.3-alpha.4:推理档隐藏规则与单代门槛;仅提交到 `alpha适配` 分支)
