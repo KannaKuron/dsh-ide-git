@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import { apply, repoScanCache, REPOS_CACHE_TTL_MS } from '../src/index.js'
-import { gitLog, parsePorcelain } from '../src/host/git.js'
+import { gitLog, parsePorcelain, runGit as hostRunGit, git as hostGit, setSubprocessService } from '../src/host/git.js'
 
 let repo = ''
 let route = null
@@ -387,6 +387,106 @@ test('changes preserves the executor timeout response instead of returning empty
       else process.env.DSH_IDE_GIT_BIN = previous
     }
   })
+})
+
+test('git calls run through the host subprocess service when one is wired (remote-mirror hosts)', async () => {
+  const calls = []
+  let next = null
+  const reader = (text, lossy = false) => ({
+    readFrom: (from) => (from === 0
+      ? { text, nextOffset: Buffer.byteLength(text), lossy }
+      : { text: '', nextOffset: Buffer.byteLength(text), lossy }),
+  })
+  const fake = {
+    spawn(spec) {
+      calls.push(spec)
+      const reply = next
+      const done = reply.doneError !== undefined
+        ? Promise.reject(reply.doneError)
+        : Promise.resolve({ exitCode: reply.exitCode, signal: reply.signal ?? null })
+      return {
+        stdin: undefined, stdout: undefined, stderr: undefined, control: undefined,
+        collected: { stdout: reader(reply.stdout ?? '', reply.lossy === true), stderr: reader(reply.stderr ?? '', reply.lossy === true) },
+        done,
+        terminate() {},
+        waitForExit: () => Promise.resolve(true),
+      }
+    },
+  }
+  setSubprocessService(fake)
+  try {
+    next = { exitCode: 0, stdout: 'main\n', stderr: '' }
+    const ok = await hostRunGit(repo, ['rev-parse', '--abbrev-ref', 'HEAD'])
+    assert.equal(ok.code, 0)
+    assert.equal(ok.stdout, 'main\n')
+    assert.equal(ok.stderr, '')
+    assert.equal(ok.truncated, false)
+    const spec = calls[0]
+    assert.deepEqual(spec.argv, ['git', 'rev-parse', '--abbrev-ref', 'HEAD'])
+    assert.equal(spec.cwd, repo)
+    assert.equal(spec.stdio.stdin, 'ignore')
+    assert.deepEqual(spec.stdio.stdout, { maxBytes: 8 * 1024 * 1024 })
+    assert.deepEqual(spec.stdio.stderr, { maxBytes: 8 * 1024 * 1024 })
+    assert.equal(spec.env.GIT_OPTIONAL_LOCKS, '0')
+    assert.equal(spec.env.GIT_TERMINAL_PROMPT, '0')
+    assert.ok(spec.graceMs > 0)
+    assert.ok(spec.signal instanceof AbortSignal)
+
+    next = { exitCode: 1, stdout: '', stderr: 'fatal: not a git repository\n' }
+    await assert.rejects(hostGit(repo, ['status']), (error) => error.code === 'git-failed' && /fatal: not a git repository/.test(error.message))
+
+    next = { exitCode: 0, stdout: 'partial', stderr: '', lossy: true }
+    const truncatedRun = await hostRunGit(repo, ['diff'])
+    assert.equal(truncatedRun.truncated, true)
+
+    /* A remote-mirror agent declining a subcommand rejects `done`; that is a
+       failed git run with the provider's message, not a spawn failure. */
+    next = { doneError: Object.assign(new Error('git subcommand "submodule" is not permitted over the remote agent'), { code: 'git/rejected' }) }
+    const refused = await hostRunGit(repo, ['submodule', 'status', '--recursive'])
+    assert.equal(refused.code, 1)
+    assert.equal(refused.stdout, '')
+    assert.match(refused.stderr, /not permitted over the remote agent/)
+
+    next = { doneError: Object.assign(new Error('spawn git ENOENT'), { code: 'ENOENT' }) }
+    await assert.rejects(hostRunGit(repo, ['status']), (error) => error.code === 'git-missing' && error.status === 500)
+  } finally {
+    setSubprocessService(null)
+    gitLog.length = 0
+  }
+})
+
+test('a service-backed git call times out through the spec signal and the handle', async (t) => {
+  const spawned = []
+  let rejected = null
+  const fake = {
+    spawn(spec) {
+      const handle = {
+        stdin: undefined, stdout: undefined, stderr: undefined, control: undefined, collected: {},
+        done: new Promise(() => {}),
+        terminated: 0,
+        terminate() { handle.terminated += 1 },
+        waitForExit: () => Promise.resolve(true),
+      }
+      spawned.push({ spec, handle })
+      return handle
+    },
+  }
+  setSubprocessService(fake)
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  try {
+    gitLog.length = 0
+    const pending = hostRunGit(repo, ['status'], { timeoutMs: 1000 }).catch((error) => { rejected = error })
+    await new Promise(setImmediate)
+    t.mock.timers.tick(1000)
+    await pending
+    assert.equal(rejected?.code, 'git-timeout')
+    assert.equal(spawned[0].spec.signal.aborted, true)
+    assert.equal(spawned[0].handle.terminated, 1)
+    assert.deepEqual(gitLog.map((entry) => [entry.argv, entry.code]), [['status', 'timeout']])
+  } finally {
+    setSubprocessService(null)
+    t.mock.timers.reset()
+  }
 })
 
 test('gitLogs records runs and clone validates its inputs (v0.15 more-menu)', async () => {
@@ -1385,6 +1485,9 @@ async function withServices(llm, sessions, run) {
     effect: (fn) => fn(),
     webServer: { register: (spec) => { route = spec; return () => {} } },
     inject: (capabilities, callback) => {
+      // The optional subprocess hookup is exercised by the git-service tests;
+      // this fake models a host without it so git keeps the local spawn path.
+      if (capabilities.length === 1 && capabilities[0] === 'subprocess') return
       assert.deepEqual(capabilities, ['llm', 'sessions'])
       callback({
         get: (name) => (name === 'llm' ? llm : (name === 'sessions' ? sessions : undefined)),

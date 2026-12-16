@@ -70,7 +70,7 @@
 
 1. **无构建、单文件客户端**。`src/client.js` 必须保持 `window.__ModuleLoader__.load({ id, factory })` 包装;只能 require DSH 客户端基线模块(当前仅 `react`),冒烟测试用白名单强制执行。禁止 `import`、禁止新增第二个 client entry。
 2. **宿主半只 import `node:` 内置模块与自身相对模块**(`./host/*.js`);禁止任何第三方静态 import。唯一例外是懒加载、失败可降级的 `@deepseek-ai/schemastery`(行 Config)。冒烟测试强制。
-3. **git 调用永远是 argv 数组**:`spawn(gitBinary(), args, { cwd })`,禁止 `exec` / `shell: true` / 字符串拼接命令;用户输入先过 `requireAbsolute` / `requireRef`(不以 `-` 开头、无空白与控制字符)/ `requireRelativePath`(不越出仓库)。新增方法必须走同一套校验。
+3. **git 调用永远是 argv 数组**:宿主提供 `ctx.subprocess` 服务时优先走 `ctx.subprocess.spawn({ argv, cwd, … })`(`runGitViaService`:收集模式 stdio,以便 dsh-waypoint 这类远端镜像提供方接管镜像工作区的 git 调用);无该服务或测试环境回退本地 `spawn(gitBinary(), args, { cwd })`。禁止 `exec` / `shell: true` / 字符串拼接命令;用户输入先过 `requireAbsolute` / `requireRef`(不以 `-` 开头、无空白与控制字符)/ `requireRelativePath`(不越出仓库)。新增方法必须走同一套校验。
 4. **破坏性操作必须 `confirm: true`**:push、`reset --hard`、`branch -D`、丢弃未跟踪文件(`clean`)、`stash drop`。UI 侧对应动作一律先弹 ConfirmDialog。**唯一例外是「提交并推送」按钮**(v0.3.7):按钮文案已经把「会推送」写在脸上,点击即视为确认,不再二次弹框——它仍然把 `confirm: true` 传给宿主,所以守卫没有被绕过。冒烟测试校验这些守卫字符串存在。
 5. **两条信任围栏**:宿主路由只服务 loopback Host 或 `Sec-Fetch-Site: same-origin/same-site` 的请求;任何新路由都必须先过 `isTrusted(req)`,再检查 method 为 POST。
 6. **注册是两条通道,互斥,自动选**(v0.4.0 起)。客户端半按宿主决定挂哪儿,返回值的 `inject` 是 `[]`——底座是**可选** peer,不是硬依赖:

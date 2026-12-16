@@ -66,8 +66,19 @@ const DEFAULT_TIMEOUT_MS = 30_000
 const NETWORK_TIMEOUT_MS = 180_000
 const RECORD_SEP = '\u001e'
 const FIELD_SEP = '\u001f'
+const GIT_TERMINATE_GRACE_MS = 2_000
 
 /* ============================== argv git ============================== */
+
+/* The host's subprocess service, when the composition provides one (DSH hosts
+   do). Every git call goes through `service.spawn` so a host-level provider —
+   e.g. a remote-mirror plugin that routes git for a mirrored workspace to the
+   machine that owns it — can intercept it. The direct `node:child_process`
+   path below stays as the fallback for tests and hosts without the service. */
+let subprocessService = null
+function setSubprocessService(service) {
+  subprocessService = service !== null && service !== undefined && typeof service.spawn === 'function' ? service : null
+}
 
 function gitBinary() {
   const override = process.env.DSH_IDE_GIT_BIN
@@ -86,19 +97,114 @@ function gitBinary() {
  *  is honoured by git >= 2.31; the client still decodes quoted headers so an
  *  older git keeps working. A caller that already owns GIT_CONFIG_COUNT keeps
  *  its own configuration instead of having it overwritten here. */
-function gitEnv() {
-  const env = { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' }
+function gitEnvOverrides() {
+  const env = { GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' }
   if (process.env.GIT_CONFIG_COUNT === undefined) {
     env.GIT_CONFIG_COUNT = '1'
     env.GIT_CONFIG_KEY_0 = 'core.quotePath'
     env.GIT_CONFIG_VALUE_0 = 'false'
+  } else {
+    /* The subprocess service scrubs credential-shaped names (KEY matches
+       GIT_CONFIG_KEY_*) from the ambient base, so the caller's own config
+       entries must be forwarded explicitly to keep the old inheritance. */
+    for (const [key, value] of Object.entries(process.env)) {
+      if (value !== undefined && key.startsWith('GIT_CONFIG_')) env[key] = value
+    }
   }
   return env
+}
+
+function gitEnv() {
+  return { ...process.env, ...gitEnvOverrides() }
+}
+
+function readCollectedOutput(handle, side) {
+  const collected = handle.collected
+  const reader = collected === undefined || collected === null ? undefined : collected[side]
+  if (reader === undefined || typeof reader.readFrom !== 'function') return { text: '', truncated: false }
+  const read = reader.readFrom(0)
+  return { text: typeof read.text === 'string' ? read.text : '', truncated: read.lossy === true }
+}
+
+/* Used when the host subprocess service is available. Collect mode (not
+   'pipe') is deliberate: spawn providers that route a call elsewhere, such as
+   a remote-mirror plugin, only keep collected output readable. */
+function runGitViaService(cwd, args, timeoutMs, startedAt) {
+  return new Promise((resolve, reject) => {
+    const controller = new AbortController()
+    let handle
+    try {
+      handle = subprocessService.spawn({
+        argv: [gitBinary(), ...args],
+        cwd,
+        env: gitEnvOverrides(),
+        stdio: { stdin: 'ignore', stdout: { maxBytes: MAX_OUTPUT_BYTES }, stderr: { maxBytes: MAX_OUTPUT_BYTES } },
+        graceMs: GIT_TERMINATE_GRACE_MS,
+        signal: controller.signal,
+      })
+    } catch (error) {
+      reject(new PanelError('git-missing', 'cannot start git: ' + messageOf(error), 500))
+      return
+    }
+    const callId = beginGitCall(cwd, args)
+    let settled = false
+    const timer = setTimeout(() => {
+      if (settled) return
+      settled = true
+      endGitCall(callId)
+      controller.abort()
+      try { handle.terminate() } catch (error) { void error }
+      pushGitLog({ at: new Date(startedAt).toISOString(), argv: args.join(' '), code: 'timeout', ms: timeoutMs, out: '', err: 'timed out after ' + String(timeoutMs) + 'ms' })
+      reject(new PanelError('git-timeout', 'git ' + args[0] + ' timed out after ' + timeoutMs + 'ms', 504))
+    }, timeoutMs)
+    handle.done.then((outcome) => {
+      if (settled) return
+      settled = true
+      endGitCall(callId)
+      clearTimeout(timer)
+      const stdout = readCollectedOutput(handle, 'stdout')
+      const stderr = readCollectedOutput(handle, 'stderr')
+      const code = outcome.exitCode === null || outcome.exitCode === undefined ? -1 : outcome.exitCode
+      pushGitLog({
+        at: new Date(startedAt).toISOString(),
+        argv: args.join(' '),
+        code,
+        ms: Date.now() - startedAt,
+        out: clipGitLogText(stdout.text),
+        err: clipGitLogText(stderr.text),
+      })
+      resolve({
+        code,
+        signal: outcome.signal === null || outcome.signal === undefined ? undefined : outcome.signal,
+        stdout: stdout.text,
+        stderr: stderr.text,
+        truncated: stdout.truncated,
+      })
+    }, (error) => {
+      if (settled) return
+      settled = true
+      endGitCall(callId)
+      clearTimeout(timer)
+      const errno = error !== null && error !== undefined && typeof error.code === 'string' && /^E[A-Z0-9_]+$/.test(error.code)
+      if (errno) {
+        /* A spawn that never started carries the platform's errno code. */
+        reject(new PanelError('git-missing', 'cannot run git: ' + messageOf(error), 500))
+        return
+      }
+      /* A provider refusal (a remote-mirror agent declining a subcommand, say)
+         is a failed git run, keeping runGit's contract: any git failure
+         resolves with a non-zero code so callers can degrade on their own. */
+      const detail = messageOf(error)
+      pushGitLog({ at: new Date(startedAt).toISOString(), argv: args.join(' '), code: 1, ms: Date.now() - startedAt, out: '', err: clipGitLogText(detail) })
+      resolve({ code: 1, signal: undefined, stdout: '', stderr: detail, truncated: false })
+    })
+  })
 }
 
 function runGit(cwd, args, options = {}) {
   const timeoutMs = options.timeoutMs === undefined ? DEFAULT_TIMEOUT_MS : options.timeoutMs
   const startedAt = Date.now()
+  if (subprocessService !== null) return runGitViaService(cwd, args, timeoutMs, startedAt)
   return new Promise((resolve, reject) => {
     let child
     try {
@@ -465,7 +571,7 @@ export {
 
   MAX_DIFF_CHARS, NETWORK_TIMEOUT_MS, FIELD_SEP, RECORD_SEP, gitLog, GIT_LOG_MAX_ENTRIES,
 
-  gitBinary, runGit, git, gitFailure, activeGitCalls, diagnostics,
+  gitBinary, runGit, git, gitFailure, activeGitCalls, diagnostics, setSubprocessService,
 
   repoRootOf, currentBranchOf, upstreamOf, aheadBehindOf,
 

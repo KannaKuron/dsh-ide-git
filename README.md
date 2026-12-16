@@ -216,11 +216,11 @@ node scripts/screenshots.mjs
 ```
 宿主半 src/index.js                       客户端半 src/client.js
   POST /dsh-ide-git/api/<method>            ctx.betterSidebar.registerTab({ id: 'dsh-ide-git:panel' })
-  └─ spawn('git', argv, { cwd })            └─ Panel:ResizeObserver → columns / stack
+  └─ ctx.subprocess.spawn({ argv, cwd })    └─ Panel:ResizeObserver → columns / stack
      └─ 会话工作区 = cwd（客户端 scope.cwd 传入）
 ```
 
-- **宿主半**：一个前缀路由 `/dsh-ide-git/api`，方法表覆盖 `summary` / `changes` / `branches` / `log` / `commitDetail` / `diff` / `compare` / `stage` / … / `push` / `tagDelete` / `version`。所有 git 调用都是 argv 数组 + `spawn`，没有 shell 字符串、没有 `exec`；参数先过校验（绝对路径、ref 不以 `-` 开头、无控制字符、路径不越出仓库）。
+- **宿主半**：一个前缀路由 `/dsh-ide-git/api`，方法表覆盖 `summary` / `changes` / `branches` / `log` / `commitDetail` / `diff` / `compare` / `stage` / … / `push` / `tagDelete` / `version`。所有 git 调用都是 argv 数组，优先经宿主 `ctx.subprocess` 服务执行（无该服务时回退本地 `spawn`），没有 shell 字符串、没有 `exec`；参数先过校验（绝对路径、ref 不以 `-` 开头、无控制字符、路径不越出仓库）。走 `ctx.subprocess` 也让替换该服务的宿主插件（如 dsh-waypoint 的远端镜像会话）能接管镜像工作区里的 git 调用。
 - **客户端半**：无构建、单文件、`window.__ModuleLoader__.load({ id, factory })` 包装；`require('react')`，并可选复用官方 `@deepseek-ai/dsh-client-ui-primitives` 的文件类型字形与 diff 块，未命中时降级为自绘。
 - **信任围栏**：路由挂在 DSH 自己的 web server 上，天然同源；只有 Host 为 loopback，或浏览器标记 `Sec-Fetch-Site: same-origin/same-site` 的请求才会被服务。
 - **破坏性操作**：`push` / 硬重置 / 强制删分支 / 丢弃未跟踪文件 / 删除 stash 都必须显式 `confirm: true`，UI 侧一律弹二次确认。

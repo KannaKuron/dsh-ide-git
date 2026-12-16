@@ -3,6 +3,14 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## 未发布
+
+**类型**:fix(宿主 git 调用改走 `ctx.subprocess`,兼容远端镜像工作区)
+
+- **宿主半**:`runGit` 在宿主提供 `ctx.subprocess` 服务时通过 `service.spawn({ argv: [gitBinary(), ...args], cwd, env, stdio: 收集模式, graceMs, signal })` 执行 git(`src/index.js` 软注入 `subprocess`);服务缺席或测试环境回退原有 `node:child_process` `spawn`。超时经 `AbortSignal` + `handle.terminate()` 传播,输出改读 `handle.collected.{stdout,stderr}.readFrom(0)`;提供方拒绝(如远端 agent 不允许某 git 子命令)按 git 非零退出返回,保持 `runGit` 对任意 git 失败 resolve 的契约,`ENOENT` 这类 spawn errno 仍报 `git-missing`。
+- **动机**:dsh-waypoint 这类远端镜像插件靠替换 `ctx.subprocess.spawn` 把镜像工作区(本地 anchor 占位目录)的 git 调用转给远端 agent;此前本插件直接 `import { spawn } from 'node:child_process'`,绕过了该 seam,镜像会话里 Git 面板报 `not a git repository`。改动后本插件的面板也能跟随远端仓库(写操作仍受对方 git 子命令白名单限制)。
+- **测试**:`tests/api.test.mjs` 新增两条:子进程服务路径的 argv / stdio / env / signal 契约与 exit code / truncated 映射;服务超时经 spec signal 中止并调用 `handle.terminate()`。
+
 ## v0.42.0 — 2026-12-13
 
 **类型**:chore(适配 dsh 0.2.2-rc.5 与 0.3.0-rc.1 双宿主;源码无功能改动)

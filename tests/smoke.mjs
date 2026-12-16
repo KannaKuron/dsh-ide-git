@@ -833,7 +833,10 @@ test('slow loads name the stuck phase and the git child (load trace)', () => {
   // Nothing from argv reaches the UI: the host keeps only the subcommand.
   assert.match(host, /const command = typeof args\[0\] === 'string'/)
   assert.match(host, /activeGit\.set\(id, \{ id, cwd, command, startedAt: Date\.now\(\) \}\)/)
-  assert.equal((host.match(/endGitCall\(callId\)/g) || []).length, 3, 'timeout, error and close all settle the registry')
+  // Two executors (the host subprocess service path and the local spawn
+  // fallback), and each one settles the registry on timeout, error and close.
+  assert.equal((host.match(/endGitCall\(callId\)/g) || []).length, 6, 'timeout, error and close must settle the registry in both executors')
+  assert.match(host, /ctx\.inject\(\['subprocess'\]/, 'the host half wires the optional subprocess service')
   assert.match(host, /^  diagnostics,$/m, 'diagnostics is a registered read method')
 })
 
