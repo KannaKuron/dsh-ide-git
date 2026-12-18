@@ -9734,22 +9734,26 @@ window.__ModuleLoader__.load({
       const workspace = repos.find((row) => row !== null && typeof row === 'object' && row.kind === 'workspace' && typeof row.path === 'string' && row.path !== '')
       return workspace === undefined ? null : workspace.path
     }
-    /* ---- end workspace repo pick core ---- */
-
-    /* The panel's own repo pick order (see the repos effect in Panel): the
-       session's remembered repo, the workspace's last-viewed root, the
-       workspace itself when it is a repository, then the first row. Picking
-       identically is what makes the warmed page THE page the panel shows. */
-    function prewarmPickOf(sessionId, cwd, data) {
-      const paths = data.repos.map((repo) => repo.path)
-      const remembered = readRememberedRepo(sessionId)
-      if (remembered !== undefined && paths.indexOf(remembered) >= 0) return remembered
-      const painted = readPaintRoot(cwd)
-      if (painted !== undefined && paths.indexOf(painted) >= 0) return painted
+    /* One pick order for every seat (issue #47): an explicit pick for this
+       cwd, then the worktree / workspace root, then the last-viewed root, then
+       the first discovered row. A choice left behind by another cwd simply
+       falls through, so entering a linked worktree follows its checkout. */
+    function repoPickOf(data, remembered, painted) {
+      const repos = data !== null && typeof data === 'object' && Array.isArray(data.repos) ? data.repos : []
+      const paths = repos.map((repo) => repo.path)
+      if (typeof remembered === 'string' && remembered !== '' && paths.indexOf(remembered) >= 0) return remembered
       const workspace = workspaceRepoOf(data)
       if (workspace !== null) return workspace
+      if (typeof painted === 'string' && painted !== '' && paths.indexOf(painted) >= 0) return painted
       if (paths.length > 0) return paths[0]
       return null
+    }
+    /* ---- end workspace repo pick core ---- */
+
+    /* Picking must match Panel's apply exactly: the warmed page is the page the
+       panel will show. Remembered paths are scoped to the session cwd. */
+    function prewarmPickOf(sessionId, cwd, data) {
+      return repoPickOf(data, readRememberedRepo(sessionId, cwd), readPaintRoot(cwd))
     }
 
     /* How many changed FILES are additions vs deletions, from the status
@@ -9870,16 +9874,17 @@ window.__ModuleLoader__.load({
         prewarmTimer = null
         const active = activeSessionOf(ctx)
         if (active === null) return
-        if (typeof active.cwd !== 'string' || active.cwd === '') return
         const sessionId = typeof active.id === 'string' ? active.id : 'default'
+        const cwd = sessionCwdOf(ctx, sessionId) ?? active.cwd
+        if (typeof cwd !== 'string' || cwd === '') return
         /* Skip everything when BOTH cache layers already cover what the panel
            would paint: repos fresh AND the pick's page kept warm. */
-        const cachedRepos = readPaintRepos(active.cwd)
+        const cachedRepos = readPaintRepos(cwd)
         if (cachedRepos !== undefined) {
-          const pick = prewarmPickOf(sessionId, active.cwd, cachedRepos)
+          const pick = prewarmPickOf(sessionId, cwd, cachedRepos)
           if (pick !== null && readPaintPage(pick) !== undefined) return
         }
-        void prewarmWorkspace(sessionId, active.cwd)
+        void prewarmWorkspace(sessionId, cwd)
       }, PREWARM_DEBOUNCE_MS)
     }
 
@@ -9976,24 +9981,33 @@ window.__ModuleLoader__.load({
       return value
     }
 
-    function readRememberedRepo(sessionId) {
+    function readRememberedRepo(sessionId, cwd) {
+      if (typeof cwd !== 'string' || cwd === '') return undefined
       try {
         const raw = window.localStorage.getItem(REPO_KEY)
         if (raw === null || raw === '') return undefined
         const parsed = JSON.parse(raw)
         if (parsed === null || typeof parsed !== 'object') return undefined
-        const value = parsed[sessionId]
-        return typeof value === 'string' && value !== '' ? value : undefined
+        const stored = parsed[sessionId]
+        if (stored !== null && typeof stored === 'object' && typeof stored.path === 'string' && stored.path !== '' && stored.cwd === cwd) return stored.path
+        /* The value carries the cwd it was chosen for. Anything else is a
+           stale pick (including the old string shape): drop it so returning to
+           an old worktree cannot resurrect a choice that was superseded. */
+        if (stored !== undefined) {
+          delete parsed[sessionId]
+          window.localStorage.setItem(REPO_KEY, JSON.stringify(parsed))
+        }
       } catch (error) { void error }
       return undefined
     }
 
-    function rememberRepo(sessionId, repoPath) {
+    function rememberRepo(sessionId, repoPath, cwd) {
+      if (typeof cwd !== 'string' || cwd === '') return
       try {
         const raw = window.localStorage.getItem(REPO_KEY)
         const parsed = raw === null || raw === '' ? {} : JSON.parse(raw)
         const next = parsed !== null && typeof parsed === 'object' ? parsed : {}
-        next[sessionId] = repoPath
+        next[sessionId] = { path: repoPath, cwd: cwd }
         window.localStorage.setItem(REPO_KEY, JSON.stringify(next))
       } catch (error) { void error }
     }
@@ -15826,11 +15840,19 @@ window.__ModuleLoader__.load({
     function Panel(props) {
       const scope = props.scope
       const t = props.t
+      const scopeCwd = typeof scope.cwd === 'string' && scope.cwd !== '' ? scope.cwd : undefined
+      const sessionId = typeof scope.sessionId === 'string' ? scope.sessionId : 'default'
+      const cwd = useSessionCwd(props.ctx, sessionId, scopeCwd)
       const hostRef = useRef(null)
       const railHostRef = useRef(null)
       const [size, setSize] = useState({ width: 0, height: 0 })
       const [repoState, setRepoState] = useState(null)
-      const [repoRoot, setRepoRoot] = useState(null)
+      /* repoRoot is bound to the cwd it belongs to: the render in which cwd
+         changes already sees repoRoot === null, before the new repository scan
+         lands. That keeps the old root out of every request built from base. */
+      const [repoRootBinding, setRepoRootBinding] = useState(null)
+      const repoRoot = repoRootBinding !== null && repoRootBinding.cwd === cwd ? repoRootBinding.root : null
+      const setRepoRoot = useCallback((next) => { setRepoRootBinding({ cwd: cwd, root: next }) }, [cwd])
       const [summary, setSummary] = useState(null)
       // Ignored files are opt-in: --ignored walks the ignore rules, and nobody
       // needs node_modules listed while they are writing a commit message.
@@ -15857,6 +15879,7 @@ window.__ModuleLoader__.load({
          current remote availability (see refresh below). */
       const busyDepthRef = useRef(0)
       const repoRootRef = useRef(repoRoot)
+      repoRootRef.current = repoRoot
       /* remoteReady is read by refresh(), which must not be re-created when the
          first branch load flips it: a changing refresh identity re-runs the
          mount effect and starts a second full load for the same repository. */
@@ -15982,9 +16005,29 @@ window.__ModuleLoader__.load({
       const revealRootRef = useRef(null)
       const revealVisibleRef = useRef(props.visible === true)
 
-      const cwd = typeof scope.cwd === 'string' && scope.cwd !== '' ? scope.cwd : undefined
-      const sessionId = typeof scope.sessionId === 'string' ? scope.sessionId : 'default'
       const base = useMemo(() => ({ cwd: cwd, repoRoot: repoRoot === null ? undefined : repoRoot }), [cwd, repoRoot])
+      const activeBaseRef = useRef(base)
+      activeBaseRef.current = base
+      /* A cwd change is a repository switch of its own. Clear the old repo's
+         view state before the new scan (or its warm seed) paints, so the
+         mount effect can both seed the new page and never flash old rows. */
+      const previousCwdRef = useRef(cwd)
+      useEffect(() => {
+        if (previousCwdRef.current === cwd) return
+        previousCwdRef.current = cwd
+        setSummary(null)
+        setBranches(null)
+        remoteReadyRef.current = false
+        setCommits([])
+        setCommitsLoaded(false)
+        setHasMore(false)
+        headRef.current = null
+        setDetail(null)
+        setSelectedHash(null)
+        resetDiff()
+        setView('history')
+        setPathFilter('')
+      }, [cwd, resetDiff])
 
       /* Layout effect ON PURPOSE: the chrome (compact/columns/stack) and the
          rail capacity derive from these numbers, and a paint-then-correct
@@ -16325,16 +16368,7 @@ window.__ModuleLoader__.load({
            with the first paint), then the background scan re-proves it. */
         const apply = (data, cachedPick) => {
           setRepoState(data)
-          const paths = data.repos.map((repo) => repo.path)
-          const remembered = readRememberedRepo(sessionId)
-          let pick = null
-          if (remembered !== undefined && paths.indexOf(remembered) >= 0) pick = remembered
-          else if (cachedPick !== undefined && paths.indexOf(cachedPick) >= 0) pick = cachedPick
-          else {
-            const workspace = workspaceRepoOf(data)
-            if (workspace !== null) pick = workspace
-            else if (paths.length > 0) pick = paths[0]
-          }
+          const pick = repoPickOf(data, readRememberedRepo(sessionId, cwd), cachedPick)
           repoRootRef.current = pick
           setRepoRoot(pick)
           rememberPaintRoot(cwd, pick)
@@ -16440,12 +16474,14 @@ window.__ModuleLoader__.load({
         if (phase !== null) phase('summary', 'active')
         try {
           const data = await request('summary', Object.assign({}, base, { ignored: showIgnored, stats: false }))
+          if (activeBaseRef.current !== base) return data
           setSummary(data)
           summaryDone = true
           if (phase !== null) phase('summary', 'done')
           if (data.statsDeferred === true) {
             if (phase !== null) phase('stats', 'active')
             const merged = applyStats(data, await request('stats', base))
+            if (activeBaseRef.current !== base) return data
             setSummary(merged)
             if (phase !== null) phase('stats', 'done')
             return merged
@@ -16463,6 +16499,7 @@ window.__ModuleLoader__.load({
 
       const loadBranches = useCallback(async () => {
         const data = await request('branches', base)
+        if (activeBaseRef.current !== base) return data
         setBranches(data)
         remoteReadyRef.current = data !== null && Array.isArray(data.remotes) && data.remotes.length > 0
         return data
@@ -16487,6 +16524,7 @@ window.__ModuleLoader__.load({
         else if (browseRev !== '') payload.rev = browseRev
         if (activePath !== undefined && activePath !== '') payload.path = activePath
         const data = await request('log', payload)
+        if (activeBaseRef.current !== base) return data
         setCommits((previous) => (skip === undefined || skip === 0 ? data.commits : previous.concat(data.commits)))
         setHasMore(data.hasMore)
         setCommitsLoaded(true)
@@ -16515,7 +16553,7 @@ window.__ModuleLoader__.load({
          render. null until the first poll tick records the baseline. */
       const headRef = useRef(null)
       const refresh = useCallback(async (opts) => {
-        if (repoRoot === null) return
+        if (repoRoot === null || activeBaseRef.current !== base) return
         const withFetch = opts !== null && typeof opts === 'object' && opts.fetchRemote === true && remoteReadyRef.current === true
         const traced = opts !== null && typeof opts === 'object' && opts.trace === true
         const trace = traced ? beginTrace('refresh', withFetch) : null
@@ -16539,6 +16577,7 @@ window.__ModuleLoader__.load({
               try { return await loadCommits(0) } finally { if (phase !== null) phase('log', 'done') }
             })()
             const [summaryData, branchesData, page] = await Promise.all([loadSummary(phase), branchesWork, commitsWork])
+            if (activeBaseRef.current !== base) return
             /* Keep the poll's HEAD signature in step (v0.18.7): after an
                in-panel commit/checkout the next tick must not re-pull
                branches + history all over again. */
@@ -16574,6 +16613,7 @@ window.__ModuleLoader__.load({
         if (previous !== null) {
           try {
             const data = await request('merge-point', Object.assign({}, base, { from: previous, to: name }))
+            if (activeBaseRef.current !== base) return
             if (data !== null && typeof data === 'object' && typeof data.hash === 'string' && data.hash !== '') setMergeAnchor(data.hash)
           } catch (error) { void error }
         }
@@ -16642,6 +16682,7 @@ window.__ModuleLoader__.load({
           void (async () => {
             try {
               const data = await loadSummary()
+              if (activeBaseRef.current !== base) return
               /* v0.18.7: the poll used to be summary-only, so commits and
                  checkouts made OUTSIDE the panel (terminal, another tool)
                  never reached the history and branch lists until a manual
@@ -16662,10 +16703,11 @@ window.__ModuleLoader__.load({
           })()
         }, AUTO_REFRESH_MS)
         return () => clearInterval(timer)
-      }, [props.visible, repoRoot, loadSummary, loadBranches, loadCommits])
+      }, [props.visible, repoRoot, loadSummary, loadBranches, loadCommits, base])
 
       const run = useCallback(async (method, payload) => {
         const result = await guard(() => request(method, Object.assign({}, base, payload)))
+        if (activeBaseRef.current !== base) return result
         /* A failed pull/push still changes repository state (merge conflicts,
            or a merge that landed before the push was rejected), so refresh on
            those failures too — otherwise the Changes list hides the conflict
@@ -16701,7 +16743,7 @@ window.__ModuleLoader__.load({
         setRepoRoot(path)
         /* Shared write: the composer status pill watches this store and
            follows, so both seats always name the same repository. */
-        rememberRepoShared(sessionId, path)
+        rememberRepoShared(sessionId, path, cwd)
         setSummary(null)
         setBranches(null)
         remoteReadyRef.current = false
@@ -16719,7 +16761,7 @@ window.__ModuleLoader__.load({
         resetDiff()
         setView('history')
         setPathFilter('')
-      }, [sessionId, resetDiff])
+      }, [sessionId, cwd, resetDiff])
 
       /* “Open another repository…” resolves the typed path host-side, then
          joins the row to the current discovery so the selectors and the
@@ -16965,8 +17007,11 @@ window.__ModuleLoader__.load({
         setView('detail')
         setDetail(null)
         try {
-          setDetail(await request('commitDetail', Object.assign({}, base, { hash: commit.hash })))
+          const detail = await request('commitDetail', Object.assign({}, base, { hash: commit.hash }))
+          if (activeBaseRef.current !== base) return
+          setDetail(detail)
         } catch (caught) {
+          if (activeBaseRef.current !== base) return
           setErrorCode(null)
           setError(caught instanceof Error ? caught.message : String(caught))
         }
@@ -20113,12 +20158,53 @@ window.__ModuleLoader__.load({
         const list = sessions !== undefined && sessions !== null ? sessions.list : undefined
         if (list === undefined || typeof list.getSnapshot !== 'function') return undefined
         const snapshot = list.getSnapshot()
-        const entry = snapshot !== null && typeof snapshot === 'object' && snapshot.byId !== undefined
-          && snapshot.byId[sessionId] !== undefined && snapshot.byId[sessionId] !== null
-          ? snapshot.byId[sessionId] : undefined
-        if (entry !== undefined && typeof entry.cwd === 'string' && entry.cwd !== '') return entry.cwd
+        if (snapshot === null || typeof snapshot !== 'object') return undefined
+        const projection = snapshot.projectionsBySession !== undefined && snapshot.projectionsBySession !== null
+          ? snapshot.projectionsBySession[sessionId] : undefined
+        const projected = projection !== undefined && projection !== null && projection.values !== undefined && projection.values !== null
+          ? projection.values.workingDirectory : undefined
+        if (typeof projected === 'string' && projected !== '') return projected
+        const entry = snapshot.byId !== undefined && snapshot.byId !== null ? snapshot.byId[sessionId] : undefined
+        if (entry !== undefined && entry !== null) {
+          const projectedValue = entry.projectionValues !== undefined && entry.projectionValues !== null
+            ? entry.projectionValues.workingDirectory : undefined
+          if (typeof projectedValue === 'string' && projectedValue !== '') return projectedValue
+          if (typeof entry.cwd === 'string' && entry.cwd !== '') return entry.cwd
+        }
       } catch (error) { void error }
       return undefined
+    }
+
+    /* A sidebar seat's scope.cwd can stay on the workspace that opened the
+       session: the harness publishes worktree moves through the session's
+       workingDirectory projection instead. Subscribe to the same list snapshot
+       here so Panel and NativePanel follow the session cwd in place (issue #47). */
+    function useSessionCwd(ctx, sessionId, fallback) {
+      const read = () => sessionCwdOf(ctx, sessionId) ?? fallback
+      const [state, setState] = useState(() => ({ sessionId: sessionId, cwd: read() }))
+      /* A session switch must not hand the previous session's cwd to this
+         render: reading it would drop the new session's remembered pick. */
+      const cwd = state.sessionId === sessionId ? state.cwd : read()
+      useEffect(() => {
+        let alive = true
+        const sync = () => {
+          if (alive !== true) return
+          const next = read()
+          setState((previous) => previous.sessionId === sessionId && previous.cwd === next ? previous : { sessionId: sessionId, cwd: next })
+        }
+        sync()
+        let unsubscribe
+        try {
+          const sessions = ctx.get('sessions')
+          const list = sessions !== undefined && sessions !== null ? sessions.list : undefined
+          if (list !== undefined && list !== null && typeof list.subscribe === 'function') unsubscribe = list.subscribe(sync)
+        } catch (error) { void error }
+        return () => {
+          alive = false
+          if (typeof unsubscribe === 'function') { try { unsubscribe() } catch (error) { void error } }
+        }
+      }, [ctx, sessionId, fallback])
+      return cwd
     }
 
     /* ============================== composer git status ============================== */
@@ -20137,8 +20223,8 @@ window.__ModuleLoader__.load({
        seat that performed the switch can skip its own echo (v0.21.2). */
     const composerBranchWatchers = new Set()
 
-    function rememberRepoShared(sessionId, repoRoot) {
-      rememberRepo(sessionId, repoRoot)
+    function rememberRepoShared(sessionId, repoRoot, cwd) {
+      rememberRepo(sessionId, repoRoot, cwd)
       for (const watcher of composerRepoWatchers) {
         try { watcher(sessionId, repoRoot) } catch (error) { void error }
       }
@@ -20291,17 +20377,11 @@ window.__ModuleLoader__.load({
       writePaintPage(repoRoot, page)
     }
 
-    /* The pill's repo pick order (remembered → workspace root when it is a
-       repository → first row), factored out so the cached seed and the fresh
-       discovery apply identically. */
-    function composerPickRepoOf(sessionId, data) {
-      const remembered = readRememberedRepo(sessionId)
-      const paths = data.repos.map((repo) => repo.path)
-      if (remembered !== undefined && paths.indexOf(remembered) >= 0) return remembered
-      const workspace = workspaceRepoOf(data)
-      if (workspace !== null) return workspace
-      if (paths.length > 0) return paths[0]
-      return null
+    /* The pill's repo pick order is Panel's: explicit pick for this cwd →
+       workspace root → last-viewed root → first row. The warm seed and the
+       fresh discovery must apply identically. */
+    function composerPickRepoOf(sessionId, cwd, data) {
+      return repoPickOf(data, readRememberedRepo(sessionId, cwd), readPaintRoot(cwd))
     }
 
     /* Long repository/branch names: widen the label cap and, past it, run a
@@ -20578,7 +20658,7 @@ window.__ModuleLoader__.load({
       const t = props.t
       const sessionId = typeof props.sessionId === 'string' && props.sessionId !== '' ? props.sessionId : 'default'
       const [enabled, setEnabled] = useState(() => composerStatusEnabled())
-      const [cwd, setCwd] = useState(() => sessionCwdOf(ctx, sessionId))
+      const cwd = useSessionCwd(ctx, sessionId)
       /* Warm first paint: a workspace the panel, the pill or the prewarmer
          has already visited starts from the keep-warm cache, so a session
          switch swaps text instead of flashing through an empty pill. */
@@ -20588,12 +20668,25 @@ window.__ModuleLoader__.load({
         const cached = readPaintRepos(cwd0)
         return cached === undefined ? null : cached
       })
-      const [repoRoot, setRepoRoot] = useState(() => {
+      /* Like Panel, the pill's repoRoot is bound to the cwd that produced it.
+         A cwd change therefore yields null immediately: the old root is never
+         combined with the new cwd in a summary request. */
+      const [repoRootBinding, setRepoRootBinding] = useState(() => {
         const cwd0 = sessionCwdOf(ctx, sessionId)
         if (cwd0 === undefined) return null
         const cached = readPaintRepos(cwd0)
-        return cached === undefined ? null : composerPickRepoOf(sessionId, cached)
+        if (cached === undefined) return null
+        return { cwd: cwd0, root: composerPickRepoOf(sessionId, cwd0, cached) }
       })
+      const repoRoot = repoRootBinding !== null && repoRootBinding.cwd === cwd ? repoRootBinding.root : null
+      const setRepoRoot = useCallback((next) => {
+        setRepoRootBinding((previous) => {
+          const previousRoot = previous !== null && previous.cwd === cwd ? previous.root : null
+          const root = typeof next === 'function' ? next(previousRoot) : next
+          if (previous !== null && previous.cwd === cwd && previous.root === root) return previous
+          return { cwd: cwd, root: root }
+        })
+      }, [cwd])
       const [summary, setSummary] = useState(null)
       const [menu, setMenu] = useState(null)
       const [branchList, setBranchList] = useState(null)
@@ -20618,23 +20711,6 @@ window.__ModuleLoader__.load({
         return subscribeRailConfig(sync)
       }, [])
 
-      /* cwd follows the session list, exactly like ConversationPanel. */
-      useEffect(() => {
-        let alive = true
-        const sync = () => { if (alive === true) setCwd(sessionCwdOf(ctx, sessionId)) }
-        sync()
-        let unsubscribe
-        try {
-          const sessions = ctx.get('sessions')
-          const list = sessions !== undefined && sessions !== null ? sessions.list : undefined
-          if (list !== undefined && list !== null && typeof list.subscribe === 'function') unsubscribe = list.subscribe(sync)
-        } catch (error) { void error }
-        return () => {
-          alive = false
-          if (typeof unsubscribe === 'function') { try { unsubscribe() } catch (error) { void error } }
-        }
-      }, [ctx, sessionId])
-
       /* Discovery per workspace; the pick order matches the panel's (remembered
          repo → workspace root when it is a repository → first row). */
       useEffect(() => {
@@ -20642,7 +20718,7 @@ window.__ModuleLoader__.load({
         let cancelled = false
         const applyRepos = (data) => {
           setRepoState(data)
-          setRepoRoot(composerPickRepoOf(sessionId, data))
+          setRepoRoot(composerPickRepoOf(sessionId, cwd, data))
         }
         /* Warm seed first: a workspace the panel, the pill or the prewarmer
            already visited paints its labels this tick; the request below
@@ -20720,7 +20796,7 @@ window.__ModuleLoader__.load({
         }
         composerRepoWatchers.add(watcher)
         return () => { composerRepoWatchers.delete(watcher) }
-      }, [sessionId])
+      }, [sessionId, cwd])
 
       /* A branch switched in the panel (or here) refreshes the summary now
          instead of at the next poll tick. */
@@ -20853,7 +20929,7 @@ window.__ModuleLoader__.load({
         setSummary(seedSummaryOf(path))
         setBranchList(null)
         setTick((value) => value + 1)
-        rememberRepoShared(sessionId, path)
+        rememberRepoShared(sessionId, path, cwd)
       }
 
       /* Same manual-open flow as the panel, scoped to the pill's own menu. */
@@ -21129,7 +21205,8 @@ window.__ModuleLoader__.load({
           break
         }
       }
-      const scope = useMemo(() => ({ cwd: cwd, sessionId: sessionId }), [cwd, sessionId])
+      const liveCwd = useSessionCwd(props.ctx, sessionId, cwd)
+      const scope = useMemo(() => ({ cwd: liveCwd, sessionId: sessionId }), [liveCwd, sessionId])
       /* The dock actions need this tab's own identity, which only the native seat
          binds; the better-sidebar door has no sidebarRight tab id and therefore
          wires nothing (a panel hosted elsewhere must not float a foreign tab). */
