@@ -3025,14 +3025,15 @@ test('repo binding and patch headers resolve the workspace checkout and quoted p
     return client.slice(start, end)
   }
   const repoCore = new Function(coreBetween('/* ---- workspace repo pick core ----', '/* ---- end workspace repo pick core ----')
-    + '; return workspaceRepoOf')()
+    + '; return { workspaceRepoOf: workspaceRepoOf, repoPickOf: repoPickOf }')()
   // A cwd inside a checkout reports the CHECKOUT row, not its own path:
   // binding the panel to the subdirectory made every patch path relative to
   // the wrong root and the diff pane went blank (issue #30).
-  assert.equal(repoCore({ cwd: '/repo/sub', isRepo: true, repos: [{ kind: 'nested', path: '/repo/sub' }, { kind: 'workspace', path: '/repo' }] }), '/repo')
-  assert.equal(repoCore({ cwd: '/repo/sub', isRepo: true, repos: [{ kind: 'nested', path: '/repo/sub' }] }), null)
-  assert.equal(repoCore({ repos: [{ kind: 'workspace', path: '' }] }), null)
-  assert.equal((client.match(/const workspace = workspaceRepoOf\(data\)/g) || []).length, 3, 'prewarm, panel and composer all bind through the workspace row')
+  assert.equal(repoCore.workspaceRepoOf({ cwd: '/repo/sub', isRepo: true, repos: [{ kind: 'nested', path: '/repo/sub' }, { kind: 'workspace', path: '/repo' }] }), '/repo')
+  assert.equal(repoCore.workspaceRepoOf({ cwd: '/repo/sub', isRepo: true, repos: [{ kind: 'nested', path: '/repo/sub' }] }), null)
+  assert.equal(repoCore.workspaceRepoOf({ repos: [{ kind: 'workspace', path: '' }] }), null)
+  assert.equal((client.match(/const workspace = workspaceRepoOf\(data\)/g) || []).length, 1, 'the shared repo pick helper is the only workspace-row lookup')
+  assert.equal((client.match(/repoPickOf\(data,/g) || []).length, 4, 'definition + prewarm, panel and composer all share repoPickOf')
   assert.equal((client.match(/extraPaths: readManualRepos\(sessionId\)/g) || []).length, 3, 'every repos request carries the session manual list')
   const patchCore = new Function(coreBetween('/* ---- patch path core ----', '/* ---- end patch path core ----')
     + '; return unquotePatchPath')()
@@ -3095,3 +3096,133 @@ test('the commit menu offers an explicit view-changed-files entry (issue #43)', 
   assert.ok(occurrences >= 21, 'action.viewFiles must exist in ZH + EN + every LOCALES entry (saw ' + occurrences + ')')
 })
 
+
+test('issue #47: repo pick prefers a cwd-matching manual pick, then workspace, paint, first row', () => {
+  const start = client.indexOf('/* ---- workspace repo pick core ----')
+  const end = client.indexOf('/* ---- end workspace repo pick core ----', start)
+  assert.ok(start >= 0 && end > start, 'repo pick core markers found')
+  const { repoPickOf } = new Function(client.slice(start, end) + '; return { repoPickOf: repoPickOf }')()
+  const withWorkspace = {
+    cwd: '/repo/wt',
+    repos: [
+      { kind: 'manual', path: '/repo/other' },
+      { kind: 'workspace', path: '/repo/wt' },
+      { kind: 'nested', path: '/repo/wt/packages' },
+    ],
+  }
+  assert.equal(repoPickOf(withWorkspace), '/repo/wt', 'the workspace/worktree root is the default')
+  assert.equal(repoPickOf(withWorkspace, '/repo/other', '/repo/wt/packages'), '/repo/other', 'the manual pick for this cwd wins')
+  assert.equal(repoPickOf(withWorkspace, '/repo/missing', '/repo/other'), '/repo/wt', 'a stale manual pick cannot beat the workspace')
+  assert.equal(repoPickOf(withWorkspace, undefined, '/repo/other'), '/repo/wt', 'a warm paint cannot beat the workspace (issue #47)')
+  const withoutWorkspace = { repos: [{ kind: 'manual', path: '/repo/a' }, { kind: 'nested', path: '/repo/b' }] }
+  assert.equal(repoPickOf(withoutWorkspace, undefined, '/repo/b'), '/repo/b', 'without a workspace row the painted root is used')
+  assert.equal(repoPickOf(withoutWorkspace, undefined, '/repo/missing'), '/repo/a', 'an invalid paint falls to the first row')
+  assert.equal(repoPickOf(withoutWorkspace, '/repo/missing', '/repo/missing'), '/repo/a', 'invalid remembered and painted values fall to the first row')
+  assert.equal(repoPickOf({ repos: [] }), null, 'no repositories yields null')
+  assert.equal(repoPickOf(null), null, 'a missing scan yields null')
+})
+
+test('issue #47: remembered repo picks carry their cwd and stale forms are removed', () => {
+  const start = client.indexOf('    function readRememberedRepo(')
+  const end = client.indexOf('    /** Paths this session opened by hand', start)
+  assert.ok(start >= 0 && end > start, 'remembered repo block found')
+  const block = client.slice(start, end)
+  const storage = new Map()
+  const localStorage = {
+    getItem: (key) => storage.has(key) ? storage.get(key) : null,
+    setItem: (key, value) => { storage.set(key, String(value)) },
+    removeItem: (key) => { storage.delete(key) },
+  }
+  const helpers = new Function('window', 'REPO_KEY', block + '\nreturn { readRememberedRepo: readRememberedRepo, rememberRepo: rememberRepo }')({ localStorage: localStorage }, 'dsh-ide-git.repo.v1')
+  const key = 'dsh-ide-git.repo.v1'
+  assert.equal(helpers.readRememberedRepo('s', '/repo/wt'), undefined, 'an empty store is a miss')
+  helpers.rememberRepo('s', '/repo/chosen', '/repo/wt')
+  assert.deepEqual(JSON.parse(storage.get(key)), { s: { path: '/repo/chosen', cwd: '/repo/wt' } }, 'a remembered pick records its path and cwd')
+  assert.equal(helpers.readRememberedRepo('s', '/repo/wt'), '/repo/chosen', 'a matching cwd reads the pick back')
+  assert.equal(helpers.readRememberedRepo('s', '/repo/main'), undefined, 'another cwd ignores the pick')
+  assert.deepEqual(JSON.parse(storage.get(key)), {}, 'the mismatch drops the entry')
+  assert.equal(helpers.readRememberedRepo('s', '/repo/wt'), undefined, 'returning to the old cwd cannot resurrect a dropped pick')
+  helpers.rememberRepo('s', '/repo/chosen', '')
+  assert.deepEqual(JSON.parse(storage.get(key)), {}, 'a pick without cwd is not stored')
+  helpers.rememberRepo('t', '/repo/other', '/repo/wt')
+  helpers.rememberRepo('s', '/repo/chosen', '/repo/wt')
+  assert.equal(helpers.readRememberedRepo('s', '/repo/other'), undefined, 'stale s is dropped')
+  assert.equal(helpers.readRememberedRepo('t', '/repo/wt'), '/repo/other', 'other sessions keep their own baseline')
+  storage.set(key, JSON.stringify({ s: '/repo/old-string', t: { path: '/x' }, u: { path: '/u', cwd: '/u' } }))
+  assert.equal(helpers.readRememberedRepo('s', '/repo/old-string'), undefined, 'the legacy string form is not trusted')
+  assert.equal(helpers.readRememberedRepo('t', '/repo/wt'), undefined, 'a record without cwd is stale')
+  const after = JSON.parse(storage.get(key))
+  assert.equal(Object.prototype.hasOwnProperty.call(after, 's'), false, 'the legacy string was removed')
+  assert.equal(Object.prototype.hasOwnProperty.call(after, 't'), false, 'the malformed record was removed')
+  assert.deepEqual(after.u, { path: '/u', cwd: '/u' }, 'another valid record survives')
+  assert.equal(helpers.readRememberedRepo('u', '/u'), '/u', 'the valid record still reads')
+})
+
+test('issue #47: session cwd prefers the workingDirectory projection, then entry projection, then cwd', () => {
+  const start = client.indexOf('    function sessionCwdOf(')
+  const end = client.indexOf("    /* A sidebar seat's scope.cwd", start)
+  assert.ok(start >= 0 && end > start, 'sessionCwdOf block found')
+  const block = client.slice(start, end)
+  const reader = (snapshot) => new Function('ctx', block + '; return (id) => sessionCwdOf(ctx, id)')({
+    get: (name) => {
+      assert.equal(name, 'sessions')
+      return { list: { getSnapshot: () => snapshot } }
+    },
+  })
+  assert.equal(reader({
+    projectionsBySession: { s1: { values: { workingDirectory: '/repo/wt' } } },
+    byId: { s1: { projectionValues: { workingDirectory: '/repo/old' }, cwd: '/repo/main' } },
+  })('s1'), '/repo/wt', 'the live workingDirectory projection wins')
+  assert.equal(reader({
+    projectionsBySession: { s1: { values: { workingDirectory: '' } } },
+    byId: { s1: { projectionValues: { workingDirectory: '/repo/entry' }, cwd: '/repo/main' } },
+  })('s1'), '/repo/entry', 'an empty projection falls through to the entry projection')
+  assert.equal(reader({ byId: { s1: { projectionValues: { workingDirectory: 7 }, cwd: '/repo/main' } } })('s1'), '/repo/main', 'a non-string projection falls back to cwd')
+  assert.equal(reader({ byId: { s1: { cwd: '' } } })('s1'), undefined, 'an empty cwd is not a value')
+  assert.equal(reader(null)('s1'), undefined, 'a missing snapshot is safe')
+  assert.equal(reader({ byId: {} })('s1'), undefined, 'a missing session is safe')
+  assert.equal(reader({ byId: { s1: { cwd: '/repo' } } })(''), undefined, 'an empty session id is not looked up')
+  const throwing = { get: () => { throw new Error('sessions unavailable') } }
+  assert.equal(new Function('ctx', block + '; return (id) => sessionCwdOf(ctx, id)')(throwing)('s1'), undefined, 'a missing service is not an error')
+})
+
+test('issue #47: cwd subscriptions and cwd-bound repo roots keep old loads from painting the new cwd', () => {
+  const slice = (from, to) => {
+    const start = client.indexOf(from)
+    const end = client.indexOf(to, start + 1)
+    assert.ok(start >= 0 && end > start, 'block found: ' + from)
+    return client.slice(start, end)
+  }
+  const hook = slice('    function useSessionCwd(', '    /* ============================== composer git status')
+  assert.match(hook, /list\.subscribe\(sync\)/, 'the hook subscribes to the sessions list')
+  assert.match(hook, /const read = \(\) => sessionCwdOf\(ctx, sessionId\) \?\? fallback/, 'the reader takes the current projection')
+  assert.match(hook, /state\.sessionId === sessionId \? state\.cwd : read\(\)/, 'a session switch never reuses the prior session cwd')
+  assert.match(hook, /previous\.sessionId === sessionId && previous\.cwd === next \? previous : \{ sessionId: sessionId, cwd: next \}/, 'the listener re-reads the current projection')
+  assert.match(hook, /\[ctx, sessionId, fallback\]/, 'subscription follows the session and fallback')
+  assert.match(client, /const cwd = useSessionCwd\(props\.ctx, sessionId, scopeCwd\)/, 'Panel follows the session cwd')
+  assert.match(client, /const liveCwd = useSessionCwd\(props\.ctx, sessionId, cwd\)/, 'NativePanel follows the session cwd')
+  assert.match(client, /const cwd = useSessionCwd\(ctx, sessionId\)/, 'the composer shares the session-aware hook')
+  assert.match(client, /const scope = useMemo\(\(\) => \(\{ cwd: liveCwd, sessionId: sessionId \}\), \[liveCwd, sessionId\]\)/, 'the native scope uses the live cwd')
+  assert.match(slice('    function schedulePrewarm(ctx)', '    /* ============================== storage'), /const cwd = sessionCwdOf\(ctx, sessionId\) \?\? active\.cwd/, 'prewarm reads the live projection instead of the row cwd')
+  const bound = 'const repoRoot = repoRootBinding !== null && repoRootBinding.cwd === cwd ? repoRootBinding.root : null'
+  assert.equal(client.split(bound).length - 1, 2, 'Panel and composer both derive repoRoot only for its own cwd')
+  assert.match(client, /const activeBaseRef = useRef\(base\)\s+activeBaseRef\.current = base/, 'the current base is the request generation')
+  const loadSummary = slice('const loadSummary = useCallback(', 'const loadBranches = useCallback(')
+  assert.equal((loadSummary.match(/activeBaseRef\.current !== base/g) || []).length, 2, 'both summary and stats responses check the base')
+  const loadBranches = slice('const loadBranches = useCallback(', 'const loadCommits = useCallback(')
+  assert.match(loadBranches, /const data = await request\('branches', base\)\s+if \(activeBaseRef\.current !== base\) return data\s+setBranches\(data\)/)
+  const loadCommits = slice('const loadCommits = useCallback(', 'const refresh = useCallback(')
+  assert.match(loadCommits, /const data = await request\('log', payload\)\s+if \(activeBaseRef\.current !== base\) return data/, 'a stale log page is not written')
+  const refresh = slice('const refresh = useCallback(', 'const browseBranch = useCallback(')
+  assert.match(refresh, /if \(repoRoot === null \|\| activeBaseRef\.current !== base\) return/, 'an old refresh cannot start for a new cwd')
+  assert.match(refresh, /await Promise\.all\(\[loadSummary\(phase\), branchesWork, commitsWork\]\)\s+if \(activeBaseRef\.current !== base\) return/, 'a stale refresh does not write the cache')
+  assert.match(client, /const data = await loadSummary\(\)\s+if \(activeBaseRef\.current !== base\) return/, 'the poll drops a stale summary')
+  assert.match(client, /await request\('merge-point'[^\n]+\n\s+if \(activeBaseRef\.current !== base\) return/, 'a stale merge anchor is dropped')
+  assert.match(client, /\}, \[props\.visible, repoRoot, loadSummary, loadBranches, loadCommits, base\]\)/, 'the poll restarts when the base changes')
+  const reset = slice('const previousCwdRef = useRef(cwd)', '}, [cwd, resetDiff])')
+  assert.match(reset, /setSummary\(null\)/, 'a cwd switch clears the previous summary')
+  assert.match(reset, /setBranches\(null\)/, 'a cwd switch clears the previous branches')
+  assert.match(reset, /setCommitsLoaded\(false\)/, 'a cwd switch clears the loaded-commits flag')
+  assert.match(reset, /resetDiff\(\)/, 'a cwd switch invalidates an in-flight diff')
+  assert.match(reset, /setView\('history'\)/, 'a cwd switch leaves an old detail view')
+})
