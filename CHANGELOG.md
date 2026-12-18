@@ -3,6 +3,17 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.42.1 — 2026-12-18
+
+**类型**:fix(issue [#47](https://github.com/KannaKuron/dsh-ide-git/issues/47): 会话的 Git 面板自动跟随链接工作树)
+
+- **会话 cwd 的实时来源**:`sessionCwdOf` 先读 `sessions.list` 快照中 `projectionsBySession[sessionId].values.workingDirectory`,再读 `byId[sessionId].projectionValues.workingDirectory`,最后回退 `entry.cwd`;新增 `useSessionCwd` 订阅 `sessions.list`,接入 `Panel`、输入栏 `Composer`、原生 `NativePanel` 和预热读取。宿主通过 workingDirectory 投影发布 worktree 切换时,分支树 / HEAD / 变更 / 提交无须手动选仓或刷新即切到该工作树。
+- **统一的仓库选择**:`repoPickOf` 对面板、预热与 Composer 使用同一顺序:当前 cwd 下有效的已记住选择 → `kind === 'workspace'` 的仓库根(链接工作树的顶层)→ 当前 cwd 的画板根 → 首个发现项。手动选择记录所属 cwd,同一 cwd 内仍优先;cwd 变化后旧手选失效并重新跟随会话,旧版字符串记录也按无效处理。
+- **旧 cwd 响应清场**:`repoRoot` 绑定 cwd 并在变化时清空错误与在途数据;`activeBaseRef` 守卫 summary / branches / commits / diff 等异步回包,晚到的旧 cwd 响应不会再画到新工作树上。
+- **验证**:`npm test` **197/197**(新增 4 条 #47 冒烟断言:pick 顺序、带 cwd 的手动记忆、cwd 投影回退、cwd 切换的订阅与竞态守卫),`scripts/ssr-check.mjs` 4/4 通过。用发布版 CLI 0.2.2-rc.5 / 0.3.0-rc.1 的两套隔离宿主,经官方 Forge 创建链接 worktree(会话的 `cwd` 仍停原仓库,workingDirectory 投影指向 worktree)验证:面板显示该 worktree 独有的分支、提交、变更;`layout-probe` 11 档视口与 `conversation-probe` 两代全通过、**0 pageerror**。通过 `forgePanel/continueInProject` 把会话切回主仓后,不刷新页面即回到主仓分支与提交,证明实时跟随有效。
+- **验证限制**:上述为 macOS Web 两代隔离宿主验证;Electron 桌面未单独真机验证。手动选仓优先级由冒烟断言覆盖,未另做交互式真机验证。
+- **链接**:issue [#47](https://github.com/KannaKuron/dsh-ide-git/issues/47)。
+
 ## v0.42.0 — 2026-12-13
 
 **类型**:chore(适配 dsh 0.2.2-rc.5 与 0.3.0-rc.1 双宿主;源码无功能改动)
