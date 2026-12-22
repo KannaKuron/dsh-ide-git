@@ -3,6 +3,19 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.43.0 — 2026-12-22
+
+**类型**:feat（提交详情改为可拖动的中央浮窗，提交内文件可预览文本差异与非文本内容）
+
+- **提交详情浮窗**：双击提交行，或在提交右键菜单选「查看变更文件」，会打开官方 `UIPrimitives.Modal`（`headless`）承载的中央浮窗；拖动标题栏可以移动（保留可抓取的窗口部分，标题栏下的按钮仍是普通点击），右上角或 `Esc` 可关闭。点击遮罩不关闭，遮罩把焦点移到 `body` 后 `Esc` 仍有效（`document` 捕获阶段监听）。再打开一个提交时回到居中；历史列表一直挂载，筛选、排序和滚动位置不丢。
+- **文件切换与底部文件坞**：窗口左侧列出所有变更文件，底部是一条可横向滚动的文件坞（含「全部变更」）；两处都可切换当前文件，并保持选中高亮。右侧对应当前提交的该文件预览。
+- **提交内文件预览**：文本仍用带行号的 `LineDiff`（支持分栏、换行与高亮）；图片（png/jpg/jpeg/gif/webp/bmp/ico/avif/svg）、PDF、音频（mp3/wav/ogg/m4a/flac/aac）与视频（mp4/webm/ogv/mov）使用原生 `img` / `iframe` / `audio` / `video` 控件，`src` 是提交 blob 生成的一次性同源 URL。宿主新增只读 `commitFile({hash, path})`：`requireRef` + `requireRelativePath` 校验后以 `git cat-file blob <hash>:<path>` 读取，单文件上限 4 MiB；不读工作区、不接受仓外路径。缺失、过大或未知二进制会给出具体提示（二进制显示大小）。
+- **移除旧的内嵌提交差异**：不再渲染右侧详情抽屉和「历史 / 差异」双页签；变更区下方只保留提交历史。工作区的 diff 仍由「差异打开位置」控制（`inline` 用同一浮窗组件显示 `DiffBody`，`sidebar` / `dock` 可走外部落点）；提交详情内的预览不受该设置影响。
+- **修复切换文件时的 PDF 竞态**：选中文件变化后的首帧会短暂保留上一文件的已就绪内容；现在 `content` 绑定 `path`，只信任与当前文件相同的载荷，并给异步请求编号；不匹配时不创建 blob URL。修复了从 PNG/WAV 等二进制切到 PDF 时旧内容配新路径生成 PDF blob、Chromium PDF 查看器接管顶层页面的问题。
+- **测试**：`npm test` **201/201** 通过；新增 `commitFile` 的字节还原、4 MiB 截断、缺失 blob 与越界路径用例，以及浮窗挂载、遮罩不关闭、全局 `Esc`、拖动、文件坞切换、MIME 选择与路径绑定/竞态守卫的冒烟断言；`node --check`、`git diff --check` 通过。
+- **真机验证（macOS Web 隔离实例）**：发布版 CLI **0.3.0-rc.4** 与 **0.2.2-rc.5** 两代，各自独立 `DSH_HOME` 与临时演示仓库（9 个变更文件），同一份插件包。两代均通过：双击提交后浮窗在 1480×1000 视口居中（1120×760）；标题栏拖动 (+120,+80) 后窗口精确移动；点遮罩不关闭；遮罩点过后按 `Esc` 关闭；重新打开回居中；底坞与左列表均可切到 `assets/preview.png`（`<img>` 640×360）、`manual.pdf`（`iframe` 原生 PDF 页）、`README.md` / `src/app.js`（行号 diff）、`beep.wav`（音频 `duration=0.5`、`readyState=4`，rc.4 实际播放到结束）与 `data.bin`（未知二进制提示 + 大小）。`pdf_only` / `png→pdf` / `readme→pdf` / `png→等待→pdf` / `pdf→png` / `wav→pdf` 六个场景在两代均未再发生顶层导航，全程 0 `pageerror`。
+- **验证限制**：本轮桌面 Electron 未单独真机验证。
+
 ## v0.42.1 — 2026-12-18
 
 **类型**:fix(issue [#47](https://github.com/KannaKuron/dsh-ide-git/issues/47): 会话的 Git 面板自动跟随链接工作树)

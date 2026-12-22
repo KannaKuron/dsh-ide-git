@@ -149,10 +149,12 @@ function runGit(cwd, args, options = {}) {
         out: clipGitLogText(Buffer.concat(out).toString('utf8')),
         err: clipGitLogText(Buffer.concat(err).toString('utf8')),
       })
+      const outBuffer = Buffer.concat(out)
       resolve({
         code: code === null ? -1 : code,
         signal: signal === null ? undefined : signal,
-        stdout: Buffer.concat(out).toString('utf8'),
+        stdout: outBuffer.toString('utf8'),
+        stdoutBytes: outBuffer,
         stderr: Buffer.concat(err).toString('utf8'),
         truncated: outBytes > MAX_OUTPUT_BYTES,
       })

@@ -6,7 +6,7 @@
 
 > An IDE-grade Git tool window for DeepSeek Harness: branch tree, commit graph, changes and commit box, and line-level diffs in one panel, with JetBrains-style actions.
 
-DSH's built-in Git panel covers staging, committing, reverting, and history. This plugin brings in the Git tool window IDE users expect: a branch tree with context actions, a commit graph, commit details with line-level diffs, and a multi-repository overview. It registers as a native dsh-better-sidebar tab, mounts directly in DSH's own right sidebar, and since v0.13.0 can also live as a Git tab in the conversation area.
+DSH's built-in Git panel covers staging, committing, reverting, and history. This plugin brings in the Git tool window IDE users expect: a branch tree with context actions, a commit graph, a draggable commit detail window with text diffs and non-text previews, and a multi-repository overview. It registers as a native dsh-better-sidebar tab, mounts directly in DSH's own right sidebar, and can also live as a Git tab in the conversation area.
 
 **Contents**
 
@@ -50,7 +50,7 @@ Both can coexist; this plugin does not replace the built-in panel.
 
 ## Install and open
 
-Requires DSH `>=0.2.2-rc.1` (one build covers both 0.2.2-rc.5 and 0.3.0-rc.1). This release is verified on both host lines in the `web` profile only; the desktop client reuses the same renderer, but the 0.3.0-rc.1 desktop host has not been verified on a device (see Known limits).
+Requires DSH `>=0.2.2-rc.1` (one build covers the 0.2.2-rc.5 and 0.3.0-rc.x host lines). This release has been verified on both host lines in the `web` profile (0.2.2-rc.5 and 0.3.0-rc.4); the desktop client reuses the same renderer, but this round has not been verified on a desktop device (see Known limits).
 
 ```sh
 dsh plugin --profile web add dsh-ide-git
@@ -75,7 +75,7 @@ Open it:
 
 | | |
 |---|---|
-| ![Commit context menu](docs/screenshots/2-commit-menu.png)<br/>**Commit context menu**: view changed files, copy revision, checkout, new branch / tag, cherry-pick, revert, reset. | ![Commit details and line-level diff](docs/screenshots/5-commit-detail.png)<br/>**Commit details**: full message, author / date, file list and line-level diff. |
+| ![Commit context menu](docs/screenshots/2-commit-menu.png)<br/>**Commit context menu**: view changed files, copy revision, checkout, new branch / tag, cherry-pick, revert, reset. | ![Centered commit detail window with non-text preview](docs/screenshots/5-commit-detail.png)<br/>**Commit detail window**: draggable, with a file dock for switching files and text diffs plus image / PDF / audio / video previews in one window. |
 | ![Undo after branch delete](docs/screenshots/3-branch-undo.png)<br/>**Delete with undo**: a deleted branch or stash can be restored for 30 minutes. | ![The same panel in the native right sidebar](docs/screenshots/6-right-sidebar.png)<br/>**Right sidebar**: narrow and tall switches to the stacked layout. |
 
 <details>
@@ -102,9 +102,10 @@ Open it:
 ### Commits, diffs and references
 
 - **Commit list**: IDEA column order: date → author → graph → refs → subject. Dates are relative by default and can be absolute in settings.
-- **Commit details**: full message, author / date, changed files with +/−, and a line-level diff per file (line numbers, hunk highlights, red/green backgrounds). Clicking a commit row only selects it; double-click it or right-click → View changed files to open a detail drawer over the list. The drawer keeps the list mounted, so filters, sort order and scroll position survive closing it. Click a file for its line-level diff.
+- **Commit details**: clicking a commit row only selects it; double-click it or right-click → View changed files to open a centered draggable window. The left side lists changed files with +/−, the right side previews the selected file, and the bottom dock switches files. The history list stays mounted, so filters, sort order and scroll position survive closing the window. Clicking outside does not close it; drag the title bar to move it and use `Esc` or the close button to dismiss it.
+- **Commit file previews**: text files show a line-level diff (line numbers, hunk highlights, red/green backgrounds). Images (PNG / JPEG / GIF / WebP / BMP / ICO / AVIF / SVG), PDFs, audio (MP3 / WAV / OGG / M4A / FLAC / AAC) and video (MP4 / WebM / OGV / MOV) preview inline from the file blob stored in that commit. Other binary files show a type notice; previews over 4 MiB report that the file is too large.
 - **Commit context menu**: view changed files, copy revision, checkout this revision (confirm), new branch here, new tag, cherry-pick, revert commit, reset here (keep / discard changes), send to chat.
-- **Diff**: side-by-side / wrap, copy, drag to resize (height is remembered per placement); opens in the panel by default. Settings → Diff open location can be Git panel / right sidebar / bottom workbench; double-clicking a file then lands there. The inline header also has Open in right sidebar, and a multi-file patch follows the active file. The button is disabled with a reason when there is no right sidebar or the diff is still loading.
+- **Working-tree diff**: clicking a file in the changes list opens a draggable window inside the Git panel by default, with side-by-side / wrap, copy, path actions, and send selected lines to chat. Settings → Diff open location can be Git panel / right sidebar / bottom workbench for working-tree diffs; when no external destination exists, it falls back to the in-panel window. Commit detail previews do not follow this setting.
 - **Path actions**: the full path in the diff header is split on `/` and highlights on hover. Right-click any directory segment to discard all changes under it or add it to `.gitignore` (untracked content only); the last segment handles the file itself.
 - **Send selected lines to chat**: select text in a diff and right-click; see Send to chat for the exact formats.
 
@@ -113,7 +114,7 @@ Open it:
 - **Changes list**: conflicted / staged / changes / untracked, with stage, unstage, and discard inline; group headers stage or unstage all; click a row for its diff.
 - **Folder actions**: right-click a folder header to stage / unstage / discard / copy the path; add untracked content to `.gitignore` (conflicted files are excluded from bulk discard).
 - **Commit box**: multi-line message, `Ctrl+Enter` (macOS `Cmd+Enter`) to commit, or commit and push; `--amend` amends the last commit. AI commit message can use a selected model; the model picker shows a badge.
-- **File context menu**: show diff, open file in right sidebar, stage / unstage, discard, copy path, send to chat; untracked files can be added to `.gitignore`. File rows in commit details have the same show diff / open in right sidebar / send to chat actions.
+- **File context menu**: show diff, open file in right sidebar, stage / unstage, discard, copy path, send to chat; untracked files can be added to `.gitignore`. File rows in commit details can preview in the current window, open in the right sidebar, copy the path, or send to chat.
 - **Safety and undo**: deleting a branch or stash is real, but the object id is recorded first and a toast can undo it (one-shot, valid for 30 minutes); the top bar also has a recent-undo entry. Deleting `main` / `master` / `trunk` requires typing the branch name; unmerged commits need a second confirmation and force delete, and undo is still available. Destructive dialogs focus Cancel by default. Writes to the same repository run serially. When a merge / rebase / cherry-pick / revert / bisect is in progress, related actions are disabled with a reason.
 
 ### All repositories
@@ -154,11 +155,11 @@ The host, when present, wins. A late-arriving host replaces the native registrat
 
 | Surface | Shape | Layout |
 |---|---|---|
-| Right sidebar (native or host-bridged) | narrow and tall | `stack`: changes on top, History / Diff tabs below; the branch tree can collapse |
+| Right sidebar (native or host-bridged) | narrow and tall | `stack`: changes on top, commit history below; the branch tree can collapse |
 | Bottom workbench (host-owned) | wide and flat | `columns`: branch tree · commit graph · changes and commit box |
-| Sidebar dragged narrow (< 400px) | narrow | `compact`: changes on top, History / Diff tabs below |
+| Sidebar dragged narrow (< 400px) | narrow | `compact`: changes on top, commit history below |
 
-The plugin does not guess where it is; it measures its container with `ResizeObserver`: width ≥ 600px and width ≥ height × 1.15 uses columns, width < 400px uses compact tabs, everything else uses the vertical stack. Width decides; height has no veto. Both vertical layouts put History / Diff in tabs; clicking a changed file switches to Diff; the divider can be dragged and double-clicked to reset. Free-floating windows and mobile drawers adapt the same way.
+The plugin does not guess where it is; it measures its container with `ResizeObserver`: width ≥ 600px and width ≥ height × 1.15 uses columns, width < 400px uses the compact layout, everything else uses the vertical stack. Width decides; height has no veto. Both vertical layouts put commit history below the changes area; working-tree diffs open in a draggable window or an external destination according to Diff open location. The divider can be dragged and double-clicked to reset. Free-floating windows and mobile drawers adapt the same way.
 
 The action rail is a vertical strip on the left in the bottom workbench and a horizontal strip at the top in the right sidebar. It fits as many buttons as the space allows, folds the rest into `⋯`, and ends with `⚙` for reordering and visibility. Each button lights up or greys out with state; hovering a disabled button gives the reason. The status line shows the current branch, upstream, ahead/behind, stash count, and busy state. Hovering for 120ms shows the action name; the hint card is mounted at the window layer so the workbench cannot clip it.
 
@@ -170,7 +171,7 @@ The coloured change counts (`±N` / `+N −N`) are themselves a Show diff entry:
 
 ### Settings and diagnostics
 
-Settings include: panel placement (conversation tab on/off), diff open location (Git panel / right sidebar / bottom workbench), history date format, action rail order and visibility, composer status bar on/off, and the AI commit message model.
+Settings include: panel placement (conversation tab on/off), working-tree diff open location (in-panel window / right sidebar / bottom workbench), history date format, action rail order and visibility, composer status bar on/off, and the AI commit message model.
 
 If the panel takes more than 2 seconds to load, a diagnostic bar appears: phase progress (fetch / summary / stats / branches / log), the active git subcommand and its elapsed time; if the host does not answer within 2.5 seconds it says Host not responding and offers a one-click copy of the diagnostic JSON. Normal loads and background polling do not show it.
 
@@ -195,6 +196,7 @@ Resolution is exact tag → primary language subtag → English; English is alwa
 - Not yet: multi-select and bulk actions in the changes list, per-file partial commits (changelists), interactive rebase (`rebase -i`) / fixup / squash, patches (`format-patch` / `apply`), a three-way merge conflict editor, blame / file history.
 - The desktop client reuses the same renderer, but this release has not been verified on a desktop device.
 - Large repositories: 120 commits per page, diff output capped at 400KB (truncated and marked).
+- Commit detail previews are limited to 4 MiB per file; unknown binary types are not decoded or played inline.
 - The plugin never edits files inside `.git` directly; every operation goes through `git` with the normal index and refs.
 
 ## Development

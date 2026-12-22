@@ -2,7 +2,7 @@
 
 import { PanelError, badRequest, messageOf, WRITE_METHODS, withRepoLock, lockKeyOf } from './core.js'
 
-import { summary, changes, stats, branches, log, me, mergePoint, commitDetail, diff, compare, gitLogs } from './read.js'
+import { summary, changes, stats, branches, log, me, mergePoint, commitDetail, commitFile, diff, compare, gitLogs } from './read.js'
 
 import {
 
@@ -47,6 +47,7 @@ const METHODS = {
   me,
   'merge-point': mergePoint,
   commitDetail,
+  commitFile,
   diff,
   compare,
   stage,

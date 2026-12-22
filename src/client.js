@@ -238,6 +238,12 @@ window.__ModuleLoader__.load({
       'history.loadMore': '加载更多',
       'history.filter': '文本或哈希',
       'detail.files': '变更文件',
+      'detail.pickFile': "选择左侧文件查看差异或预览",
+      'detail.allFiles': "全部变更",
+      'detail.noPreview': "此文件类型暂不支持内嵌预览",
+      'detail.missing': "该提交中找不到此文件",
+      'detail.tooLarge': "文件过大，无法预览",
+      'detail.previewFailed': "无法加载此预览",
       'detail.back': '返回历史',
       'detail.noFiles': '没有文件变更',
       'diff.empty': '没有可显示的文本差异',
@@ -677,6 +683,12 @@ window.__ModuleLoader__.load({
       'history.loadMore': 'Load more',
       'history.filter': 'Text or hash',
       'detail.files': 'Changed files',
+      'detail.pickFile': "Pick a file on the left to view its diff or preview",
+      'detail.allFiles': "All changes",
+      'detail.noPreview': "This file type cannot be previewed here",
+      'detail.missing': "This file is not available in the commit",
+      'detail.tooLarge': "This file is too large to preview",
+      'detail.previewFailed': "Could not load this preview",
       'detail.back': 'Back to history',
       'detail.noFiles': 'No file changes',
       'diff.empty': 'No textual diff to show',
@@ -1124,6 +1136,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': '載入更多',
         'history.filter': '文字或雜湊',
         'detail.files': '變更嘅檔案',
+        'detail.pickFile': "揀左邊嘅檔案查看差異或預覽",
+        'detail.allFiles': "全部變更",
+        'detail.noPreview': "呢種檔案類型未支援內嵌預覽",
+        'detail.missing': "呢個提交搵唔到呢個檔案",
+        'detail.tooLarge': "檔案太大，無法預覽",
+        'detail.previewFailed': "載入唔到呢個預覽",
         'detail.back': '返回歷史',
         'detail.noFiles': '冇檔案變更',
         'diff.empty': '冇文字差異可以顯示',
@@ -1563,6 +1581,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': '載入更多',
         'history.filter': '文字或雜湊',
         'detail.files': '變更的檔案',
+        'detail.pickFile': "選擇左側檔案查看差異或預覽",
+        'detail.allFiles': "全部變更",
+        'detail.noPreview': "此檔案類型不支援內嵌預覽",
+        'detail.missing': "此提交中找不到這個檔案",
+        'detail.tooLarge': "檔案過大，無法預覽",
+        'detail.previewFailed': "無法載入此預覽",
         'detail.back': '返回歷史',
         'detail.noFiles': '沒有檔案變更',
         'diff.empty': '沒有文字差異可顯示',
@@ -2002,6 +2026,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': '載入更多',
         'history.filter': '文字或雜湊',
         'detail.files': '變更嘅檔案',
+        'detail.pickFile': "揀左邊嘅檔案查看差異或預覽",
+        'detail.allFiles': "全部變更",
+        'detail.noPreview': "呢種檔案類型未支援內嵌預覽",
+        'detail.missing': "呢個提交搵唔到呢個檔案",
+        'detail.tooLarge': "檔案太大，無法預覽",
+        'detail.previewFailed': "載入唔到呢個預覽",
         'detail.back': '返回歷史',
         'detail.noFiles': '冇檔案變更',
         'diff.empty': '冇文字差異可以顯示',
@@ -2441,6 +2471,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': 'さらに読み込む',
         'history.filter': 'テキストまたはハッシュ',
         'detail.files': '変更されたファイル',
+        'detail.pickFile': "左のファイルを選択して差分やプレビューを表示",
+        'detail.allFiles': "すべての変更",
+        'detail.noPreview': "このファイル形式はここでプレビューできません",
+        'detail.missing': "このコミットにこのファイルは存在しません",
+        'detail.tooLarge': "ファイルが大きすぎてプレビューできません",
+        'detail.previewFailed': "このプレビューを読み込めませんでした",
         'detail.back': '履歴に戻る',
         'detail.noFiles': 'ファイルの変更はありません',
         'diff.empty': '表示できるテキスト差分がありません',
@@ -2880,6 +2916,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': '더 불러오기',
         'history.filter': '텍스트 또는 해시',
         'detail.files': '변경된 파일',
+        'detail.pickFile': "왼쪽에서 파일을 선택해 차이점이나 미리보기를 확인하세요",
+        'detail.allFiles': "모든 변경 사항",
+        'detail.noPreview': "이 파일 형식은 여기서 미리 볼 수 없습니다",
+        'detail.missing': "이 커밋에 파일이 없습니다",
+        'detail.tooLarge': "파일이 너무 커서 미리 볼 수 없습니다",
+        'detail.previewFailed': "미리보기를 불러오지 못했습니다",
         'detail.back': '기록으로 돌아가기',
         'detail.noFiles': '파일 변경 없음',
         'diff.empty': '표시할 텍스트 차이가 없습니다',
@@ -3319,6 +3361,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': 'Mehr laden',
         'history.filter': 'Text oder Hash',
         'detail.files': 'Geänderte Dateien',
+        'detail.pickFile': "Datei links auswählen, um Diff oder Vorschau anzuzeigen",
+        'detail.allFiles': "Alle Änderungen",
+        'detail.noPreview': "Dieser Dateityp kann hier nicht angezeigt werden",
+        'detail.missing': "Diese Datei ist in diesem Commit nicht vorhanden",
+        'detail.tooLarge': "Die Datei ist zu groß für eine Vorschau",
+        'detail.previewFailed': "Diese Vorschau konnte nicht geladen werden",
         'detail.back': 'Zurück zum Verlauf',
         'detail.noFiles': 'Keine Dateiänderungen',
         'diff.empty': 'Kein textueller Diff vorhanden',
@@ -3758,6 +3806,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': 'Charger plus',
         'history.filter': 'Texte ou empreinte',
         'detail.files': 'Fichiers modifiés',
+        'detail.pickFile': "Choisissez un fichier à gauche pour voir son diff ou son aperçu",
+        'detail.allFiles': "Toutes les modifications",
+        'detail.noPreview': "Ce type de fichier ne peut pas être prévisualisé ici",
+        'detail.missing': "Ce fichier est introuvable dans ce commit",
+        'detail.tooLarge': "Ce fichier est trop volumineux pour être prévisualisé",
+        'detail.previewFailed': "Impossible de charger cet aperçu",
         'detail.back': 'Retour à l\'historique',
         'detail.noFiles': 'Aucune modification de fichier',
         'diff.empty': 'Aucun diff textuel à afficher',
@@ -4197,6 +4251,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': 'Загрузить ещё',
         'history.filter': 'Текст или хеш',
         'detail.files': 'Изменённые файлы',
+        'detail.pickFile': "Выберите файл слева, чтобы увидеть изменения или предпросмотр",
+        'detail.allFiles': "Все изменения",
+        'detail.noPreview': "Этот тип файла нельзя показать здесь",
+        'detail.missing': "Файл отсутствует в этом коммите",
+        'detail.tooLarge': "Файл слишком большой для предпросмотра",
+        'detail.previewFailed': "Не удалось загрузить предпросмотр",
         'detail.back': 'Назад к истории',
         'detail.noFiles': 'Файлы не изменялись',
         'diff.empty': 'Нет текстовых различий для показа',
@@ -4636,6 +4696,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': 'Carregar mais',
         'history.filter': 'Texto ou hash',
         'detail.files': 'Arquivos alterados',
+        'detail.pickFile': "Selecione um arquivo à esquerda para ver o diff ou a prévia",
+        'detail.allFiles': "Todas as alterações",
+        'detail.noPreview': "Este tipo de arquivo não pode ser visualizado aqui",
+        'detail.missing': "Este arquivo não existe neste commit",
+        'detail.tooLarge': "O arquivo é grande demais para visualização",
+        'detail.previewFailed': "Não foi possível carregar esta prévia",
         'detail.back': 'Voltar ao histórico',
         'detail.noFiles': 'Nenhuma alteração de arquivo',
         'diff.empty': 'Nenhum diff textual para mostrar',
@@ -5075,6 +5141,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': 'Carica altro',
         'history.filter': 'Testo o hash',
         'detail.files': 'File modificati',
+        'detail.pickFile': "Seleziona un file a sinistra per vedere diff o anteprima",
+        'detail.allFiles': "Tutte le modifiche",
+        'detail.noPreview': "Questo tipo di file non può essere visualizzato qui",
+        'detail.missing': "Questo file non è presente nel commit",
+        'detail.tooLarge': "Il file è troppo grande per l'anteprima",
+        'detail.previewFailed': "Impossibile caricare questa anteprima",
         'detail.back': 'Torna alla cronologia',
         'detail.noFiles': 'Nessuna modifica ai file',
         'diff.empty': 'Nessun diff testuale da mostrare',
@@ -5514,6 +5586,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': 'Meer laden',
         'history.filter': 'Tekst of hash',
         'detail.files': 'Gewijzigde bestanden',
+        'detail.pickFile': "Kies links een bestand om diff of voorbeeld te bekijken",
+        'detail.allFiles': "Alle wijzigingen",
+        'detail.noPreview': "Dit bestandstype kan hier niet worden weergegeven",
+        'detail.missing': "Dit bestand bestaat niet in deze commit",
+        'detail.tooLarge': "Het bestand is te groot voor een voorbeeld",
+        'detail.previewFailed': "Dit voorbeeld kon niet worden geladen",
         'detail.back': 'Terug naar geschiedenis',
         'detail.noFiles': 'Geen bestandswijzigingen',
         'diff.empty': 'Geen tekstuele diff om te tonen',
@@ -5953,6 +6031,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': 'Wczytaj więcej',
         'history.filter': 'Tekst lub hash',
         'detail.files': 'Zmienione pliki',
+        'detail.pickFile': "Wybierz plik po lewej, aby zobaczyć zmiany lub podgląd",
+        'detail.allFiles': "Wszystkie zmiany",
+        'detail.noPreview': "Tego typu pliku nie można tu wyświetlić",
+        'detail.missing': "Brak tego pliku w tym commicie",
+        'detail.tooLarge': "Plik jest zbyt duży do podglądu",
+        'detail.previewFailed': "Nie udało się wczytać tego podglądu",
         'detail.back': 'Powrót do historii',
         'detail.noFiles': 'Brak zmian w plikach',
         'diff.empty': 'Brak różnic tekstowych do pokazania',
@@ -6392,6 +6476,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': 'Ladda mer',
         'history.filter': 'Text eller hash',
         'detail.files': 'Ändrade filer',
+        'detail.pickFile': "Välj en fil till vänster för att se diff eller förhandsvisning",
+        'detail.allFiles': "Alla ändringar",
+        'detail.noPreview': "Den här filtypen kan inte förhandsvisas här",
+        'detail.missing': "Filen finns inte i denna commit",
+        'detail.tooLarge': "Filen är för stor för förhandsvisning",
+        'detail.previewFailed': "Det gick inte att läsa in förhandsvisningen",
         'detail.back': 'Tillbaka till historiken',
         'detail.noFiles': 'Inga filändringar',
         'diff.empty': 'Ingen textdiff att visa',
@@ -6831,6 +6921,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': 'Daha fazla yükle',
         'history.filter': 'Metin veya hash',
         'detail.files': 'Değişen dosyalar',
+        'detail.pickFile': "Diff veya önizlemeyi görmek için soldan bir dosya seçin",
+        'detail.allFiles': "Tüm değişiklikler",
+        'detail.noPreview': "Bu dosya türü burada önizlenemiyor",
+        'detail.missing': "Bu dosya bu commit içinde yok",
+        'detail.tooLarge': "Dosya önizleme için çok büyük",
+        'detail.previewFailed': "Bu önizleme yüklenemedi",
         'detail.back': 'Geçmişe dön',
         'detail.noFiles': 'Dosya değişikliği yok',
         'diff.empty': 'Gösterilecek metin farkı yok',
@@ -7270,6 +7366,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': 'Muat lebih banyak',
         'history.filter': 'Teks atau hash',
         'detail.files': 'Berkas yang berubah',
+        'detail.pickFile': "Pilih file di kiri untuk melihat diff atau pratinjau",
+        'detail.allFiles': "Semua perubahan",
+        'detail.noPreview': "Jenis file ini tidak dapat dipratinjau di sini",
+        'detail.missing': "File ini tidak ada di commit ini",
+        'detail.tooLarge': "File terlalu besar untuk dipratinjau",
+        'detail.previewFailed': "Tidak dapat memuat pratinjau ini",
         'detail.back': 'Kembali ke riwayat',
         'detail.noFiles': 'Tidak ada perubahan berkas',
         'diff.empty': 'Tidak ada diff teks untuk ditampilkan',
@@ -7709,6 +7811,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': 'Tải thêm',
         'history.filter': 'Văn bản hoặc hash',
         'detail.files': 'Tệp đã thay đổi',
+        'detail.pickFile': "Chọn tệp bên trái để xem diff hoặc bản xem trước",
+        'detail.allFiles': "Tất cả thay đổi",
+        'detail.noPreview': "Loại tệp này không thể xem trước tại đây",
+        'detail.missing': "Không tìm thấy tệp này trong commit",
+        'detail.tooLarge': "Tệp quá lớn để xem trước",
+        'detail.previewFailed': "Không thể tải bản xem trước này",
         'detail.back': 'Quay lại lịch sử',
         'detail.noFiles': 'Không có thay đổi tệp',
         'diff.empty': 'Không có diff văn bản để hiển thị',
@@ -8148,6 +8256,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': 'تحميل المزيد',
         'history.filter': 'نص أو تجزئة',
         'detail.files': 'الملفات المتغيّرة',
+        'detail.pickFile': "اختر ملفاً من اليسار لعرض الفروقات أو المعاينة",
+        'detail.allFiles': "كل التغييرات",
+        'detail.noPreview': "لا يمكن معاينة هذا النوع من الملفات هنا",
+        'detail.missing': "هذا الملف غير موجود في هذا الالتزام",
+        'detail.tooLarge': "الملف كبير جداً للمعاينة",
+        'detail.previewFailed': "تعذر تحميل هذه المعاينة",
         'detail.back': 'رجوع إلى السجل',
         'detail.noFiles': 'لا توجد تغييرات في الملفات',
         'diff.empty': 'لا توجد فروق نصية لعرضها',
@@ -8587,6 +8701,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': 'और लोड करें',
         'history.filter': 'टेक्स्ट या हैश',
         'detail.files': 'बदली हुई फ़ाइलें',
+        'detail.pickFile': "उसका diff या पूर्वावलोकन देखने के लिए बाईं ओर फ़ाइल चुनें",
+        'detail.allFiles': "सभी बदलाव",
+        'detail.noPreview': "इस फ़ाइल प्रकार का पूर्वावलोकन यहाँ नहीं हो सकता",
+        'detail.missing': "इस कमिट में यह फ़ाइल नहीं है",
+        'detail.tooLarge': "फ़ाइल पूर्वावलोकन के लिए बहुत बड़ी है",
+        'detail.previewFailed': "यह पूर्वावलोकन लोड नहीं हो सका",
         'detail.back': 'इतिहास पर वापस',
         'detail.noFiles': 'कोई फ़ाइल परिवर्तन नहीं',
         'diff.empty': 'दिखाने के लिए कोई टेक्स्ट अंतर नहीं',
@@ -9026,6 +9146,12 @@ window.__ModuleLoader__.load({
         'history.loadMore': 'โหลดเพิ่ม',
         'history.filter': 'ข้อความหรือแฮช',
         'detail.files': 'ไฟล์ที่เปลี่ยน',
+        'detail.pickFile': "เลือกไฟล์ทางซ้ายเพื่อดู diff หรือตัวอย่าง",
+        'detail.allFiles': "การเปลี่ยนแปลงทั้งหมด",
+        'detail.noPreview': "ไม่รองรับตัวอย่างไฟล์ประเภทนี้ที่นี่",
+        'detail.missing': "ไม่พบไฟล์นี้ในคอมมิต",
+        'detail.tooLarge': "ไฟล์ใหญ่เกินกว่าจะแสดงตัวอย่าง",
+        'detail.previewFailed': "ไม่สามารถโหลดตัวอย่างนี้ได้",
         'detail.back': 'กลับไปที่ประวัติ',
         'detail.noFiles': 'ไม่มีการเปลี่ยนแปลงไฟล์',
         'diff.empty': 'ไม่มีความต่างเชิงข้อความให้แสดง',
@@ -15260,29 +15386,214 @@ window.__ModuleLoader__.load({
         E(MarqueeBox, { box: historyMarquee.box }))
     }
 
+    /* The commit detail is a floating window, not an inline pane: nothing in
+       the diff dock is rendered behind it. The shell is the official Modal
+       (headless for the custom chrome); dragging only translates its dialog
+       node, leaving the modal's focus loop and inert backdrop to the host. */
+    const FLOAT_IMAGE_MIMES = {
+      png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+      webp: 'image/webp', bmp: 'image/bmp', ico: 'image/x-icon', avif: 'image/avif', svg: 'image/svg+xml',
+    }
+    const FLOAT_AUDIO_MIMES = { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4', flac: 'audio/flac', aac: 'audio/aac' }
+    const FLOAT_VIDEO_MIMES = { mp4: 'video/mp4', webm: 'video/webm', ogv: 'video/ogg', mov: 'video/quicktime' }
+
+    function previewExtension(filePath) {
+      const name = String(filePath === undefined || filePath === null ? '' : filePath).toLowerCase()
+      const dot = name.lastIndexOf('.')
+      return dot < 0 ? '' : name.slice(dot + 1)
+    }
+
+    function commitPreviewKind(filePath, binary) {
+      const ext = previewExtension(filePath)
+      if (Object.prototype.hasOwnProperty.call(FLOAT_IMAGE_MIMES, ext)) return 'image'
+      if (ext === 'pdf') return 'pdf'
+      if (Object.prototype.hasOwnProperty.call(FLOAT_AUDIO_MIMES, ext)) return 'audio'
+      if (Object.prototype.hasOwnProperty.call(FLOAT_VIDEO_MIMES, ext)) return 'video'
+      return binary === true ? 'unknown' : 'text'
+    }
+
+    function previewMimeOf(filePath, kind) {
+      const ext = previewExtension(filePath)
+      if (kind === 'image' && Object.prototype.hasOwnProperty.call(FLOAT_IMAGE_MIMES, ext)) return FLOAT_IMAGE_MIMES[ext]
+      if (kind === 'pdf') return 'application/pdf'
+      if (kind === 'audio' && Object.prototype.hasOwnProperty.call(FLOAT_AUDIO_MIMES, ext)) return FLOAT_AUDIO_MIMES[ext]
+      if (kind === 'video' && Object.prototype.hasOwnProperty.call(FLOAT_VIDEO_MIMES, ext)) return FLOAT_VIDEO_MIMES[ext]
+      return 'application/octet-stream'
+    }
+
+    function previewBytes(base64) {
+      const raw = atob(String(base64 || ''))
+      const bytes = new Uint8Array(raw.length)
+      for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i)
+      return bytes
+    }
+
+    function previewSizeText(bytes) {
+      const size = Number(bytes)
+      if (!Number.isFinite(size) || size < 0) return ''
+      if (size < 1024) return String(Math.round(size)) + ' B'
+      if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB'
+      return (size / (1024 * 1024)).toFixed(1) + ' MB'
+    }
+
+    function floatBackdropNoop() {}
+
+    function FloatWindow(props) {
+      const t = props.t
+      const windowRef = useRef(null)
+      const dragRef = useRef(null)
+      const [offset, setOffset] = useState({ x: 0, y: 0 })
+      const [moving, setMoving] = useState(false)
+      useLayoutEffect(() => {
+        const host = windowRef.current
+        if (host === null) return
+        const dialog = host.closest('[role="dialog"]')
+        if (dialog === null) return
+        dialog.style.transform = 'translate(' + offset.x + 'px, ' + offset.y + 'px)'
+      }, [offset])
+
+      useEffect(() => {
+        const closeOnEscape = (event) => {
+          if (event.key !== 'Escape' || event.defaultPrevented) return
+          event.preventDefault()
+          event.stopPropagation()
+          props.onClose()
+        }
+        /* The modal backdrop does not close this window, and clicking it can
+           move focus to the document body. Listen at the document so Escape
+           still closes the floating window from anywhere. */
+        document.addEventListener('keydown', closeOnEscape, true)
+        return () => document.removeEventListener('keydown', closeOnEscape, true)
+      }, [props.onClose])
+
+      const onPointerDown = (event) => {
+        if (event.button !== 0) return
+        if (event.target instanceof Element && event.target.closest('button,a,input,select,textarea,[role="button"]') !== null) return
+        const host = windowRef.current
+        const dialog = host === null ? null : host.closest('[role="dialog"]')
+        if (dialog === null) return
+        const rect = dialog.getBoundingClientRect()
+        dragRef.current = {
+          pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+          baseX: offset.x, baseY: offset.y, baseLeft: rect.left - offset.x, baseTop: rect.top - offset.y,
+          width: rect.width,
+        }
+        try { event.currentTarget.setPointerCapture(event.pointerId) } catch (error) { void error }
+        setMoving(true)
+        event.preventDefault()
+      }
+      const onPointerMove = (event) => {
+        const drag = dragRef.current
+        if (drag === null || drag.pointerId !== event.pointerId) return
+        let nextX = drag.baseX + event.clientX - drag.startX
+        let nextY = drag.baseY + event.clientY - drag.startY
+        const visibleX = Math.min(120, drag.width)
+        const lowestLeft = visibleX - drag.width - drag.baseLeft
+        const highestLeft = window.innerWidth - visibleX - drag.baseLeft
+        nextX = Math.min(Math.max(nextX, lowestLeft), Math.max(lowestLeft, highestLeft))
+        const highestTop = window.innerHeight - 56 - drag.baseTop
+        nextY = Math.min(Math.max(nextY, -drag.baseTop), Math.max(-drag.baseTop, highestTop))
+        setOffset({ x: nextX, y: nextY })
+      }
+      const releaseDrag = (event) => {
+        const drag = dragRef.current
+        if (drag === null || drag.pointerId !== event.pointerId) return
+        dragRef.current = null
+        try { event.currentTarget.releasePointerCapture(event.pointerId) } catch (error) { void error }
+        setMoving(false)
+      }
+
+      const Modal = UIPrimitives !== null && typeof UIPrimitives.Modal === 'function' ? UIPrimitives.Modal : null
+      if (Modal === null) return null
+      const title = props.title === undefined || props.title === null || props.title === '' ? t('action.details') : props.title
+      return E(Modal, {
+        open: true,
+        headless: true,
+        title: title,
+        onClose: floatBackdropNoop,
+        backdropBlur: false,
+        className: 'dig-float-dialog' + (moving ? ' dig-float-moving' : ''),
+      }, E('div', { ref: windowRef, className: 'dig-float-window' + (moving ? ' is-moving' : '') },
+        E('div', {
+          className: 'dig-float-bar',
+          onPointerDown: onPointerDown, onPointerMove: onPointerMove,
+          onPointerUp: releaseDrag, onPointerCancel: releaseDrag,
+        },
+          E('span', { className: 'dig-float-glyph' }, E(Icon, { name: props.icon || 'commit', size: 15 })),
+          E('div', { className: 'dig-float-heading' },
+            E('div', { className: 'dig-float-title', title: title }, title),
+            props.subtitle === undefined || props.subtitle === null || props.subtitle === '' ? null : E('div', { className: 'dig-float-sub', title: props.subtitle }, props.subtitle)),
+          E('span', { className: 'dig-float-spacer' }),
+          E('button', {
+            type: 'button', className: 'dig-icon-btn dig-float-close',
+            'aria-label': t('toast.close'), title: t('toast.close'),
+            onClick: props.onClose,
+          }, E(Icon, { name: 'close', size: 15 }))),
+        E('div', { className: 'dig-float-body' }, props.children),
+        props.footer ? E('div', { className: 'dig-float-footer' }, props.footer) : null))
+    }
+
     function CommitDetail(props) {
       const t = props.t
       const detail = props.detail
-      if (detail === null || detail === undefined) return E('div', { className: 'dig-empty' }, t('status.loading'))
-      return E('div', { className: 'dig-detail' },
-        E('div', { className: 'dig-detail-head' },
-          E('button', { type: 'button', className: 'dig-btn dig-btn-small', autoFocus: true, onClick: props.onBack }, '← ' + t('detail.back')),
-          E('span', { className: 'dig-mono' }, detail.shortHash),
-          E('span', { className: 'dig-detail-author' }, detail.author),
-          E('span', { className: 'dig-detail-date' }, shortDate(detail.date))),
-        E('div', { className: 'dig-detail-subject' }, detail.subject),
-        detail.body === undefined || detail.body.trim() === '' ? null : E('pre', { className: 'dig-detail-body' }, detail.body.trim()),
-        E('div', { className: 'dig-detail-files-head' }, t('detail.files') + ' · ' + String(detail.files.length)),
+      const files = detail !== null && detail !== undefined && Array.isArray(detail.files) ? detail.files : []
+      const selectedFile = props.selectedPath === null || props.selectedPath === undefined
+        ? null : files.find((file) => file.path === props.selectedPath) || null
+      const selectedKind = selectedFile === null ? null : commitPreviewKind(selectedFile.path, selectedFile.binary === true)
+      const [content, setContent] = useState({ status: 'idle', path: null })
+      const [objectUrl, setObjectUrl] = useState(null)
+      const requestSeq = useRef(0)
+      useEffect(() => {
+        requestSeq.current += 1
+        const run = requestSeq.current
+        setObjectUrl(null)
+        if (detail === null || detail === undefined || selectedFile === null) { setContent({ status: 'idle', path: null }); return undefined }
+        setContent({ status: 'loading', path: selectedFile.path })
+        let cancelled = false
+        const fail = (caught) => { if (!cancelled && requestSeq.current === run) setContent({ status: 'error', path: selectedFile.path, error: caught instanceof Error ? caught.message : String(caught) }) }
+        if (selectedKind === 'text') {
+          request('diff', Object.assign({}, props.base, { hash: detail.hash, path: selectedFile.path })).then((data) => {
+            if (!cancelled && requestSeq.current === run) setContent({ status: 'ready', path: selectedFile.path, kind: 'text', data: data || {} })
+          }, fail)
+        } else {
+          request('commitFile', Object.assign({}, props.base, { hash: detail.hash, path: selectedFile.path })).then((data) => {
+            if (!cancelled && requestSeq.current === run) setContent({ status: 'ready', path: selectedFile.path, kind: selectedKind, data: data || {} })
+          }, fail)
+        }
+        return () => { cancelled = true }
+      }, [detail, selectedFile, selectedKind, props.base])
+
+      useEffect(() => {
+        if (selectedFile === null || content.path !== selectedFile.path || content.status !== 'ready' || content.kind === 'text' || content.data === undefined || typeof content.data.base64 !== 'string') return undefined
+        let url = null
+        try {
+          const bytes = previewBytes(content.data.base64)
+          url = URL.createObjectURL(new Blob([bytes], { type: previewMimeOf(selectedFile.path, content.kind) }))
+          setObjectUrl(url)
+        } catch (caught) {
+          setContent({ status: 'error', path: selectedFile.path, error: caught instanceof Error ? caught.message : String(caught) })
+        }
+        return () => { if (url !== null) URL.revokeObjectURL(url) }
+      }, [content, selectedFile])
+
+      if (detail === null || detail === undefined) {
+        return E(FloatWindow, { t: t, title: t('action.details'), onClose: props.onBack },
+          E('div', { className: 'dig-empty' }, t('status.loading')))
+      }
+
+      const fileList = E('div', { className: 'dig-detail-side' },
+        E('div', { className: 'dig-detail-files-head' }, t('detail.files') + ' · ' + String(files.length)),
         E('div', { className: 'dig-detail-files' },
-          detail.files.length === 0 ? E('div', { className: 'dig-empty' }, t('detail.noFiles')) : null,
-          detail.files.map((file) => E('div', {
+          files.length === 0 ? E('div', { className: 'dig-empty' }, t('detail.noFiles')) : null,
+          files.map((file) => E('div', {
             key: file.path,
             className: 'dig-row dig-row-file' + (props.selectedPath === file.path ? ' dig-row-selected' : ''),
             title: file.path,
-            /* Same click model as everywhere else (v0.18.3): plain click only
-               selects, DOUBLE-click opens the diff. */
+            role: 'button',
+            tabIndex: 0,
+            'data-file-path': file.path,
             onClick: () => props.onSelectFile(file),
-            onDoubleClick: () => props.onOpenFile(file),
+            onKeyDown: (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); props.onSelectFile(file) } },
             onContextMenu: props.onFileMenu === undefined ? undefined : (event) => { event.preventDefault(); props.onFileMenu(event, file) },
           },
             FileTypeGlyph({ path: file.path }),
@@ -15290,6 +15601,85 @@ window.__ModuleLoader__.load({
             E('span', { className: 'dig-row-sub dig-row-dir' }, dirName(file.path)),
             file.additions > 0 ? E('span', { className: 'dig-stat-add' }, '+' + file.additions) : null,
             file.deletions > 0 ? E('span', { className: 'dig-stat-del' }, '-' + file.deletions) : null))))
+
+      /* A selection change renders once with the previous file's settled
+         content. Never turn that stale payload into a blob URL for the new
+         file: Chromium's PDF viewer may otherwise take over the top frame. */
+      const currentContent = selectedFile !== null && content.path === selectedFile.path
+        ? content : { status: selectedFile === null ? 'idle' : 'loading' }
+
+      let preview = null
+      if (selectedFile === null) {
+        preview = E('div', { className: 'dig-detail-summary' },
+          E('div', { className: 'dig-detail-subject' }, detail.subject),
+          detail.body === undefined || detail.body === null || detail.body.trim() === '' ? null : E('pre', { className: 'dig-detail-body' }, detail.body.trim()),
+          E('div', { className: 'dig-detail-hint' }, t('detail.pickFile')))
+      } else {
+        let contentNode = null
+        if (currentContent.status === 'loading' || currentContent.status === 'idle') {
+          contentNode = E('div', { className: 'dig-empty' }, t('status.loading'))
+        } else if (currentContent.status === 'error') {
+          contentNode = E('div', { className: 'dig-detail-message' }, currentContent.error || t('detail.previewFailed'))
+        } else if (currentContent.status === 'ready') {
+          const data = currentContent.data
+          if (currentContent.kind === 'text') {
+            contentNode = typeof data.patch === 'string' && data.patch !== ''
+              ? E(DiffBody, { patch: data.patch, loading: false, t: t })
+              : E('div', { className: 'dig-detail-message' }, t('diff.empty'))
+          } else if (data.missing === true) {
+            contentNode = E('div', { className: 'dig-detail-message' }, t('detail.missing'))
+          } else if (data.truncated === true) {
+            contentNode = E('div', { className: 'dig-detail-message' }, t('detail.tooLarge') + (previewSizeText(data.size) === '' ? '' : ' (' + previewSizeText(data.size) + ')'))
+          } else if (currentContent.kind === 'unknown' || currentContent.kind === 'pdf' || currentContent.kind === 'image' || currentContent.kind === 'audio' || currentContent.kind === 'video') {
+            if (currentContent.kind === 'unknown') {
+              contentNode = E('div', { className: 'dig-detail-binary' },
+                FileTypeGlyph({ path: selectedFile.path }),
+                E('div', { className: 'dig-detail-binary-title' }, t('detail.noPreview')),
+                E('div', { className: 'dig-detail-binary-meta' }, t('diff.binary') + (previewSizeText(data.size) === '' ? '' : ' · ' + previewSizeText(data.size))))
+            } else if (objectUrl === null) {
+              contentNode = E('div', { className: 'dig-empty' }, t('status.loading'))
+            } else if (currentContent.kind === 'image') {
+              contentNode = E('div', { className: 'dig-detail-media dig-detail-media-image' }, E('img', { className: 'dig-detail-image', src: objectUrl, alt: baseName(selectedFile.path) }))
+            } else if (currentContent.kind === 'pdf') {
+              contentNode = E('div', { className: 'dig-detail-media dig-detail-media-pdf' }, E('iframe', { className: 'dig-detail-pdf', src: objectUrl, title: baseName(selectedFile.path) }))
+            } else if (currentContent.kind === 'audio') {
+              contentNode = E('div', { className: 'dig-detail-binary' }, E(Icon, { name: 'file', size: 30 }), E('audio', { className: 'dig-detail-audio', src: objectUrl, controls: true }))
+            } else {
+              contentNode = E('div', { className: 'dig-detail-media dig-detail-media-video' }, E('video', { className: 'dig-detail-video', src: objectUrl, controls: true }))
+            }
+          }
+        }
+        preview = E('div', { className: 'dig-detail-preview-pane' },
+          E('div', { className: 'dig-detail-file-head' },
+            FileTypeGlyph({ path: selectedFile.path }),
+            E('span', { className: 'dig-detail-file-path', title: selectedFile.path }, selectedFile.path),
+            selectedFile.additions > 0 ? E('span', { className: 'dig-stat-add' }, '+' + selectedFile.additions) : null,
+            selectedFile.deletions > 0 ? E('span', { className: 'dig-stat-del' }, '-' + selectedFile.deletions) : null),
+          E('div', { className: 'dig-detail-content' }, contentNode))
+      }
+
+      const footer = E('div', { className: 'dig-detail-dock' },
+        E('div', { className: 'dig-detail-dock-head' },
+          E('span', { className: 'dig-detail-dock-title' }, t('detail.files')),
+          E('button', {
+            type: 'button', className: 'dig-float-file-chip dig-float-all' + (props.selectedPath === null ? ' is-active' : ''),
+            onClick: () => { if (props.onSelectAll !== undefined) props.onSelectAll() },
+          }, t('detail.allFiles') + ' · ' + String(files.length))),
+        E('div', { className: 'dig-detail-dock-list' }, files.map((file) => E('button', {
+          key: file.path, type: 'button', title: file.path,
+          className: 'dig-float-file-chip' + (props.selectedPath === file.path ? ' is-active' : ''),
+          'data-file-path': file.path,
+          onClick: () => props.onSelectFile(file),
+        }, FileTypeGlyph({ path: file.path }), E('span', { className: 'dig-float-file-name' }, baseName(file.path))))))
+
+      return E(FloatWindow, {
+        t: t,
+        title: t('action.details'),
+        subtitle: detail.shortHash + ' · ' + detail.author + ' · ' + shortDate(detail.date),
+        icon: 'commit',
+        onClose: props.onBack,
+        footer: footer,
+      }, E('div', { className: 'dig-detail-layout' }, fileList, preview))
     }
 
     /* Worktrees view (v0.22.0): the repository's real working trees, read from
@@ -15917,13 +16307,6 @@ window.__ModuleLoader__.load({
       const [diffPath, setDiffPath] = useState(null)
       const [patch, setPatch] = useState('')
       const [patchLoading, setPatchLoading] = useState(false)
-      /* The compact chrome's lower window is tabbed (history | diff) instead of
-         split, so opening a file does not take the history list away: the diff
-         gets its own tab and the user can switch back (v0.26.0). */
-      const [splitTab, setSplitTab] = useState('history')
-      useEffect(() => {
-        if (splitTab === 'diff' && patch === '' && patchLoading === false) setSplitTab('history')
-      }, [splitTab, patch, patchLoading])
       /* v0.26.3: the row fires onDiff from its single click now, so a double
          click used to open the same diff three times — and the responses raced
          (a slow first request could land after the second and paint the wrong
@@ -16935,17 +17318,14 @@ window.__ModuleLoader__.load({
          file menu, working-diff shortcut): external first, inline fallback. */
       const showDiff = useCallback((seed) => {
         if (previewDiff(seed) === true) return
-        /* The pane header names the file; its close button clears the selection
-           again, so the inline path owns selectedPath here too. */
-        setSelectedPath(seed.path === undefined ? null : seed.path)
         setDiffPath(seed.path === undefined || seed.path === null ? null : seed.path)
-        /* Compact chrome: the diff lives in a tab, so opening a file shows it. */
-        setSplitTab('diff')
         if (seed.hash !== undefined && seed.hash !== null) {
-          setDiffContext({ kind: 'commit', hash: seed.hash, subject: seed.subject || '' })
-          void openDiff({ hash: seed.hash, path: seed.path })
+          /* A commit file is previewed inside its detail window; selecting the
+             path is all the window needs to fetch the text diff or binary. */
+          setSelectedPath(seed.path === undefined ? null : seed.path)
           return
         }
+        setSelectedPath(null)
         setDiffContext({ kind: 'worktree', staged: seed.staged === true, untracked: seed.untracked === true })
         void openDiff({ path: seed.path, staged: seed.staged === true, untracked: seed.untracked === true })
       }, [previewDiff, openDiff])
@@ -17730,18 +18110,13 @@ window.__ModuleLoader__.load({
         openMenuAt(event, [
           { id: 'diff', icon: 'file', tone: 'primary', label: t('action.showDiff'), run: () => {
             setSelectedPath(file.path)
-            showDiff({
-              hash: detail === null || detail === undefined ? undefined : detail.hash,
-              subject: detail === null || detail === undefined ? '' : detail.subject,
-              path: file.path,
-            })
           } },
           openFileItem(file.path),
           { id: 'sendRef', icon: 'send', tone: 'accent', label: t('menu.sendToChat'), run: () => sendFileReferenceToChat(file.path) },
           null,
           { id: 'copy', icon: 'tag', tone: 'secondary', label: t('action.copyPath'), run: () => { copyText(file.path) } },
         ])
-      }, [detail, showDiff, openMenuAt, sendFileReferenceToChat, sendToComposer, t, openFileItem])
+      }, [openMenuAt, sendFileReferenceToChat, sendToComposer, t, openFileItem])
 
       /* The diff pane's own context menu (v0.13.5): select text in the diff,
          right-click, send a self-describing line reference to the composer.
@@ -18140,90 +18515,26 @@ window.__ModuleLoader__.load({
             request: request,
           })
 
-      /* Issue #43: the detail is a NON-MODAL side drawer over the list. The
-         wrapper is pointer-transparent, so the list behind it stays mounted
-         and usable; only the drawer itself takes clicks. Keeping HistoryList
-         rendered is what preserves its filters, sort order and scroll offset
-         when the drawer closes. */
+      /* The history list stays mounted behind the floating commit window, so
+         its filters, sort order and scroll offset survive closing it. */
       const detailOverlay = view === 'detail'
-        ? E('div', { className: 'dig-detail-overlay' },
-            E('div', {
-              className: 'dig-detail-drawer',
-              role: 'dialog',
-              'aria-label': t('action.details'),
-              onKeyDown: (event) => {
-                if (event.key !== 'Escape') return
-                event.stopPropagation()
-                closeDetail()
-              },
-            }, E(CommitDetail, {
-              t: t, detail: detail, selectedPath: selectedPath,
-              onBack: closeDetail,
-              /* Plain click only highlights the file; the DOUBLE-click opens its
-                 diff (v0.18.3, one click model across every list). */
-              onSelectFile: (file) => { setSelectedPath(file.path) },
-              onOpenFile: (file) => {
-                setSelectedPath(file.path)
-                showDiff({
-                  hash: detail === null || detail === undefined ? undefined : detail.hash,
-                  subject: detail === null || detail === undefined ? '' : detail.subject,
-                  path: file.path,
-                })
-              },
-              onFileMenu: detailFileMenu,
-            })))
+        ? E(CommitDetail, {
+            t: t, detail: detail, base: base, selectedPath: selectedPath,
+            onBack: closeDetail,
+            onSelectFile: (file) => { setSelectedPath(file.path) },
+            onSelectAll: () => { setSelectedPath(null) },
+            onFileMenu: detailFileMenu,
+          })
         : null
-
-      /* The compact chrome renders the diff INSTEAD of the changes list (the
-         narrow right column has no neighbour to show it beside), so it needs a
-         filling variant; every other chrome keeps the 55%-tall split pane. */
-      /* One extra view of the SAME diff in the right-hand dock. The inline pane
-         stays mounted, so a reader can keep both open and switch freely; the
-         button is a plain action, not a toggle. No dock → disabled with the
-         reason on the wrapper (a native title on a disabled button is not
-         reliably announced). */
-      const sidebarBlocked = hasRightSidebar(props.ctx)
-        ? (patchLoading === true ? t('diff.sidebar.loading') : null)
-        : t('diff.sidebar.unavailable')
-      const shownDiffPath = diffPath === null ? (selectedPath === null ? '' : selectedPath) : diffPath
-      /* Every directory on the diff header is its own target: hovering shows
-         the level, right-clicking offers the folder-scoped verbs (discard the
-         whole subtree, add it to .gitignore). The accumulating prefix is the
-         repo-relative path the host already understands. */
-      const diffPathCrumbs = []
-      const diffSegments = shownDiffPath === '' ? [] : shownDiffPath.split('/').filter((segment) => segment !== '')
-      let diffPrefix = ''
-      for (let index = 0; index < diffSegments.length; index += 1) {
-        const segment = diffSegments[index]
-        diffPrefix = diffPrefix === '' ? segment : diffPrefix + '/' + segment
-        const prefix = diffPrefix
-        const isFolder = index < diffSegments.length - 1
-        if (index > 0) diffPathCrumbs.push(E('span', { className: 'dig-diff-sep' }, '/'))
-        diffPathCrumbs.push(E('span', {
-          className: 'dig-diff-seg',
-          title: prefix,
-          onContextMenu: (event) => { event.preventDefault(); diffPathMenu(event, prefix, isFolder) },
-        }, segment))
-      }
-      const diffPaneOf = (fill) => patch === '' && patchLoading === false ? null : E('div', { className: 'dig-diff-pane' + (fill === true ? ' dig-diff-pane-fill' : ''), 'data-pane': 'diff', style: fill === true ? null : paneStyle('diff'), onContextMenu: onDiffPaneContextMenu },
-        E('div', { className: 'dig-diff-head' },
-          E('span', { className: 'dig-mono dig-diff-path' }, diffPathCrumbs),
-          E('span', { className: 'dig-diff-action', title: sidebarBlocked === null ? t('diff.sidebar.open') : sidebarBlocked },
-            E('button', {
-              type: 'button',
-              className: 'dig-icon-btn',
-              'aria-label': sidebarBlocked === null ? t('diff.sidebar.open') : sidebarBlocked,
-              disabled: sidebarBlocked !== null,
-              onClick: () => { openDiffInSidebar() },
-            }, E(Icon, { name: 'panelRight', size: 14 }))),
-          E('button', {
-            type: 'button',
-            className: 'dig-icon-btn',
-            title: t('toast.close'),
-            onClick: () => { resetDiff(); setSelectedPath(null); setSplitTab('history') },
-          }, E(Icon, { name: 'close', size: 12 }))),
-        E(DiffBody, { patch: patch, loading: patchLoading, t: t, onActiveFile: setDiffPath }))
-      const diffPane = diffPaneOf(false)
+      /* A working-tree diff with no external destination opens in the same
+         draggable window instead of the old inline pane. */
+      const worktreeFloat = view !== 'detail' && diffContext !== null && diffContext.kind === 'worktree' && diffPath !== null
+        ? E(FloatWindow, {
+            t: t, title: baseName(diffPath), subtitle: diffPath, icon: 'file', onClose: () => { resetDiff(); setSelectedPath(null) },
+          }, E('div', { className: 'dig-worktree-diff' }, patch === '' && patchLoading === false
+            ? E('div', { className: 'dig-empty' }, error === null ? t('diff.empty') : error)
+            : E(DiffBody, { patch: patch, loading: patchLoading, t: t })))
+        : null
 
       /* ---------- rail (IDE-style left action strip) ---------- */
 
@@ -18746,37 +19057,11 @@ window.__ModuleLoader__.load({
 
       const worktrees = summary !== null && Array.isArray(summary.worktrees) ? summary.worktrees : []
 
-      /* The history↔diff separator only exists while a diff is on screen, and it
-         lives inside the middle pane — the diff is the pane below it. Only the
-         three-column chrome keeps that split (v0.26.1). */
-      const diffGutter = diffPane === null ? null : gutter('diff', 'next')
-
-      /* v0.26.1 — the stacked chromes (stack and compact) show the history list
-         and the diff in ONE tabbed window below the changes list: clicking a
-         file flips that window to the diff tab instead of splitting the diff out
-         and squeezing the history. `withCount` only matters on compact, whose
-         changes head (and with it the "changes {n}" badge) is hidden; `withTree`
-         adds the tree toggle that chrome has no other way to reach. */
-      const noDiff = patch === '' && patchLoading === false
-      const fillDiff = diffPaneOf(true)
+      /* The main pane is always the history. Diffs live in their own floating
+         window; the compact chrome keeps its count and tree toggle here. */
       const splitTabs = (withCount, withTree) => E('div', { className: 'dig-split-tabs' },
         withCount === true ? E('span', { className: 'dig-compact-count' }, fill(t('seg.changes'), { n: dirty })) : null,
-        E('button', {
-          type: 'button',
-          className: 'dig-tab',
-          'data-active': splitTab === 'history' ? 'true' : 'false',
-          'data-action': 'history-tab',
-          onClick: () => setSplitTab('history'),
-        }, t('seg.history')),
-        E('button', {
-          type: 'button',
-          className: 'dig-tab',
-          'data-active': splitTab === 'diff' ? 'true' : 'false',
-          'data-action': 'diff-tab',
-          disabled: noDiff,
-          title: noDiff ? t('diff.empty') : t('diff.codeLabel'),
-          onClick: () => setSplitTab('diff'),
-        }, t('diff.codeLabel')),
+        E('span', { className: 'dig-tab', 'data-active': 'true', 'data-action': 'history-tab' }, t('seg.history')),
         E('span', { className: 'dig-topbar-spacer' }),
         withTree === true ? E('button', {
           type: 'button',
@@ -18786,16 +19071,6 @@ window.__ModuleLoader__.load({
           title: t('toolbar.tree'),
           onClick: () => foldTree(!treeOpen),
         }, E(Icon, { name: treeOpen ? 'eye' : 'eyeOff' })) : null)
-
-      /* v0.26.3: a tabbed window keeps BOTH panes mounted and only hides the
-         inactive one. Swapping the elements out unmounted the history list (and
-         the commit detail) on every diff switch, which threw away its scroll
-         position and the windowed list's state. `display:none` keeps the
-         scrollTop (verified in Chromium). The hidden diff measures 0 tall and
-         is dropped by measurePanes' `live > 0` filter, so pane geometry stays
-         honest. */
-      const diffActive = splitTab === 'diff' && fillDiff !== null
-      const tabPane = (active, node) => node === null ? null : E('div', { className: 'dig-tab-pane' + (active === true ? '' : ' dig-tab-pane-hidden') }, node)
 
       let body
       if (repoState === null) {
@@ -18860,13 +19135,12 @@ window.__ModuleLoader__.load({
           gutter('changes', 'prev'),
           E('div', { className: 'dig-pane dig-pane-main' },
             splitTabs(true, true),
-            tabPane(diffActive === false, historyPane),
-            fillDiff === null ? null : tabPane(diffActive, fillDiff)))
+            historyPane))
       } else if (columns) {
         body = E('div', { className: 'dig-body dig-body-columns', ref: bodyRef },
           treeOpen ? E('div', { className: 'dig-pane dig-pane-tree', 'data-pane': 'tree', style: paneStyle('tree') }, E(BranchTree, { t: t, branches: branches, favorites: favorites, onCheckout: checkout, onBrowse: browseBranch, onBranchMenu: branchMenu, onDeleteEntries: deleteBranchEntries, onCopyValues: copyValues, onPicksChange: onBranchPicks, clearSignal: pickEpochs.tree })) : null,
           treeOpen ? gutter('tree', 'prev') : null,
-          E('div', { className: 'dig-pane dig-pane-main' }, historyPane, diffGutter, diffPane),
+          E('div', { className: 'dig-pane dig-pane-main' }, historyPane),
           gutter('changes', 'next'),
           E('div', { className: 'dig-pane dig-pane-changes', 'data-pane': 'changes', style: paneStyle('changes') }, changesPane))
       } else {
@@ -18880,8 +19154,7 @@ window.__ModuleLoader__.load({
              and leaves the list (and its scroll position) alone. */
           E('div', { className: 'dig-pane dig-pane-main' },
             splitTabs(false, false),
-            tabPane(diffActive === false, historyPane),
-            fillDiff === null ? null : tabPane(diffActive, fillDiff)))
+            historyPane))
       }
 
       /* ---------- overlays ---------- */
@@ -19290,6 +19563,7 @@ window.__ModuleLoader__.load({
           columns === true && repoRoot !== null && allMode !== true ? renderRail(true) : null,
           body),
         detailOverlay,
+        worktreeFloat,
         gitOutput === null ? null : E(GitOutputDrawer, {
           t: t, entries: gitOutput,
           onRefresh: () => { void openGitOutput() },
@@ -20079,6 +20353,60 @@ window.__ModuleLoader__.load({
          Styled from the same menu tokens so it reads as part of the product. */
       '.dig-tip{position:fixed;z-index:9999;display:none;box-sizing:border-box;max-width:280px;padding:5px 8px;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1)));color:var(--dsw-alias-label-primary);box-shadow:var(--dsw-elevation-prominent,0 8px 22px rgba(0,0,0,.32));font-family:var(--dsw-font-family,system-ui,sans-serif);font-size:calc(11px + var(--dsh-content-font-delta-secondary,0px));font-weight:500;line-height:1.45;text-align:left;white-space:normal;overflow-wrap:anywhere;pointer-events:none}',
       '.dig-tip[data-show="true"]{display:block}',
+      ".dig-float-dialog.dig-float-dialog{box-sizing:border-box;width:min(1120px,calc(100vw - 32px));height:min(760px,calc(100vh - 32px));max-width:none;max-height:none;padding:0;gap:0;display:flex;flex-direction:column;overflow:hidden;animation:none;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary);box-shadow:var(--dsw-elevation-prominent,0 24px 70px rgba(0,0,0,.4))}",
+      ".dig-float-window{display:flex;flex-direction:column;flex:1;width:100%;min-width:0;min-height:0}",
+      ".dig-float-window.is-moving{user-select:none}",
+      ".dig-float-bar{display:flex;align-items:center;gap:10px;flex:none;min-width:0;padding:12px 12px 12px 14px;border-bottom:1px solid var(--dsw-alias-border-l2);cursor:grab;touch-action:none;user-select:none}",
+      ".dig-float-window.is-moving .dig-float-bar{cursor:grabbing}",
+      ".dig-float-glyph{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary)}",
+      ".dig-float-heading{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}",
+      ".dig-float-title{font-size:14px;line-height:18px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".dig-float-sub{font-size:12px;line-height:16px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".dig-float-spacer{flex:none}",
+      ".dig-float-close{flex:none}",
+      ".dig-float-body{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;overflow:hidden}",
+      ".dig-float-footer{display:flex;flex-direction:column;flex:none;min-width:0}",
+      ".dig-detail-layout{display:flex;flex:1;min-height:0;min-width:0}",
+      ".dig-detail-side{display:flex;flex-direction:column;flex:none;width:272px;min-width:0;min-height:0;border-right:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1)}",
+      ".dig-detail-preview-pane{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}",
+      ".dig-detail-files-head{flex:none;padding:10px 12px 6px;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary)}",
+      ".dig-detail-side .dig-detail-files{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;overflow:auto;padding:2px 6px 10px}",
+      ".dig-detail-side .dig-row-file{gap:7px;height:30px;padding:0 8px;border-radius:var(--dsw-radius-sm,8px);font-size:12px}",
+      ".dig-detail-side .dig-row-file:hover{background:var(--dsw-alias-interactive-bg-hover)}",
+      ".dig-detail-side .dig-row-file:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));outline-offset:-2px}",
+      ".dig-detail-file-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".dig-detail-file-dir{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary);font-size:11px}",
+      ".dig-detail-add{flex:none;color:var(--dsw-alias-state-success-primary,#16a34a);font-size:11px}",
+      ".dig-detail-del{flex:none;color:var(--dsw-alias-state-error-primary,#dc2626);font-size:11px}",
+      ".dig-detail-file-head{display:flex;align-items:center;gap:8px;flex:none;min-width:0;padding:10px 16px;border-bottom:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);font-size:12px}",
+      ".dig-mono.dig-detail-file-path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-primary)}",
+      ".dig-detail-content{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;overflow:auto}",
+      ".dig-detail-content>.dig-diff{flex:1;min-height:0}",
+      ".dig-detail-summary{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;overflow:auto;padding:24px 28px}",
+      ".dig-detail-summary .dig-detail-subject{font-size:17px;line-height:24px}",
+      ".dig-detail-summary .dig-detail-body{font-size:13px;line-height:1.6}",
+      ".dig-detail-hint{margin-top:auto;color:var(--dsw-alias-label-tertiary);font-size:13px;line-height:20px}",
+      ".dig-detail-message{display:flex;align-items:center;justify-content:center;flex:1;padding:24px;color:var(--dsw-alias-label-secondary);text-align:center;font-size:13px}",
+      ".dig-detail-binary{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;flex:1;padding:24px;text-align:center;color:var(--dsw-alias-label-secondary);font-size:13px}",
+      ".dig-detail-binary-title{font-weight:600;color:var(--dsw-alias-label-primary);font-size:14px}",
+      ".dig-detail-binary-meta{font-size:12px;color:var(--dsw-alias-label-tertiary)}",
+      ".dig-detail-media{display:flex;align-items:center;justify-content:center;flex:1;min-height:0;min-width:0;overflow:hidden;padding:16px}",
+      ".dig-detail-image{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:var(--dsw-radius-sm,8px)}",
+      ".dig-detail-media-pdf{display:flex;flex:1;min-height:0;padding:0;background:#fff}",
+      ".dig-detail-pdf{display:block;flex:1;width:100%;height:100%;min-height:0;border:0}",
+      ".dig-detail-audio{width:min(520px,100%)}",
+      ".dig-detail-video{display:block;max-width:100%;max-height:100%;border-radius:var(--dsw-radius-sm,8px);background:#000}",
+      ".dig-detail-dock{display:flex;flex-direction:column;gap:6px;flex:none;min-width:0;padding:8px 12px 10px;border-top:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);border-radius:inherit}",
+      ".dig-detail-dock-head{display:flex;align-items:center;gap:8px;min-height:24px}",
+      ".dig-detail-dock-title{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--dsw-alias-label-tertiary)}",
+      ".dig-detail-dock-list{display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;padding-bottom:2px;min-width:0}",
+      ".dig-float-file-chip{display:inline-flex;align-items:center;gap:5px;flex:none;max-width:210px;padding:4px 9px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm,8px);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:18px;cursor:pointer}",
+      ".dig-float-file-chip:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}",
+      ".dig-float-file-chip.is-active{background:var(--dsw-alias-interactive-bg-active,var(--dsw-alias-interactive-bg-hover));color:var(--dsw-alias-label-primary);border-color:transparent;font-weight:600}",
+      ".dig-float-file-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".dig-float-all{font-weight:500}",
+      ".dig-worktree-diff{display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto}",
+      ".dig-worktree-diff>.dig-diff{flex:1;min-height:0}",
     ].concat(LANE_TRACE_RULES).join('\n')
 
     /* ============================== plugin ============================== */

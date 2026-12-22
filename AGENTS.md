@@ -25,7 +25,7 @@
 
 - `scripts/demo-repo.mjs [dir]` 生成演示仓库(纯虚构),`scripts/screenshots.mjs <web-url> [out]` 拍 README 效果图。两者都要能重跑:演示仓库脚本是幂等的(先删后建),截图脚本假定实例已就绪。
 - **截图环境必须是干净的**:独立 `DSH_HOME`(例:`/Users/kanna/sandbox/dsh-shot-home`)、只装 `dsh-better-sidebar` 与本插件、绑定演示仓库、`ui-theme.preference: dark`。不要在真实 profile 里拍——壁纸插件、真实工作区与其它面板都会入镜。
-- **只截元素,不截窗口**:每张图都是 `.dig-root`(或其中的对话框)的元素截图,所以会话内容、文件路径与 DSH 外壳天然不会出现。
+- **只截元素,不截窗口**:每张图都是 `.dig-root`(或其中的对话框)的元素截图,所以会话内容、文件路径与 DSH 外壳天然不会出现。`.dig-float-dialog` 由官方 Modal portal 渲染，属于窗口层元素截图，不在 `.dig-root` 内。
 - 主题与引导标记都写在 `DSH_HOME/settings.yaml`;**覆盖该文件会把 `ui-onboarding.welcomeNoticeVersion` 一起抹掉**,下次打开页面又会弹内测声明,挡住后续点击(截图脚本会先尝试点掉它)。
 - 面板要出现在底部工作台:会话头右侧的「展开底部面板」→ 面板 Tab 条 `+` → 卡片里的 **Git**;出现在原生右侧栏:点会话头右侧的「打开右侧边栏」→ 侧栏「开始」页里直接点 **Git** 卡片(那时没有 `+` 菜单可用)。这两个入口只在**会话真正开始之后**才存在(发一条消息即可,模型没有 key 也没关系)。
 
@@ -62,7 +62,7 @@
 | tests/api.test.mjs | 集成测试:临时真实仓库 + 伪造 cordis ctx 与 HTTP req/res,直驱宿主路由(解析 / 变更 / 全部守卫) |
 | docs/screenshots/ | README 效果图(6 张,由 scripts/screenshots.mjs 生成) |
 | scripts/demo-repo.mjs | 生成用于截图的虚构演示仓库(幂等) |
-| scripts/screenshots.mjs | Playwright 驱动的截图流程(只截插件面板元素) |
+| scripts/screenshots.mjs | Playwright 驱动的截图流程(只截插件面板元素，5 号图为 `.dig-float-dialog` 浮窗元素) |
 | scripts/ssr-check.mjs | 客户端半的 SSR 自检(真渲染一次 Tab 组件) |
 | scripts/conversation-probe.mjs | 主对话区 Git 标签页的回归探针(10 项断言:注册/挂载/真数据/开关翻转/`/remote` 回退/零 pageerror);要求隔离实例 + `DIG_PROBE_WORKSPACE` 指名的工作区(默认「演示仓库」) |
 
@@ -88,7 +88,7 @@
 
 12. **hooks 依赖数组在渲染期求值**。useCallback / useMemo / useEffect 的依赖数组当帧就会求值,引用「后面才声明的 const」直接 TDZ 报错(v0.1.6 就因此崩过一次:branchMenu 的依赖里写了定义在 rail 段的 toggleFavoriteBranch)。规则:被 hooks 依赖引用的函数与值必须先声明;派生值同理。SSR 自检(react-dom/server 真渲染一次 Tab 组件)能抓出这类错误,改完客户端半务必跑一遍。
 
-13. **面板内的浮层一律用「面板内定位」**。`dsh-better-sidebar` 的底部工作台声明了 `contain: layout style`,布局包含使它成为 `position: fixed` 后代的**包含块**——用视口坐标 + `position: fixed` 的浮层会被摆到面板之外(屏幕外),真机上表现为「右键点了没反应」。规则:菜单 / 遮罩 / 对话框都是 `.dig-root`(`position: relative`)内的 `position: absolute`;锚点先减去 `hostRef` 的 `getBoundingClientRect()`(见 `openMenuAt`),再按面板盒子夹取;浮层自带 `max-height` + 内部滚动,放不下时向上翻而不是溢出。
+13. **面板内菜单和对话框用「面板内定位」**。`dsh-better-sidebar` 的底部工作台声明了 `contain: layout style`，布局包含使它成为 `position: fixed` 后代的**包含块**——用视口坐标 + `position: fixed` 的普通浮层会被摆到面板之外（屏幕外），真机上表现为「右键点了没反应」。规则：`ContextMenu` / 确认框等面板内菜单、对话框都放在 `.dig-root`（`position: relative`）内并 `position: absolute`；锚点先减去 `hostRef` 的 `getBoundingClientRect()`（见 `openMenuAt`），再按面板盒子夹取；浮层自带 `max-height` + 内部滚动，放不下时向上翻而不是溢出。唯一例外是 `FloatWindow` 的提交详情 / 工作区 diff：它们走官方 `UIPrimitives.Modal` 的 headless portal，必须留在窗口层居中并可跨面板拖动；拖动只改 dialog 节点的 `transform`，不要改回面板内绝对定位。
 14. **动作条是用户可配置的,`RAIL_SPECS` 是唯一权威**。增删动作只改 `RAIL_SPECS` 和宿主 `RAIL_CONFIG_IDS`;持久化是插件行 Config 的每个动作布尔 + `railOrder` 逗号串。读路径过 `railOrderOf()`(丢弃未知/重复 id、按 `RAIL_IDS` 补齐),写路径过 `railOrderText()`(代码顺序写成空串),所以新增动作不会被旧文档隐藏。旧 `localStorage` 只在 `migrateRailConfig()` 里读一次,写路径禁止回退到它。设置按钮由 rail 自己追加、不参与配置;齿轮始终打开面板内编辑器(它同时有拖动/上下移和显隐),插件页卡只做显隐;容量按 rail **自身**尺寸算(竖排看高度、横排看宽度),放不下才出现 `⋯ 更多`,而「更多」必须列出全部动作。
 
 15. **删除 / 覆盖类方法必须留下撤回句柄**。删除记对象 id(`pushUndo()`),覆盖工作区内容记**文件字节快照**(`snapshotForUndo()` 在动手前读、`snapshotState()` 记下操作后的样子),响应里统一返回 `undo: { id, kind, label }`;撤回逻辑集中在 `undoApply` 里按 `kind` 分支,不要另开方法。**快照不成立时不许假装能撤回**:符号链接 / 特殊文件 / 超过 `UNDO_MAX_FILES`(400)或 `UNDO_MAX_SNAPSHOT_BYTES`(4 MB)时返回 `undoBlocked: true` 而**不返回** `undo`,客户端如实提示「未保留撤回」。写回前必须逐个比对目标是否仍是操作后的样子(内容 sha1),有一个不一致就返回 `undo-conflict` 并且**一个文件都不写**。撤回是**一次性**的:成功后必须把数组写回(`undoStacks.set(root, list)`)——`undoEntriesOf()` 返回的是 `filter` 出来的新数组,v0.3.0 就因此漏过写回,导致同一个句柄重放时走到 `undo-conflict` 而不是 `undo-gone`。句柄有 TTL 与条数上限。
@@ -97,12 +97,14 @@
 
 17. **提交列表的日期格式是行 Config 的 `dateFormat`**(默认 `relative`,可写 `absolute`)。格式化只走 `commitDateText()`:同年 `MM-DD HH:mm`、跨年 `YYYY/MM/DD HH:mm`;非法时间戳返回空串且不生成 tooltip,绝对/相对的另一形态放在 `title`。设置卡在独立的「历史列表」节写入,新增文案时 21 门词典的 `settings.history.title` 与 `settings.date.*` 必须同步。
 
-18. **「在右侧栏打开」只属于内嵌 diff,且是第二视图而不是替换**(issue #28)。按钮在外层 `dig-diff-head` 的路径右侧、关闭左侧,不进 `LineDiff` 的 split/wrap 工具条;右侧栏自己的 diff tab 不显示它(避免递归)。多文件补丁的路径以 `LineDiff` 的 `onActiveFile` 上报为准(`diffPath`),外层头部与按钮都跟随它。better-sidebar 的原生 diff 页按会话单实例复用,标题必须是通用 `diff.codeLabel`——传文件名会在下一个目标时留下旧文件名;commit 文件优先原生 hash+path,worktree 优先 better-sidebar,二者都不可用时提示 `diff.sidebar.failed`。文案四键(`diff.sidebar.open/unavailable/loading/failed`)必须 21 门同步。
+18. **「差异打开位置」只控制工作区 diff；提交详情始终在中央浮窗内预览**（issue #28）。`diffPlacementOf()` 读 `diffPlacement`（`inline` / `sidebar` / `dock`，默认 `inline`；未设置时兼容旧的 `inlineDiff:false` → `sidebar`）。`inline` 时 `previewDiff` 返回 false，`showDiff` 对工作区文件打开 `worktreeFloat`（`FloatWindow` + `DiffBody`）；`dock` 先走 `props.openDiffExternal`；`sidebar` 优先 better-sidebar 的 `type:'diff'` 页（标题必须用通用 `diff.codeLabel`，按会话单实例复用），否则走原生 `sidebarRight.openTab(NATIVE_PREVIEW_KIND)`；外部目的地不可用时回退面板内浮窗。提交详情文件行始终 `setSelectedPath`、留在当前 `CommitDetail`；提交 blob 经 `commitFile({hash,path})` 读取，宿主必须 `requireRef` + `requireRelativePath`、单个 blob 上限 4 MiB，不读工作区文件也不接受外部路径。
 19. **仓库绑定的根必须是仓库顶层,不是会话 cwd**(issue #30)。宿主的 `isRepo` 只说明 cwd 落在某个工作树内;cwd 可能是仓库子目录。客户端三处仓库选择(`prewarmPickOf`、Panel apply、`composerPickRepoOf`)统一走 `workspaceRepoOf(data)`,取 `repos` 里 `kind === 'workspace'` 的 `path`;只有没有该行时才回退,不要把 `data.cwd` 当根,否则差异路径相对子目录生成,patch 恒为空。三处 `repos` 请求都要带 `extraPaths: readManualRepos(sessionId)`;手动入口走宿主 `openRepo`(校验绝对路径 + `git rev-parse --show-toplevel`),成功后作为 `kind: 'manual'` 行合并进当前列表并选中,按会话记在 `dsh-ide-git.manualRepos.v1`(去重、最多 8 条);扫描已发现的同一路径保留原 workspace / nested 行,不重复 append。单仓库(0 个或 1 个)也不能藏掉手动入口。
 20. **未合并分支的删除是两次确认,不是拒绝**(user m00683)。宿主 `branchDelete` 在非 force 时先按 git 的口径预检:有 upstream 用 upstream,否则用 `HEAD`,对每个 name 跑 `git merge-base --is-ancestor refs/heads/<name> <base>`;任一不祖先就抛 `PanelError('branch-unmerged', …, 409)` 且一个分支都不删(批量保持原子)。客户端不能用 `guard` 把这次 409 直接显示成错误横幅,要捕获 code 后弹第二个 ConfirmDialog(`delete.unmerged`),确认后以 `{names, confirm: true, force: true}` 再调,成功后照常 refresh / notify / 保留 undo toast。直接 force 的路径仍必须 `confirm: true`(不变量 4)。
 
 21. **慢加载诊断是只读旁路,不改变加载结果**(issue #33)。宿主 `diagnostics` 只能返回 `pid / uptimeMs / now` 与进行中的 git 调用;每条活动调用只存子命令(`args[0]`)、`cwd`、`startedAt`,禁止存完整 argv(提交信息、远程 URL、文件列表会泄露),也**不得**加入 `WRITE_METHODS`。`runGit` 只在 spawn 成功后登记,timeout / error / close 三条 settle 路径都必须清理,否则活动列表会残留。客户端诊断条只在**用户可见的加载**超过 2 秒后出现,后台轮询不得触发;诊断请求 2.5 秒未返回按「宿主无响应」处理,晚到响应可以覆盖,但旧 trace 的结束不得关掉新 trace(`traceRef.current === trace`)。新增 `load.*` 文案必须 21 门同步。
 22. **「全部仓库」概览是同一面板的第二种视图,不是第二个面板**(issue #37)。模式存在 `localStorage` 的 `dsh-ide-git.view.v1`(`'repo'` / `'all'`),**默认必须是 `repo`**——单仓用户的界面与行为不得被这个功能改变;切回单仓要重读当前绑定仓库(概览期间单仓那几块不刷新),打开某张卡则写回 `repo` 并绑定该仓。每张卡复用面板自己的 `ChangesPanel`(`hideHeader`),`groupBy / foldedDirs / selection / anchorRef / diff / dialog` 必须**卡内各存一份**,不准提到 Panel 级共享。卡内每个请求都带自己的 `{ cwd: repo.path, repoRoot: repo.path }`,`commit` 的推送仍带 `confirm: true`;概览既不依赖也不改变会话绑定的仓库。summary 并发上限 2(`ALL_SUMMARY_CONCURRENCY`),同路径在途/排队去重,整表刷新靠 generation 校验丢弃旧应答,写操作只重刷本卡。干净仓折叠成一行,读取失败必须在卡内给出原因 + `all.retry`,**不得**渲染成「没有未提交的变更」。卡内丢弃仍受不变量 15 约束:undo 句柄走面板级 ToastStack,撤回要用**该卡的 base** 调 `undoApply`,`undoBlocked` 如实提示。概览下左右动作条隐藏,卡片网格 `minmax(340px, 1fr)`、窄栏(< 400px)单列且视图按钮只剩图标;卡片 `position: relative`,不引入固定定位(不变量 13)。新增 `all.*` 文案必须 21 门同步。
+
+23. **提交详情浮窗：内容与 path 绑定，官方 Modal 负责窗口层**。`CommitDetail` 的 `content` 状态必须带 `path`，只有 `content.path === selectedFile.path` 时的 `currentContent` 才可信；创建 blob URL 的 effect 必须先检查 path 与 `status === 'ready'`，请求带 sequence 防迟到。否则切到 PDF 时会用上一文件的 base64/kind 配新路径生成 PDF blob，Chromium PDF viewer 会接管顶层页面。浮窗为官方 `UIPrimitives.Modal`（`headless`）；遮罩点击是 no-op，`Esc` 必须在 `document` 捕获阶段监听（点遮罩可能把焦点移回 body，挂在 dialog 上会失灵）；拖拽只由标题栏空白/标题区发起，忽略按钮等交互控件。文本走 `request('diff',{hash,path})`，非文本走 `commitFile` 的 base64 → 同源 blob URL → `img` / `iframe` / `audio` / `video`；未知二进制明确提示不支持的预览类型。
 
 ## 文档规范
 

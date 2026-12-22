@@ -4,7 +4,8 @@
  * The instance must have exactly two plugins installed (dsh-better-sidebar and
  * dsh-ide-git) and be bound to the throwaway demo repository, so nothing private
  * — no real workspace, no wallpaper plugin, no other panel — can end up in the
- * images. Every shot is an element screenshot of the plugin's own root, so only
+ * images. Every shot is an element screenshot of the plugin's own root or its
+ * modal dialog, so only
  * the panel is captured, never the surrounding shell.
  *
  *   node scripts/demo-repo.mjs /tmp/dsh-ide-git-demo
@@ -156,15 +157,17 @@ try {
   await page.locator('.dig-dialog .dig-btn-primary').first().click({ timeout: 6000 })
   await settle(1000)
 
-  // 5 — commit details with the per-file diff
-  await page.locator('.dig-commit').nth(1).click({ timeout: 6000 })
+  // 5 — the commit detail window with a selected file preview
+  await page.locator('.dig-commit').nth(1).dblclick({ timeout: 6000 })
   await settle(2500)
-  const detailFile = page.locator('.dig-detail-files .dig-row').first()
+  const detailFile = page.locator('.dig-detail-side [data-file-path]').first()
   if (await detailFile.count() > 0) {
     await detailFile.click({ timeout: 6000 })
     await settle(2500)
   }
-  await shot('5-commit-detail.png')
+  // The official Modal renders through a portal outside .dig-root.
+  await page.locator('.dig-float-dialog').screenshot({ path: join(outDir, '5-commit-detail.png') })
+  log('saved 5-commit-detail.png')
 
   // 6 — the same panel in the native right sidebar (narrow + tall). The workbench
   //     is folded first so exactly one panel root exists on the page.

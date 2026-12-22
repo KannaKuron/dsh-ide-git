@@ -304,6 +304,25 @@ async function commitDetail(payload) {
   }
 }
 
+/* A commit's blob for the detail window's non-text preview. This is read-only
+   data from the object database (never the working tree): use cat-file so the
+   output is byte-exact and does not pass through text decoding. */
+const MAX_COMMIT_FILE_BYTES = 4 * 1024 * 1024
+async function commitFile(payload) {
+  const cwd = cwdOf(payload)
+  const root = await repoRootOf(cwd, payload)
+  const hash = requireRef(payload.hash, 'hash')
+  const rel = requireRelativePath(payload.path)
+  if (path.isAbsolute(rel) || rel.split(/[\\/]/).includes('..')) throw badRequest('path must stay inside the repository')
+  const result = await runGit(root, ['cat-file', 'blob', hash + ':' + rel])
+  if (result.code !== 0) return { path: rel, missing: true }
+  const bytes = result.stdoutBytes
+  if (result.truncated || bytes.length > MAX_COMMIT_FILE_BYTES) {
+    return { path: rel, size: bytes.length, truncated: true }
+  }
+  return { path: rel, size: bytes.length, base64: bytes.toString('base64'), truncated: false }
+}
+
 async function diff(payload) {
   const cwd = cwdOf(payload)
   const root = await repoRootOf(cwd, payload)
@@ -393,4 +412,4 @@ async function compare(payload) {
   return { base, head, files, commits: parseLog(logOut) }
 }
 
-export { summary, changes, stats, branches, log, me, mergePoint, commitDetail, diff, gitLogs, compare }
+export { summary, changes, stats, branches, log, me, mergePoint, commitDetail, commitFile, diff, gitLogs, compare }
