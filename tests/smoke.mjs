@@ -391,27 +391,82 @@ test('diff line payloads are self-describing in the 21-gate dictionaries (v0.13.
     '第 18–19 行(旧行号)(工作区未提交)', 'a null context reads as the working tree, uncommitted')
 })
 
-test('the floating window uses the official Modal, is draggable, and ignores backdrop clicks', () => {
-  assert.match(client, /return E\(Modal, \{\s*open: true,\s*headless: true,/,
-    'the floating window is the official headless Modal')
-  assert.match(client, /onClose: floatBackdropNoop,/, 'the Modal backdrop callback is a no-op')
-  assert.match(client, /useEffect\(\(\) => \{\s*const closeOnEscape = \(event\) => \{\s*if \(event\.key !== 'Escape' \|\| event\.defaultPrevented\) return\s*event\.preventDefault\(\)\s*event\.stopPropagation\(\)\s*props\.onClose\(\)\s*\}\s*\/\*[\s\S]{0,260}\*\/\s*document\.addEventListener\('keydown', closeOnEscape, true\)\s*return \(\) => document\.removeEventListener\('keydown', closeOnEscape, true\)\s*\}, \[props\.onClose\]\)/,
-    'Escape is heard at the document while the window is open, so backdrop focus loss cannot disable it')
-  assert.doesNotMatch(client, /onKeyDownCapture: \(event\) => \{[\s\S]{0,100}event\.key !== 'Escape'/, 'Escape is not also bound to the dialog focus subtree')
-  assert.match(client, /'aria-label': t\('toast\.close'\), title: t\('toast\.close'\),\s*onClick: props\.onClose/,
+test('the floating window is a draggable non-modal portal that closes from Escape', () => {
+  const start = client.indexOf('    function FloatWindow(props) {')
+  const end = client.indexOf('    function CommitDetail(props) {', start)
+  assert.ok(start >= 0 && end > start, 'FloatWindow slice found')
+  const floatWindow = client.slice(start, end)
+  assert.match(floatWindow, /ReactDOM\.createPortal\(\s*E\('div', \{ className: 'dig-float-layer' \},/,
+    'the window portals into a transparent layer at the document body, not an official Modal')
+  assert.match(floatWindow, /document\.body\)/, 'the portal mounts at body level, outside the panel contain block')
+  assert.match(floatWindow, /role: 'dialog', 'aria-modal': 'false', 'aria-label': title, tabIndex: -1/,
+    'the window is exposed as a non-modal dialog')
+  assert.doesNotMatch(floatWindow, /E\(Modal|useModalLayer|backdropBlur|onClose: floatBackdropNoop/,
+    'no official modal layer, focus trap or backdrop handler remains')
+  assert.doesNotMatch(floatWindow, /aria-modal': 'true'/, 'the wallpaper plugin must not match its opaque-modal exemption')
+  assert.match(floatWindow, /if \(event\.key !== 'Escape' \|\| event\.defaultPrevented\) return[\s\S]{0,620}document\.addEventListener\('keydown', closeOnEscape, true\)\s*return \(\) => document\.removeEventListener\('keydown', closeOnEscape, true\)/,
+    'Escape is heard at the document while the window is open, whatever holds focus')
+  assert.match(floatWindow, /if \(document\.querySelector\('\[role="dialog"\]\[aria-modal="true"\]'\) !== null\) return/,
+    'Escape is left to an actual modal opened above this window')
+  assert.doesNotMatch(floatWindow, /onKeyDownCapture:/, 'Escape is not bound to the dialog focus subtree')
+  assert.match(floatWindow, /'aria-label': t\('toast\.close'\), title: t\('toast\.close'\),\s*onClick: props\.onClose/,
     'the close button calls the same close callback')
-  assert.match(client, /dialog\.style\.transform = 'translate\(' \+ offset\.x \+ 'px, ' \+ offset\.y \+ 'px\)'/,
+  assert.match(floatWindow, /dialog\.style\.transform = 'translate\(' \+ offset\.x \+ 'px, ' \+ offset\.y \+ 'px\)'/,
     'dragging translates the dialog node itself')
-  assert.match(client, /event\.currentTarget\.setPointerCapture\(event\.pointerId\)/, 'the bar captures the pointer')
-  assert.match(client, /event\.currentTarget\.releasePointerCapture\(event\.pointerId\)/, 'and releases it on up/cancel')
-  assert.match(client, /drag\.pointerId !== event\.pointerId/, 'other pointers are ignored')
-  assert.match(client, /const visibleX = Math\.min\(120, drag\.width\)/, 'clamping keeps a title-bar grip visible')
-  assert.match(client, /const highestTop = window\.innerHeight - 56 - drag\.baseTop/, 'the top edge may never leave the viewport')
-  assert.match(client, /event\.target\.closest\('button,a,input,select,textarea,\[role="button"\]'\) !== null\) return/,
+  assert.match(floatWindow, /event\.currentTarget\.setPointerCapture\(event\.pointerId\)/, 'the bar captures the pointer')
+  assert.match(floatWindow, /event\.currentTarget\.releasePointerCapture\(event\.pointerId\)/, 'and releases it on up/cancel')
+  assert.match(floatWindow, /drag\.pointerId !== event\.pointerId/, 'other pointers are ignored')
+  assert.match(floatWindow, /const visibleX = Math\.min\(120, drag\.width\)/, 'clamping keeps a title-bar grip visible')
+  assert.match(floatWindow, /const highestTop = window\.innerHeight - 56 - drag\.baseTop/, 'the top edge may never leave the viewport')
+  assert.match(floatWindow, /event\.target\.closest\('button,a,input,select,textarea,\[role="button"\]'\) !== null\) return/,
     'buttons in the bar do not begin a drag')
-  assert.match(client, /\.dig-float-dialog\.dig-float-dialog\{[^}]*width:min\(1120px,calc\(100vw - 32px\)\)/,
-    'the higher-specificity class overrides the Modal default width')
-  assert.match(client, /\.dig-detail-dock\{[^']*border-radius:inherit/, 'the file dock is clipped by the floating window corners')
+  const dialogStyle = cssRule('.dig-float-dialog.dig-float-dialog')
+  assert.match(dialogStyle, /width:min\(1120px,calc\(100vw - 32px\)\)/, 'the window keeps its large centered footprint')
+  assert.match(cssRule('.dig-detail-dock'), /border-radius:inherit/, 'the file dock is clipped by the floating window corners')
+})
+
+test('the floating layer lets pointer input through and follows wallpaper material tokens', () => {
+  const layer = cssRule('.dig-float-layer')
+  assert.match(layer, /position:fixed;inset:0/, 'the layer covers the window only to center its child')
+  assert.match(layer, /display:flex;align-items:center;justify-content:center/, 'the window stays centered in the viewport')
+  assert.match(layer, /pointer-events:none/, 'clicks outside the window reach whatever is underneath')
+  const dialog = cssRule('.dig-float-dialog.dig-float-dialog')
+  assert.match(dialog, /pointer-events:auto/, 'the window itself remains interactive')
+  assert.match(dialog, /background:var\(--dsw-alias-bg-layer-2,var\(--dsw-alias-bg-layer-1\)\)/,
+    'the surface uses the host layer token that dsh-any-background redefines')
+  assert.match(dialog, /backdrop-filter:var\(--dsh-any-blur-card-panels,none\)/, 'the card blur follows the wallpaper plugin slider')
+  assert.match(dialog, /-webkit-backdrop-filter:var\(--dsh-any-blur-card-panels,none\)/, 'WebKit gets the same inherited blur value')
+  assert.doesNotMatch(layer, /background:|backdrop-filter:/, 'there is no second translucent overlay painted by this plugin')
+  const start = client.indexOf('    function FloatWindow(props) {')
+  const floatWindow = client.slice(start, client.indexOf('    function CommitDetail(props) {', start))
+  assert.doesNotMatch(floatWindow, /dig-float-mask|className: 'dig-overlay'/, 'the floating window paints no backdrop mask')
+  assert.match(cssRule('.dig-detail-dock'), /background:var\(--dsw-alias-bg-layer-1\)/, 'the footer also stays on the host material token')
+})
+
+test('primary+W closes the floating window through the official fixed-input service and restores page.close', () => {
+  const start = client.indexOf('    function FloatWindow(props) {')
+  const end = client.indexOf('    function CommitDetail(props) {', start)
+  const floatWindow = client.slice(start, end)
+  assert.match(client, /function shortcutsOf\(ctx\)[\s\S]{0,650}typeof shortcuts\.registerFixed !== 'function'[\s\S]{0,160}typeof shortcuts\.observeFixedInput !== 'function'[\s\S]{0,160}typeof shortcuts\.describeBinding !== 'function'\).*return null/,
+    'the optional shortcut service is capability-probed')
+  assert.match(floatWindow, /const raw = \{ code: 'KeyW', modifiers: \['primary'\] \}/, 'the command is primary+W so it follows macOS Cmd and other platforms Ctrl')
+  assert.match(floatWindow, /const described = shortcuts\.describeBinding\(raw\)/, 'the host normalizes the physical binding')
+  assert.match(floatWindow, /disposeFixed = shortcuts\.registerFixed\(\{[\s\S]{0,140}id: shortcutOwnerRef\.current,[\s\S]{0,220}keys: described\.keys,[\s\S]{0,100}bindings: \[raw\],[\s\S]{0,80}group: 'application'/,
+    'the fixed command reserves primary+W against page.close while this window is mounted')
+  assert.match(floatWindow, /stopObserving = shortcuts\.observeFixedInput\(\(input\) => \{[\s\S]{0,760}input\.consume\(\)\s*onCloseRef\.current\(\)/,
+    'matching keydown consumes the event and closes the window rather than the page')
+  assert.match(floatWindow, /const onCloseRef = useRef\(props\.onClose\)[\s\S]{0,160}onCloseRef\.current = props\.onClose[\s\S]{0,120}const labelRef = useRef\(t\)[\s\S]{0,80}labelRef\.current = t/,
+    'the shortcut listeners read the latest close handler and label through refs')
+  assert.match(floatWindow, /label: \(\) => labelRef\.current\('toast\.close'\)/, 'the registered label follows the current locale')
+  assert.equal((floatWindow.match(/\}, \[\]\)/g) || []).length, 2,
+    'Escape and primary+W stay reserved for the whole mount instead of re-registering on every render')
+  assert.ok(floatWindow.includes("input.context.modal !== null || input.context.region === 'terminal'"),
+    'a real modal above the window and xterm editing keep their keys')
+  assert.match(floatWindow, /return \(\) => \{ stopObserving\(\); disposeFixed\(\) \}/, 'unmounting releases input first and then restores page.close')
+  assert.match(floatWindow, /document\.addEventListener\('keydown', closeOnPrimaryW, true\)/, 'older hosts without the service fall back to a document listener')
+  assert.equal((client.match(/shortcuts: shortcutsOf\(props\.ctx\)/g) || []).length, 2, 'commit detail and worktree diff both pass the shortcut service from the panel context')
+  assert.match(client, /if \(detail === null \|\| detail === undefined\) \{\s*return E\(FloatWindow, \{ t: t, title: t\('action\.details'\), onClose: props\.onBack, shortcuts: props\.shortcuts \},/,
+    'the loading state already holds the primary+W reservation')
 })
 
 test('the conversation seat convergence is a controlled loop with a content trigger (v0.13.3 fix)', () => {
@@ -566,9 +621,11 @@ test('plugin API calls fall back to the remote pairing proxy on auth rejection (
 
 /** One rule out of the client half's injected stylesheet, by exact selector. */
 function cssRule(selector) {
-  const start = client.indexOf("'" + selector + '{')
+  let start = client.indexOf("'" + selector + '{')
+  let quote = "'"
+  if (start < 0) { start = client.indexOf('"' + selector + '{'); quote = '"' }
   assert.ok(start >= 0, 'stylesheet rule missing: ' + selector)
-  const end = client.indexOf("'", start + 1)
+  const end = client.indexOf(quote, start + 1)
   return client.slice(start + 1, end)
 }
 
@@ -612,7 +669,10 @@ test('the rc.2 surface contract: theme-owned menu material on its own layer', ()
   assert.match(cssRule('.dig-menu-wrap'), /max-width:calc\(100% - 8px\)/)
   assert.match(client, /className: 'dig-menu-scroll'/)
   assert.match(client, /'data-menu-material': 'translucent'/)
-  assert.doesNotMatch(client, /createPortal/, 'overlays must stay inside .dig-root')
+  const portalAt = client.indexOf('ReactDOM.createPortal(')
+  const windowAt = client.indexOf('    function FloatWindow(props) {')
+  const detailAt = client.indexOf('    function CommitDetail(props) {')
+  assert.ok(portalAt > windowAt && windowAt > 0 && portalAt < detailAt, 'only the non-modal FloatWindow portals to body; menus and dialogs stay inside .dig-root')
 })
 
 test('the rc.2 surface contract: elevation instead of border plus shadow', () => {
@@ -2647,14 +2707,44 @@ test('commit detail previews text and binary files inside the draggable window',
   assert.match(body, /data-file-path': file\.path/, 'side rows expose their path')
   assert.equal((body.match(/onClick: \(\) => props\.onSelectFile\(file\)/g) || []).length, 2,
     'both the side row and the bottom chip select a file')
-  assert.match(body, /className: 'dig-float-file-chip dig-float-all'[\s\S]{0,200}props\.onSelectAll\(\)/, 'the dock has an all-changes button')
+  assert.match(body, /const openedFiles = \(Array\.isArray\(props\.openedPaths\) \? props\.openedPaths : \[\]\)[\s\S]{0,180}\.filter\(Boolean\)/,
+    'visited paths are projected onto files that still exist in this commit')
+  assert.match(body, /openedFiles\.length === 0\s*\? E\('div', \{ className: 'dig-detail-dock-empty' \}, t\('detail\.pickFile'\)\)/,
+    'a fresh detail shows a static hint, not clickable tabs')
+  const footer = body.slice(body.indexOf('const footer = E'), body.indexOf('return E(FloatWindow', body.indexOf('const footer = E')))
+  assert.match(footer, /E\('div', \{ className: 'dig-detail-dock-list' \}, openedFiles\.map\(\(file\) => E\('button'/, 'the footer maps only the opened files to tabs')
+  assert.doesNotMatch(footer, /files\.map|dig-float-all|onSelectAll|dig-detail-dock-head/, 'the footer is no longer a second copy of every changed file')
+  assert.match(footer, /className: 'dig-float-file-chip' \+ \(props\.selectedPath === file\.path \? ' is-active' : ''\)/, 'the active tab follows the selected file')
   assert.match(body, /E\('div', \{ className: 'dig-detail-layout' \}, fileList, preview\)/, 'the window has a file list beside the preview')
   assert.match(body, /E\('div', \{ className: 'dig-detail-dock' \}/, 'the bottom dock is always present')
   assert.match(body, /onKeyDown: \(event\) => \{ if \(event\.key === 'Enter' \|\| event\.key === ' '\)/, 'side rows are keyboard reachable')
 })
+test('opened commit files accumulate in visit order, reopen without duplicates, and reset per commit', () => {
+  assert.match(client, /const \[openedPaths, setOpenedPaths\] = useState\(\[\]\)/, 'the panel starts with an empty visited list')
+  const start = client.indexOf('      const openDetailFile = useCallback')
+  const end = client.indexOf('      const showDiff = useCallback', start)
+  assert.ok(start >= 0 && end > start, 'openDetailFile slice found')
+  const open = client.slice(start, end)
+  assert.match(open, /const path = file === null \|\| file === undefined \|\| file\.path === undefined \|\| file\.path === null \? null : file\.path/,
+    'only real paths enter the tab list')
+  assert.match(open, /setSelectedPath\(path\)\s*if \(path === null\) return/, 'a missing path clears selection without adding a tab')
+  assert.match(open, /setOpenedPaths\(\(previous\) => previous\.indexOf\(path\) >= 0 \? previous : previous\.concat\(path\)\)/,
+    'visited paths keep first-open order and reopen in place')
+  assert.equal((client.match(/setOpenedPaths\(\[\]\)/g) || []).length, 3, 'choosing a commit, closing detail and changing cwd each reset the visited list')
+  const previewStart = client.indexOf('const detailOverlay = view === ')
+  const previewEnd = client.indexOf('const worktreeFloat =', previewStart)
+  assert.ok(previewStart >= 0 && previewEnd > previewStart, 'detailOverlay slice found')
+  const overlay = client.slice(previewStart, previewEnd)
+  assert.match(overlay, /openedPaths: openedPaths/, 'the window gets the visited list, not the full commit file list')
+  assert.match(overlay, /onSelectFile: openDetailFile/, 'both side rows and footer tabs record what they open')
+  assert.doesNotMatch(overlay, /onSelectAll/, 'there is no all-changes or clear-tabs control')
+  assert.match(client, /\{ id: 'diff', icon: 'file', tone: 'primary', label: t\('action\.showDiff'\), run: \(\) => \{\s*openDetailFile\(file\)\s*\} \}/,
+    'the detail file context menu also records its opened tab')
+})
+
 test('commit preview kind and MIME selection are extension-first and binary-safe', () => {
   const start = client.indexOf('const FLOAT_IMAGE_MIMES = {')
-  const end = client.indexOf('function floatBackdropNoop()', start)
+  const end = client.indexOf('let floatShortcutSeq = 0', start)
   assert.ok(start >= 0 && end > start, 'preview helper slice found')
   const api = new Function(client.slice(start, end) + '; return { commitPreviewKind: commitPreviewKind, previewMimeOf: previewMimeOf, previewBytes: previewBytes, previewSizeText: previewSizeText }')()
   assert.equal(api.commitPreviewKind('assets/Diagram.PNG', true), 'image', 'case-insensitive image path wins over git binary flag')
@@ -2682,8 +2772,9 @@ test('showDiff keeps commit files in the detail window and opens worktree diffs 
   assert.ok(start >= 0 && end > start, 'showDiff slice found')
   const show = client.slice(start, end)
   assert.match(show, /if \(previewDiff\(seed\) === true\) return/, 'external seats still get first refusal')
-  assert.match(show, /if \(seed\.hash !== undefined && seed\.hash !== null\) \{[\s\S]{0,360}setSelectedPath\(seed\.path === undefined \? null : seed\.path\)\s*return\s*\}/,
-    'a commit file only updates the active preview path')
+  assert.match(show, /if \(seed\.hash !== undefined && seed\.hash !== null\) \{[\s\S]{0,360}openDetailFile\(\{ path: seed\.path === undefined \|\| seed\.path === null \? null : seed\.path \}\)\s*return\s*\}/,
+    'a commit file only selects its preview path and records the opened tab')
+  assert.doesNotMatch(show, /setSelectedPath\(seed\.path/, 'the shared diff verb cannot bypass openedPaths')
   assert.match(show, /setDiffContext\(\{ kind: 'worktree', staged: seed\.staged === true, untracked: seed\.untracked === true \}\)/,
     'a worktree diff remembers its staged/untracked scope')
   assert.match(show, /void openDiff\(\{ path: seed\.path, staged: seed\.staged === true, untracked: seed\.untracked === true \}\)/,
@@ -2991,7 +3082,7 @@ test('repo binding and patch headers resolve the workspace checkout and quoted p
 test('closing a floating diff invalidates pending worktree patches and the dedupe window', () => {
   assert.match(client, /const resetDiff = useCallback\(\(\) => \{\s*diffSeq\.current \+= 1\s*diffLast\.current = \{ key: '', at: 0 \}/,
     'resetDiff bumps the request stamp and clears the double-click window')
-  assert.match(client, /const closeDetail = useCallback\(\(\) => \{\s*setView\('history'\)\s*setSelectedPath\(null\)\s*resetDiff\(\)/,
+  assert.match(client, /const closeDetail = useCallback\(\(\) => \{\s*setView\('history'\)\s*setSelectedPath\(null\)\s*setOpenedPaths\(\[\]\)\s*resetDiff\(\)/,
     'the detail close funnel cancels a pending worktree patch request')
   assert.match(client, /onBack: closeDetail/, 'leaving commit detail goes through that funnel')
   assert.match(client, /onClose: \(\) => \{ resetDiff\(\); setSelectedPath\(null\) \}/,
@@ -3009,7 +3100,7 @@ test('selecting a commit opens a loading detail window and closing returns to hi
     'opening clears stale selection/patch, enters detail mode and shows loading')
   assert.match(flow, /request\('commitDetail', Object\.assign\(\{\}, base, \{ hash: commit\.hash \}\)\)/, 'the commit detail is fetched for the selected hash')
   assert.match(flow, /if \(activeBaseRef\.current !== base\) return/, 'a stale repo response is ignored')
-  assert.match(flow, /const closeDetail = useCallback\(\(\) => \{\s*setView\('history'\)\s*setSelectedPath\(null\)\s*resetDiff\(\)/,
+  assert.match(flow, /const closeDetail = useCallback\(\(\) => \{\s*setView\('history'\)\s*setSelectedPath\(null\)\s*setOpenedPaths\(\[\]\)\s*resetDiff\(\)/,
     'closing returns to history without unmounting the list')
 })
 

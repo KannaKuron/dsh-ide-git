@@ -3,6 +3,19 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.44.0 — 2026-12-23
+
+**类型**:feat（提交详情改为可拖动、无遮罩的非模态窗口；底坞只保留本次打开过的标签；适配透明壁纸）
+
+- **无遮罩、不锁下层的中央窗口**：`FloatWindow` 不再用带遮罩和焦点陷阱的模态对话框，改为通过 `ReactDOM.createPortal` 挂载到 `document.body` 的 `.dig-float-layer`（`pointer-events: none`）与 `.dig-float-dialog`（`pointer-events: auto`、`role="dialog"`、`aria-modal="false"`）。窗口外没有遮罩，点击空白不关闭，底层的编辑框与按钮保持可操作；标题栏拖动、保留可见区域的限幅和重开居中不变。提交详情与工作区 diff 共用这一外壳。
+- **关闭快捷键**：`Esc` 在 `document` 捕获阶段关闭窗口，存在真正的上层模态框时先让该模态框处理。`Ctrl+W`（macOS `Cmd+W`）打开期间由宿主 `shortcuts.registerFixed` 预留，`observeFixedInput` 收到匹配的 `keydown` 后消费并关闭；遇到上层模态框、终端区域、输入法组合或已处理的按键不拦截。注册只在窗口挂载期间存在，卸载时释放并恢复宿主的 `page.close`；宿主没有该服务时退到 DOM 监听。事件注册的依赖为空，回调通过 ref 取最新值。
+- **底部文件坞改为已打开标签**：底部只按首次打开顺序列出本次提交中已经访问过的文件，点击切换当前文件并更新高亮，重复打开不新增；一个都没有时只显示引导文案，没有可点击的空标签。左侧列表始终列出该提交的全部变更文件；关闭详情、切换提交或切换仓库会清空已打开记录，重新打开从空坞开始。
+- **透明与磨砂壁纸**：窗口底色读取宿主的 `--dsw-alias-bg-layer-2`，底坞读取 `--dsw-alias-bg-layer-1`；存在 `--dsh-any-blur-card-panels` 且不为零时才叠加对应模糊，无值不额外模糊。窗口不再使用会被 `dsh-any-background` 恢复为不透明的 `aria-modal="true"` / 模态属性，因此壁纸的逐表面透明度可以透进窗口和底坞。
+- **文档与截图**：中英文 README 同步更新无遮罩交互、关闭方式、已打开标签坞、壁纸兼容与验证范围；AGENTS 记录非模态层、快捷键让键与生命周期、已访问标签和壁纸 token 契约。重拍 `docs/screenshots/5-commit-detail.png`：同一提交的 6 个变更文件仍在左侧，底坞只保留 `note.txt`、`preview.png`、`raw.bin`、`sample.pdf` 四个已打开标签，当前显示 `preview.png` 的真实 blob 预览；截图脚本注释同步为窗口层。
+- **测试**：`npm test` **204/204** 通过。新增冒烟覆盖：portal 非模态层与 Esc、指针穿透与壁纸 token、主修饰键 + W 经官方固定快捷键服务消费并在卸载时恢复 `page.close`、已打开标签按访问顺序累积/去重/清空。`node --check` 与 `git diff --check` 通过。
+- **真机验证（macOS arm64，隔离 profile）**：发布版 CLI **0.3.0-rc.4 Web** 通过 **28/28**、**0.2.2-rc.5 Web** 通过 **28/28**，各用独立 `DSH_HOME`、同一份插件包与演示仓库；桌面端 **0.3.0-rc.4 Electron + dsh-any-background 0.5.5** 通过 **32/32**。两代 Web 均通过：中央浮窗无遮罩、层不拦截指针，窗口外能继续点击和输入；拖动与限幅正常；`Esc`、`Ctrl/Cmd+W`、关闭按钮均可关闭，重开回中央；底坞初始为空，打开 `note.txt`、`preview.png`、`raw.bin`、`sample.pdf` 后只累积这四个标签，底坞切回图片不新增标签，左侧 6 个文件始终完整，文本、图片、PDF、音频与二进制提示预览正常。**0.3.0-rc.4 桌面 Electron** 单独以打包客户端 + `dsh-any-background` 0.5.5 真机验证，透明窗口与底坞、可读文字/控件、模糊开关与底层输入均正常。各环境全程 0 `pageerror`。
+- **验证限制**：壁纸透明度与磨砂只实测了 `dsh-any-background` 0.5.5，其他壁纸插件未单独验证。宿主缺少固定快捷键服务时的 DOM 回退只有自动化测试覆盖；rc.4 桌面实例实测了真实 `Cmd+W` 与底层输入，rc.5 只做了 Web 端验证。
+
 ## v0.43.0 — 2026-12-22
 
 **类型**:feat（提交详情改为可拖动的中央浮窗，提交内文件可预览文本差异与非文本内容）

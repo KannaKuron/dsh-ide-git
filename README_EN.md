@@ -50,7 +50,7 @@ Both can coexist; this plugin does not replace the built-in panel.
 
 ## Install and open
 
-Requires DSH `>=0.2.2-rc.1` (one build covers the 0.2.2-rc.5 and 0.3.0-rc.x host lines). This release has been verified on both host lines in the `web` profile (0.2.2-rc.5 and 0.3.0-rc.4); the desktop client reuses the same renderer, but this round has not been verified on a desktop device (see Known limits).
+Requires DSH `>=0.2.2-rc.1` (one build covers the 0.2.2-rc.5 and 0.3.0-rc.x host lines). This release has been verified on both host lines in the `web` profile (0.2.2-rc.5 and 0.3.0-rc.4), and on the packaged desktop client for 0.3.0-rc.4 with `dsh-any-background` 0.5.5 (see Known limits).
 
 ```sh
 dsh plugin --profile web add dsh-ide-git
@@ -75,7 +75,7 @@ Open it:
 
 | | |
 |---|---|
-| ![Commit context menu](docs/screenshots/2-commit-menu.png)<br/>**Commit context menu**: view changed files, copy revision, checkout, new branch / tag, cherry-pick, revert, reset. | ![Centered commit detail window with non-text preview](docs/screenshots/5-commit-detail.png)<br/>**Commit detail window**: draggable, with a file dock for switching files and text diffs plus image / PDF / audio / video previews in one window. |
+| ![Commit context menu](docs/screenshots/2-commit-menu.png)<br/>**Commit context menu**: view changed files, copy revision, checkout, new branch / tag, cherry-pick, revert, reset. | ![Centered commit detail window with non-text preview](docs/screenshots/5-commit-detail.png)<br/>**Commit detail window**: draggable, with a dock for switching opened files and text diffs plus image / PDF / audio / video previews in one window. |
 | ![Undo after branch delete](docs/screenshots/3-branch-undo.png)<br/>**Delete with undo**: a deleted branch or stash can be restored for 30 minutes. | ![The same panel in the native right sidebar](docs/screenshots/6-right-sidebar.png)<br/>**Right sidebar**: narrow and tall switches to the stacked layout. |
 
 <details>
@@ -102,7 +102,7 @@ Open it:
 ### Commits, diffs and references
 
 - **Commit list**: IDEA column order: date → author → graph → refs → subject. Dates are relative by default and can be absolute in settings.
-- **Commit details**: clicking a commit row only selects it; double-click it or right-click → View changed files to open a centered draggable window. The left side lists changed files with +/−, the right side previews the selected file, and the bottom dock switches files. The history list stays mounted, so filters, sort order and scroll position survive closing the window. Clicking outside does not close it; drag the title bar to move it and use `Esc` or the close button to dismiss it.
+- **Commit details**: clicking a commit row only selects it; double-click it or right-click → View changed files to open a centered draggable window. The left side lists changed files with +/− and the right side previews the selected file. The bottom dock only lists files opened from the left, accumulating in first-opened order; it has no clickable controls until a file is opened. Clicking a dock tab switches back to that file, reopening a file adds no duplicate, and closing and reopening or switching commits clears the tabs. The window has no backdrop and does not lock the interface underneath: you can keep interacting or typing while it stays open. Clicking outside does not close it; drag the title bar to move it and use `Esc`, `Ctrl+W` (macOS `Cmd+W`), or the close button to dismiss it; reopening returns it to the center. The history list stays mounted, so filters, sort order and scroll position survive closing the window.
 - **Commit file previews**: text files show a line-level diff (line numbers, hunk highlights, red/green backgrounds). Images (PNG / JPEG / GIF / WebP / BMP / ICO / AVIF / SVG), PDFs, audio (MP3 / WAV / OGG / M4A / FLAC / AAC) and video (MP4 / WebM / OGV / MOV) preview inline from the file blob stored in that commit. Other binary files show a type notice; previews over 4 MiB report that the file is too large.
 - **Commit context menu**: view changed files, copy revision, checkout this revision (confirm), new branch here, new tag, cherry-pick, revert commit, reset here (keep / discard changes), send to chat.
 - **Working-tree diff**: clicking a file in the changes list opens a draggable window inside the Git panel by default, with side-by-side / wrap, copy, path actions, and send selected lines to chat. Settings → Diff open location can be Git panel / right sidebar / bottom workbench for working-tree diffs; when no external destination exists, it falls back to the in-panel window. Commit detail previews do not follow this setting.
@@ -184,6 +184,7 @@ If the panel takes more than 2 seconds to load, a diagnostic bar appears: phase 
 - Settings have one source of truth: `ctx.configForms` is the only entry point, and every row Config field can be written; old `localStorage` config is read only once during upgrade.
 - Built on official public surfaces: the host side uses `webServer.register({ kind: 'prefix' })`, the client side uses the `window.__ModuleLoader__.load({ id, factory })` wrapper and the `slots` service; settings and dictionaries go through the official `configForms` / `locale` registries. Icons are its own SVG; file-type glyphs and the diff block optionally reuse the official `ui-primitives`, falling back to its own drawing when absent.
 - `dsh-better-sidebar` is an optional peer: absent or broken, the plugin still mounts in the native right sidebar.
+- The commit detail window uses the host's `--dsw-alias-bg-layer-2` and the dock uses `--dsw-alias-bg-layer-1`. With `dsh-any-background` installed, the base colour follows the opacity configured for those surfaces; frosted glass reads its `--dsh-any-blur-card-panels` variable, so a card blur of 0 adds no extra blur. The window avoids the modal attributes that trigger that plugin's opacity exemption.
 
 ### Interface language
 
@@ -194,7 +195,7 @@ Resolution is exact tag → primary language subtag → English; English is alwa
 ### Known limits
 
 - Not yet: multi-select and bulk actions in the changes list, per-file partial commits (changelists), interactive rebase (`rebase -i`) / fixup / squash, patches (`format-patch` / `apply`), a three-way merge conflict editor, blame / file history.
-- The desktop client reuses the same renderer, but this release has not been verified on a desktop device.
+- Desktop verification covers the packaged 0.3.0-rc.4 client; wallpaper opacity and blur were additionally verified with `dsh-any-background` 0.5.5. Other wallpaper plugins were not tested separately.
 - Large repositories: 120 commits per page, diff output capped at 400KB (truncated and marked).
 - Commit detail previews are limited to 4 MiB per file; unknown binary types are not decoded or played inline.
 - The plugin never edits files inside `.git` directly; every operation goes through `git` with the normal index and refs.

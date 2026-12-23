@@ -20,6 +20,8 @@ window.__ModuleLoader__.load({
   id: 'dsh-ide-git',
   factory: (require) => {
     const React = require('react')
+    let ReactDOM = null
+    try { ReactDOM = require('react-dom') } catch (error) { void error }
     const E = React.createElement
     const Fragment = React.Fragment
     const useState = React.useState
@@ -15436,7 +15438,19 @@ window.__ModuleLoader__.load({
       return (size / (1024 * 1024)).toFixed(1) + ' MB'
     }
 
-    function floatBackdropNoop() {}
+    let floatShortcutSeq = 0
+
+    /* The shortcut service is optional, and is the only cross-platform way to
+       reserve a key while this window is mounted. Without it the DOM listener
+       in FloatWindow is the fallback. */
+    function shortcutsOf(ctx) {
+      if (ctx === undefined || ctx === null || typeof ctx.get !== 'function') return null
+      let shortcuts = null
+      try { shortcuts = ctx.get('shortcuts') } catch (error) { return null }
+      if (shortcuts === null || shortcuts === undefined) return null
+      if (typeof shortcuts.registerFixed !== 'function' || typeof shortcuts.observeFixedInput !== 'function' || typeof shortcuts.describeBinding !== 'function') return null
+      return shortcuts
+    }
 
     function FloatWindow(props) {
       const t = props.t
@@ -15444,6 +15458,19 @@ window.__ModuleLoader__.load({
       const dragRef = useRef(null)
       const [offset, setOffset] = useState({ x: 0, y: 0 })
       const [moving, setMoving] = useState(false)
+      const shortcutOwnerRef = useRef(null)
+      /* Parent callbacks and the translator can change identity on every
+         render. The shortcut reservation below must live for the whole mount:
+         registering notifies the host shortcut store and can re-render this
+         tree. Read the latest values through refs instead of re-subscribing. */
+      const onCloseRef = useRef(props.onClose)
+      onCloseRef.current = props.onClose
+      const labelRef = useRef(t)
+      labelRef.current = t
+      if (shortcutOwnerRef.current === null) {
+        floatShortcutSeq += 1
+        shortcutOwnerRef.current = 'dsh-ide-git.float-window.close.' + String(floatShortcutSeq)
+      }
       useLayoutEffect(() => {
         const host = windowRef.current
         if (host === null) return
@@ -15455,16 +15482,67 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         const closeOnEscape = (event) => {
           if (event.key !== 'Escape' || event.defaultPrevented) return
+          if (document.querySelector('[role="dialog"][aria-modal="true"]') !== null) return
           event.preventDefault()
           event.stopPropagation()
-          props.onClose()
+          onCloseRef.current()
         }
-        /* The modal backdrop does not close this window, and clicking it can
-           move focus to the document body. Listen at the document so Escape
-           still closes the floating window from anywhere. */
+        /* The window is non-modal, so focus stays wherever the user is working.
+           Listen at the document so Escape closes from any focused control. */
         document.addEventListener('keydown', closeOnEscape, true)
         return () => document.removeEventListener('keydown', closeOnEscape, true)
-      }, [props.onClose])
+      }, [])
+
+      useEffect(() => {
+        const shortcuts = props.shortcuts
+        const closeOnPrimaryW = (event) => {
+          if (event.defaultPrevented || event.repeat || event.altKey || event.shiftKey) return
+          if (!(event.ctrlKey || event.metaKey) || event.code !== 'KeyW') return
+          const target = event.target instanceof Element ? event.target : null
+          if (target !== null && target.closest('.xterm') !== null) return
+          if (document.querySelector('[role="dialog"][aria-modal="true"]') !== null) return
+          event.preventDefault()
+          event.stopPropagation()
+          onCloseRef.current()
+        }
+        let disposeFixed = null
+        let stopObserving = null
+        if (shortcuts !== null && shortcuts !== undefined && typeof shortcuts.registerFixed === 'function' && typeof shortcuts.observeFixedInput === 'function' && typeof shortcuts.describeBinding === 'function') {
+          try {
+            const raw = { code: 'KeyW', modifiers: ['primary'] }
+            const described = shortcuts.describeBinding(raw)
+            const binding = described === null || described === undefined ? null : described.binding
+            if (binding !== null && binding !== undefined) {
+              /* Reserve primary+W while open: the desktop app must not turn it
+                 into its own close-page accelerator before it reaches the DOM. */
+              disposeFixed = shortcuts.registerFixed({
+                id: shortcutOwnerRef.current,
+                label: () => labelRef.current('toast.close'),
+                keys: described.keys,
+                bindings: [raw],
+                group: 'application',
+              })
+              stopObserving = shortcuts.observeFixedInput((input) => {
+                if (input.type !== 'keydown') return
+                const gesture = input.gesture
+                if (gesture.composing || gesture.defaultPrevented || gesture.repeat) return
+                if (input.context !== undefined && input.context !== null && (input.context.modal !== null || input.context.region === 'terminal')) return
+                if (gesture.code !== binding.code || gesture.secondCode !== binding.secondCode) return
+                if (!['control', 'alt', 'shift', 'meta'].every((name) => gesture[name] === (binding.modifiers.indexOf(name) >= 0))) return
+                input.consume()
+                onCloseRef.current()
+              })
+            }
+          } catch (error) { void error }
+        }
+        if (typeof disposeFixed === 'function' && typeof stopObserving === 'function') {
+          return () => { stopObserving(); disposeFixed() }
+        }
+        if (typeof stopObserving === 'function') stopObserving()
+        if (typeof disposeFixed === 'function') disposeFixed()
+        document.addEventListener('keydown', closeOnPrimaryW, true)
+        return () => document.removeEventListener('keydown', closeOnPrimaryW, true)
+      }, [])
 
       const onPointerDown = (event) => {
         if (event.button !== 0) return
@@ -15503,17 +15581,17 @@ window.__ModuleLoader__.load({
         setMoving(false)
       }
 
-      const Modal = UIPrimitives !== null && typeof UIPrimitives.Modal === 'function' ? UIPrimitives.Modal : null
-      if (Modal === null) return null
       const title = props.title === undefined || props.title === null || props.title === '' ? t('action.details') : props.title
-      return E(Modal, {
-        open: true,
-        headless: true,
-        title: title,
-        onClose: floatBackdropNoop,
-        backdropBlur: false,
-        className: 'dig-float-dialog' + (moving ? ' dig-float-moving' : ''),
-      }, E('div', { ref: windowRef, className: 'dig-float-window' + (moving ? ' is-moving' : '') },
+      if (typeof document === 'undefined' || ReactDOM === null || typeof ReactDOM.createPortal !== 'function') return null
+      /* Non-modal by design: no mask or focus trap, and the layer itself lets
+         pointer events through. Only the window catches them, so the page
+         underneath stays usable while this window is open. */
+      return ReactDOM.createPortal(
+        E('div', { className: 'dig-float-layer' },
+          E('div', {
+            role: 'dialog', 'aria-modal': 'false', 'aria-label': title, tabIndex: -1,
+            className: 'dig-float-dialog' + (moving ? ' dig-float-moving' : ''),
+          }, E('div', { ref: windowRef, className: 'dig-float-window' + (moving ? ' is-moving' : '') },
         E('div', {
           className: 'dig-float-bar',
           onPointerDown: onPointerDown, onPointerMove: onPointerMove,
@@ -15530,7 +15608,8 @@ window.__ModuleLoader__.load({
             onClick: props.onClose,
           }, E(Icon, { name: 'close', size: 15 }))),
         E('div', { className: 'dig-float-body' }, props.children),
-        props.footer ? E('div', { className: 'dig-float-footer' }, props.footer) : null))
+        props.footer ? E('div', { className: 'dig-float-footer' }, props.footer) : null))),
+        document.body)
     }
 
     function CommitDetail(props) {
@@ -15539,6 +15618,8 @@ window.__ModuleLoader__.load({
       const files = detail !== null && detail !== undefined && Array.isArray(detail.files) ? detail.files : []
       const selectedFile = props.selectedPath === null || props.selectedPath === undefined
         ? null : files.find((file) => file.path === props.selectedPath) || null
+      const openedFiles = (Array.isArray(props.openedPaths) ? props.openedPaths : [])
+        .map((path) => files.find((file) => file.path === path)).filter(Boolean)
       const selectedKind = selectedFile === null ? null : commitPreviewKind(selectedFile.path, selectedFile.binary === true)
       const [content, setContent] = useState({ status: 'idle', path: null })
       const [objectUrl, setObjectUrl] = useState(null)
@@ -15577,7 +15658,7 @@ window.__ModuleLoader__.load({
       }, [content, selectedFile])
 
       if (detail === null || detail === undefined) {
-        return E(FloatWindow, { t: t, title: t('action.details'), onClose: props.onBack },
+        return E(FloatWindow, { t: t, title: t('action.details'), onClose: props.onBack, shortcuts: props.shortcuts },
           E('div', { className: 'dig-empty' }, t('status.loading')))
       }
 
@@ -15659,18 +15740,14 @@ window.__ModuleLoader__.load({
       }
 
       const footer = E('div', { className: 'dig-detail-dock' },
-        E('div', { className: 'dig-detail-dock-head' },
-          E('span', { className: 'dig-detail-dock-title' }, t('detail.files')),
-          E('button', {
-            type: 'button', className: 'dig-float-file-chip dig-float-all' + (props.selectedPath === null ? ' is-active' : ''),
-            onClick: () => { if (props.onSelectAll !== undefined) props.onSelectAll() },
-          }, t('detail.allFiles') + ' · ' + String(files.length))),
-        E('div', { className: 'dig-detail-dock-list' }, files.map((file) => E('button', {
-          key: file.path, type: 'button', title: file.path,
-          className: 'dig-float-file-chip' + (props.selectedPath === file.path ? ' is-active' : ''),
-          'data-file-path': file.path,
-          onClick: () => props.onSelectFile(file),
-        }, FileTypeGlyph({ path: file.path }), E('span', { className: 'dig-float-file-name' }, baseName(file.path))))))
+        openedFiles.length === 0
+          ? E('div', { className: 'dig-detail-dock-empty' }, t('detail.pickFile'))
+          : E('div', { className: 'dig-detail-dock-list' }, openedFiles.map((file) => E('button', {
+            key: file.path, type: 'button', title: file.path,
+            className: 'dig-float-file-chip' + (props.selectedPath === file.path ? ' is-active' : ''),
+            'data-file-path': file.path,
+            onClick: () => props.onSelectFile(file),
+          }, FileTypeGlyph({ path: file.path }), E('span', { className: 'dig-float-file-name' }, baseName(file.path))))))
 
       return E(FloatWindow, {
         t: t,
@@ -16300,6 +16377,9 @@ window.__ModuleLoader__.load({
       const [detail, setDetail] = useState(null)
       const [selectedHash, setSelectedHash] = useState(null)
       const [selectedPath, setSelectedPath] = useState(null)
+      /* Commit-detail files opened from the left list in this window. The
+         footer is a list of visited files, not a second copy of every change. */
+      const [openedPaths, setOpenedPaths] = useState([])
       /* The path the inline diff is actually showing. selectedPath is the row
          the user clicked; a multi-file patch lets LineDiff switch files inside
          the pane, and the header + the right-sidebar hand-off must follow that
@@ -16407,6 +16487,7 @@ window.__ModuleLoader__.load({
         headRef.current = null
         setDetail(null)
         setSelectedHash(null)
+        setOpenedPaths([])
         resetDiff()
         setView('history')
         setPathFilter('')
@@ -17314,6 +17395,15 @@ window.__ModuleLoader__.load({
         return false
       }, [repoRoot, scope, props.openDiffExternal, props.ctx])
 
+      /* Selecting a commit file is also what opens its footer tab. The footer
+         reads this list, so only files visited from the left list appear. */
+      const openDetailFile = useCallback((file) => {
+        const path = file === null || file === undefined || file.path === undefined || file.path === null ? null : file.path
+        setSelectedPath(path)
+        if (path === null) return
+        setOpenedPaths((previous) => previous.indexOf(path) >= 0 ? previous : previous.concat(path))
+      }, [])
+
       /* The one diff verb every surface calls (row click, row menu, detail
          file menu, working-diff shortcut): external first, inline fallback. */
       const showDiff = useCallback((seed) => {
@@ -17322,13 +17412,13 @@ window.__ModuleLoader__.load({
         if (seed.hash !== undefined && seed.hash !== null) {
           /* A commit file is previewed inside its detail window; selecting the
              path is all the window needs to fetch the text diff or binary. */
-          setSelectedPath(seed.path === undefined ? null : seed.path)
+          openDetailFile({ path: seed.path === undefined || seed.path === null ? null : seed.path })
           return
         }
         setSelectedPath(null)
         setDiffContext({ kind: 'worktree', staged: seed.staged === true, untracked: seed.untracked === true })
         void openDiff({ path: seed.path, staged: seed.staged === true, untracked: seed.untracked === true })
-      }, [previewDiff, openDiff])
+      }, [previewDiff, openDiff, openDetailFile])
 
       /* Inline pane → right sidebar (issue #28): keep the inline pane and add a
          second view of the same diff. better-sidebar's DiffTab handles a
@@ -17383,6 +17473,7 @@ window.__ModuleLoader__.load({
       const selectCommit = useCallback(async (commit) => {
         setSelectedHash(commit.hash)
         setSelectedPath(null)
+        setOpenedPaths([])
         resetDiff()
         setView('detail')
         setDetail(null)
@@ -17404,6 +17495,7 @@ window.__ModuleLoader__.load({
       const closeDetail = useCallback(() => {
         setView('history')
         setSelectedPath(null)
+        setOpenedPaths([])
         resetDiff()
       }, [resetDiff])
 
@@ -18109,14 +18201,14 @@ window.__ModuleLoader__.load({
       const detailFileMenu = useCallback((event, file) => {
         openMenuAt(event, [
           { id: 'diff', icon: 'file', tone: 'primary', label: t('action.showDiff'), run: () => {
-            setSelectedPath(file.path)
+            openDetailFile(file)
           } },
           openFileItem(file.path),
           { id: 'sendRef', icon: 'send', tone: 'accent', label: t('menu.sendToChat'), run: () => sendFileReferenceToChat(file.path) },
           null,
           { id: 'copy', icon: 'tag', tone: 'secondary', label: t('action.copyPath'), run: () => { copyText(file.path) } },
         ])
-      }, [openMenuAt, sendFileReferenceToChat, sendToComposer, t, openFileItem])
+      }, [openMenuAt, sendFileReferenceToChat, sendToComposer, t, openFileItem, openDetailFile])
 
       /* The diff pane's own context menu (v0.13.5): select text in the diff,
          right-click, send a self-describing line reference to the composer.
@@ -18520,17 +18612,19 @@ window.__ModuleLoader__.load({
       const detailOverlay = view === 'detail'
         ? E(CommitDetail, {
             t: t, detail: detail, base: base, selectedPath: selectedPath,
+            openedPaths: openedPaths,
             onBack: closeDetail,
-            onSelectFile: (file) => { setSelectedPath(file.path) },
-            onSelectAll: () => { setSelectedPath(null) },
+            onSelectFile: openDetailFile,
             onFileMenu: detailFileMenu,
+            shortcuts: shortcutsOf(props.ctx),
           })
         : null
       /* A working-tree diff with no external destination opens in the same
          draggable window instead of the old inline pane. */
       const worktreeFloat = view !== 'detail' && diffContext !== null && diffContext.kind === 'worktree' && diffPath !== null
         ? E(FloatWindow, {
-            t: t, title: baseName(diffPath), subtitle: diffPath, icon: 'file', onClose: () => { resetDiff(); setSelectedPath(null) },
+            t: t, title: baseName(diffPath), subtitle: diffPath, icon: 'file', shortcuts: shortcutsOf(props.ctx),
+            onClose: () => { resetDiff(); setSelectedPath(null) },
           }, E('div', { className: 'dig-worktree-diff' }, patch === '' && patchLoading === false
             ? E('div', { className: 'dig-empty' }, error === null ? t('diff.empty') : error)
             : E(DiffBody, { patch: patch, loading: patchLoading, t: t })))
@@ -20353,7 +20447,8 @@ window.__ModuleLoader__.load({
          Styled from the same menu tokens so it reads as part of the product. */
       '.dig-tip{position:fixed;z-index:9999;display:none;box-sizing:border-box;max-width:280px;padding:5px 8px;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-specific-menu,var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1)));color:var(--dsw-alias-label-primary);box-shadow:var(--dsw-elevation-prominent,0 8px 22px rgba(0,0,0,.32));font-family:var(--dsw-font-family,system-ui,sans-serif);font-size:calc(11px + var(--dsh-content-font-delta-secondary,0px));font-weight:500;line-height:1.45;text-align:left;white-space:normal;overflow-wrap:anywhere;pointer-events:none}',
       '.dig-tip[data-show="true"]{display:block}',
-      ".dig-float-dialog.dig-float-dialog{box-sizing:border-box;width:min(1120px,calc(100vw - 32px));height:min(760px,calc(100vh - 32px));max-width:none;max-height:none;padding:0;gap:0;display:flex;flex-direction:column;overflow:hidden;animation:none;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary);box-shadow:var(--dsw-elevation-prominent,0 24px 70px rgba(0,0,0,.4))}",
+      '.dig-float-layer{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:16px;pointer-events:none}',
+      '.dig-float-dialog.dig-float-dialog{box-sizing:border-box;pointer-events:auto;width:min(1120px,calc(100vw - 32px));height:min(760px,calc(100vh - 32px));max-width:none;max-height:none;padding:0;gap:0;display:flex;flex-direction:column;overflow:hidden;animation:none;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary);box-shadow:var(--dsw-elevation-prominent,0 24px 70px rgba(0,0,0,.4));backdrop-filter:var(--dsh-any-blur-card-panels,none);-webkit-backdrop-filter:var(--dsh-any-blur-card-panels,none)}',
       ".dig-float-window{display:flex;flex-direction:column;flex:1;width:100%;min-width:0;min-height:0}",
       ".dig-float-window.is-moving{user-select:none}",
       ".dig-float-bar{display:flex;align-items:center;gap:10px;flex:none;min-width:0;padding:12px 12px 12px 14px;border-bottom:1px solid var(--dsw-alias-border-l2);cursor:grab;touch-action:none;user-select:none}",
@@ -20397,14 +20492,12 @@ window.__ModuleLoader__.load({
       ".dig-detail-audio{width:min(520px,100%)}",
       ".dig-detail-video{display:block;max-width:100%;max-height:100%;border-radius:var(--dsw-radius-sm,8px);background:#000}",
       ".dig-detail-dock{display:flex;flex-direction:column;gap:6px;flex:none;min-width:0;padding:8px 12px 10px;border-top:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);border-radius:inherit}",
-      ".dig-detail-dock-head{display:flex;align-items:center;gap:8px;min-height:24px}",
-      ".dig-detail-dock-title{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--dsw-alias-label-tertiary)}",
+      ".dig-detail-dock-empty{display:flex;align-items:center;min-height:24px;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px}",
       ".dig-detail-dock-list{display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;padding-bottom:2px;min-width:0}",
       ".dig-float-file-chip{display:inline-flex;align-items:center;gap:5px;flex:none;max-width:210px;padding:4px 9px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm,8px);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:18px;cursor:pointer}",
       ".dig-float-file-chip:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}",
       ".dig-float-file-chip.is-active{background:var(--dsw-alias-interactive-bg-active,var(--dsw-alias-interactive-bg-hover));color:var(--dsw-alias-label-primary);border-color:transparent;font-weight:600}",
       ".dig-float-file-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-      ".dig-float-all{font-weight:500}",
       ".dig-worktree-diff{display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto}",
       ".dig-worktree-diff>.dig-diff{flex:1;min-height:0}",
     ].concat(LANE_TRACE_RULES).join('\n')
