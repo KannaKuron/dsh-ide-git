@@ -5,7 +5,7 @@
  * dsh-ide-git) and be bound to the throwaway demo repository, so nothing private
  * — no real workspace, no wallpaper plugin, no other panel — can end up in the
  * images. Every shot is an element screenshot of the plugin's own root or its
- * modal dialog, so only
+ * window-layer dialog, so only
  * the panel is captured, never the surrounding shell.
  *
  *   node scripts/demo-repo.mjs /tmp/dsh-ide-git-demo
