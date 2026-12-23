@@ -153,7 +153,12 @@ async function enterSession() {
     log('no API-key gate visible (already configured)')
   }
   /* Already inside a restored conversation — nothing to create. */
-  const onHero = () => page.evaluate(() => [...document.querySelectorAll('*')].some((el) => (el.textContent || '').trim() === '选择一个工作区开始'))
+  const onHero = () => page.evaluate(() => {
+    const text = document.body.innerText || ''
+    if (text.includes('选择一个工作区开始') || text.includes('探索未至之境')) return true
+    const tabs = [...document.querySelectorAll('[role="tab"]')].map((el) => (el.textContent || '').trim())
+    return tabs.includes('对话') === false
+  })
   if (await onHero() !== true) {
     log('conversation restored from the previous run')
   } else {

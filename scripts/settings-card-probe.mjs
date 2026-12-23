@@ -69,12 +69,36 @@ async function clickText(text, wait) {
   return false
 }
 
+async function dismissOnboarding() {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const dialogs = page.locator('[role="dialog"]:visible')
+    if (await dialogs.count() === 0) return
+    let acted = false
+    for (const label of ['继续', '稍后配置', '关闭']) {
+      const target = dialogs.getByRole('button', { name: label, exact: true }).first()
+      try {
+        if (await target.count() === 0) continue
+        await target.click({ timeout: 4000 })
+        await settle(500)
+        acted = true
+        break
+      } catch (error) { void error }
+    }
+    if (acted === true) continue
+    const before = await dialogs.count()
+    await page.keyboard.press('Escape')
+    await settle(500)
+    if (await page.locator('[role="dialog"]:visible').count() >= before) return
+  }
+}
+
 async function ensurePanel() {
   if (await page.locator('.dig-root:visible').count() > 0) return true
-  const entry = () => page.locator('[data-sidebar-right-guide-entry="dsh-ide-git:panel"]').first()
+  await dismissOnboarding()
+  const entry = () => page.locator('[data-sidebar-right-guide-entry="dsh-ide-git:panel"], [data-sidebar-right-guide-entry="ide-git"]').first()
   if (await entry().count() === 0) {
-    await clickText('稍后配置', 900)
-    if (await entry().count() === 0) await clickText('打开右侧边栏', 2500)
+    await clickText('打开右侧边栏', 2500)
+    await dismissOnboarding()
   }
   if (await entry().count() === 0) return false
   await entry().click({ timeout: 8000 })
@@ -83,8 +107,20 @@ async function ensurePanel() {
 }
 
 async function openCard() {
-  await page.locator('.dig-root:visible .dig-rail-settings').first().click({ timeout: 6000 })
-  await settle(2500)
+  /* The settings card is owned by the host plugin detail page. Reach it from
+     the conversation through the Plugins sidebar entry, or inspect it directly
+     when a reload lands on the detail route it was already open on. */
+  if (await page.locator('[data-plugin-config]').count() === 0) {
+    const plugin = page.getByRole('button', { name: 'Git 工具窗口', exact: true }).first()
+    if (await plugin.count() === 0) {
+      await clickText('插件', 1600)
+      await dismissOnboarding()
+    }
+    if (await plugin.count() > 0) {
+      await plugin.click({ timeout: 6000 })
+      await settle(2500)
+    }
+  }
   /* The card's sections are collapsible and ship COLLAPSED, so the switches this
      probe drives are not in the DOM until their section is unfolded. Open every
      fold head before any assertion runs (also re-opens after each reload). */
@@ -95,9 +131,8 @@ async function openCard() {
   }
   return page.locator('[data-plugin-config] .dig-settings').count()
 }
-
 const visuals = () => page.evaluate(() => Object.fromEntries(
-  [...document.querySelectorAll('[data-plugin-config] input[type=checkbox]')].map((box) => [box.id.replace('dig-rail-', ''), box.checked]),
+  [...document.querySelectorAll('[data-plugin-config] input[type=checkbox][id^="dig-rail-"]')].map((box) => [box.id.replace('dig-rail-', ''), box.checked]),
 ))
 const status = () => page.evaluate(() => {
   const card = document.querySelector('[data-plugin-config] .dig-settings')
@@ -118,8 +153,7 @@ const patchValues = () => {
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   await settle(7000)
-  await clickText('继续')
-  await clickText('稍后配置')
+  await dismissOnboarding()
   await clickText('新建会话')
   await settle(1800)
   const editor = page.locator('textarea, [contenteditable="true"]').first()

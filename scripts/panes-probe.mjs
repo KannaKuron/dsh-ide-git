@@ -92,15 +92,33 @@ async function clickText(text, wait) {
   return false
 }
 
+async function dismissOnboarding() {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const dialogs = page.locator('[role="dialog"]:visible')
+    if (await dialogs.count() === 0) return
+    let acted = false
+    for (const label of ['继续', '稍后配置', '关闭']) {
+      const target = dialogs.getByRole('button', { name: label, exact: true }).first()
+      try {
+        if (await target.count() === 0) continue
+        await target.click({ timeout: 4000 })
+        await settle(500)
+        acted = true
+        break
+      } catch (error) { void error }
+    }
+    if (acted === true) continue
+    const before = await dialogs.count()
+    await page.keyboard.press('Escape')
+    await settle(500)
+    if (await page.locator('[role="dialog"]:visible').count() >= before) return
+  }
+}
+
 async function enterSession(label) {
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   await settle(7000)
-  /* The first-run dialogs differ between builds: older ones offer 继续/稍后配置,
-     rc.5 offers a 开始使用 dialog whose only exit is 关闭. Every miss is harmless,
-     so all of them are tried before the session is created. */
-  await clickText('继续')
-  await clickText('稍后配置')
-  await clickText('关闭')
+  await dismissOnboarding()
   await clickText('新建会话')
   await settle(1800)
   const editor = page.locator('textarea, [contenteditable="true"]').first()
@@ -127,9 +145,10 @@ async function enterSession(label) {
 
 async function ensurePanel() {
   if (await page.locator('.dig-root:visible').count() > 0) return true
+  await dismissOnboarding()
   if (await guideCard() === null) {
-    await clickText('稍后配置', 900)
-    if (await guideCard() === null) await clickText('打开右侧边栏', 2500)
+    await clickText('打开右侧边栏', 2500)
+    await dismissOnboarding()
   }
   const card = await guideCard()
   if (card === null) { log('MISS Git card'); return false }
@@ -300,6 +319,8 @@ async function checkHeldCeiling(key, label) {
   }
   await page.mouse.move(x, y)
   await page.mouse.down()
+  // Alpha.1's shell can paint between pointerdown and pointermove; wait for the gutter to accept the drag before moving.
+  await page.locator('.dig-root:visible .dig-gutter-active').first().waitFor({ timeout: 2000 }).catch(() => {})
   try {
     // Write an in-range override first, then hit the real rendered ceiling.
     await sample('in range', Math.round((gutter.min + gutter.max) / 2))
@@ -401,6 +422,25 @@ async function overlayFit(selector) {
 
 const rows = []
 
+/** Click a rail action, through its overflow menu when the strip has no room. */
+async function clickRailAction(id, wait) {
+  const direct = page.locator('.dig-root:visible [data-action="' + id + '"]').first()
+  if (await direct.count() > 0) {
+    await direct.click({ timeout: 6000 })
+    await settle(wait)
+    return true
+  }
+  const more = page.locator('.dig-root:visible .dig-rail-more').first()
+  if (await more.count() === 0) return false
+  await more.click({ timeout: 6000 })
+  await settle(600)
+  const item = page.locator('.dig-menu [data-action="rail:' + id + '"]').first()
+  if (await item.count() === 0) return false
+  await item.click({ timeout: 6000 })
+  await settle(wait)
+  return true
+}
+
 /** Invariant 13 under a narrow panel: the overlays are positioned inside
  *  `.dig-root` AND are no wider than it. A fixed min-width used to beat
  *  max-width, so once the panel was dragged narrow the context menu came out
@@ -431,7 +471,7 @@ async function checkNarrowOverlays(label, width) {
     check(false, label + ': the narrow chrome still renders a branch row to right-click')
   }
 
-  await clickText('新建分支', 1200)
+  await clickRailAction('newBranch', 1200)
   const dialog = await overlayFit('.dig-dialog')
   check(dialog.found === true && dialog.within === true,
     label + ': the dialog fits inside the panel (dialog ' + JSON.stringify(dialog.rect) + ' vs panel ' + JSON.stringify(dialog.panel) + ')')
@@ -482,6 +522,7 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' })
   await settle(8000)
   await page.locator('.dig-root:visible').first().waitFor({ timeout: 15000 }).catch(() => {})
+  await dismissOnboarding()
   await ensurePanel()
   await settle(1200)
   const tall2 = await readState()
@@ -491,12 +532,13 @@ try {
 
   await clickText('新建会话', 2000)
   await settle(1500)
+  await dismissOnboarding()
   await ensurePanel()
   await settle(1200)
   const tall3 = await readState()
   check(tall3.missing !== true && Math.abs(tall3.tree.h - tall1.tree.h) <= 4,
     'a new session keeps it too (' + (tall3.missing === true ? 'no panel' : tall3.tree.h) + 'px)')
-  rows.push({ step: 'new session', bucket: bucketOf(tall3), tree: tall3.missing === true ? 'no panel' : tall3.tree.h + 'px', stored: 'kept' })
+  rows.push({ step: 'new session', bucket: tall3.missing === true ? 'missing' : bucketOf(tall3), tree: tall3.missing === true ? 'no panel' : tall3.tree.h + 'px', stored: 'kept' })
 
   /* ---------- 2. wide-and-flat surface: its own bucket ---------- */
 
@@ -594,13 +636,12 @@ try {
 
   await page.locator('.dig-root').first().screenshot({ path: join(outDir, 'tall-nudged.png') })
 
-  /* ---------- 4b. the history↔diff divider really resizes the diff ---------- */
+  /* ---------- 4b. a worktree diff opens as the non-modal floating window ---------- */
 
-  // stack/compact now tab history and diff together; only columns has this seam.
+  // Only the columns layout has the history column beside the change list.
   await page.setViewportSize({ width: 1600, height: 520 })
   const diffColumns = await waitForPaneState('diff columns layout', (state) => state.chrome === 'columns')
   check(diffColumns.chrome === 'columns', 'the diff divider case explicitly uses the columns chrome')
-  const diffBucket = bucketOf(diffColumns)
   const row = page.locator('.dig-root:visible .dig-changes-list .dig-row-file').first()
   check(await row.count() > 0, 'the changes pane offers a file to diff')
   if (await row.count() > 0) {
@@ -608,33 +649,29 @@ try {
     await settle(2500)
   }
   const diff0 = await readState()
-  log('diff: chrome=' + diff0.chrome + ' diff=' + (diff0.diff === null ? 'none' : diff0.diff.h + 'px')
-    + ' dividers=' + diff0.gutters.length + ' dead=' + diff0.deadGutters)
-  check(diff0.diff !== null, 'opening a file renders the diff pane')
-  check(diff0.deadGutters === 0, 'and no dead divider appeared with it (' + diff0.deadGutters + ')')
-  const diffGutterIndex = diff0.gutters.map((entry) => entry.next).indexOf('diff')
-  check(diffGutterIndex >= 0, 'the diff pane has its own divider (index ' + diffGutterIndex + ')')
-  if (diff0.diff !== null && diffGutterIndex >= 0) {
-    const handle = diff0.gutters[diffGutterIndex]
-    const diffDelta = travel(handle, Math.round(diff0.diff.h))
-    check(handle.max > handle.min, 'the diff divider has a usable window (' + handle.min + '..' + handle.max + ')')
-    check(diffDelta !== 0, 'and the probe found a direction to move it (' + diffDelta + ')')
-    // The diff divider is a `side: next` one (the pane it sizes sits BELOW it), so
-    // a screen drag upwards is what grows the diff.
-    await dragGutter(diffGutterIndex, -diffDelta)
-    const diff1 = await readState()
-    const moved = diff1.diff === null ? 0 : diff1.diff.h - diff0.diff.h
-    log('diff after drag ' + diffDelta + ': height ' + diff0.diff.h + ' -> ' + (diff1.diff === null ? 'gone' : diff1.diff.h)
-      + 'px, style=' + JSON.stringify(diff1.paneStyles.filter((entry) => entry.indexOf('diff:') === 0)))
-    check(moved * Math.sign(diffDelta) >= Math.max(5, Math.abs(diffDelta) - 6),
-      'dragging the diff divider really resized it by ' + moved + 'px (wanted ' + diffDelta + ')')
-    check(diff1.paneStyles.some((entry) => entry.indexOf('diff:height:') === 0 || entry.indexOf('diff: height:') >= 0),
-      'the diff pane carries the inline size the drag wrote')
-    const diffStore = stored(diff1)
-    check(diffStore.panes[diffBucket] !== undefined && typeof diffStore.panes[diffBucket].diff === 'number',
-      'and pointerup stored the diff ratio under ' + diffBucket)
-    rows.push({ step: 'diff divider', bucket: diffBucket, tree: diff1.diff === null ? 'gone' : diff1.diff.h + 'px', stored: 'diff kept' })
+  const float = await page.evaluate(() => {
+    const dialog = document.querySelector('.dig-float-dialog')
+    const layer = document.querySelector('.dig-float-layer')
+    if (dialog === null || layer === null) return null
+    return {
+      dialogPointer: getComputedStyle(dialog).pointerEvents,
+      layerPointer: getComputedStyle(layer).pointerEvents,
+      modal: dialog.getAttribute('aria-modal'),
+      hasCode: dialog.querySelector('.dig-diff-body, .dig-diff') !== null,
+      text: (dialog.innerText || '').slice(0, 120),
+    }
+  })
+  log('diff: chrome=' + diff0.chrome + ' float=' + (float === null ? 'none' : JSON.stringify(float)) + ' dead=' + diff0.deadGutters)
+  check(float !== null, 'opening a worktree file renders the floating diff window')
+  if (float !== null) {
+    check(float.modal === 'false', 'the diff window is non-modal (aria-modal=false)')
+    check(float.layerPointer === 'none' && float.dialogPointer === 'auto', 'the layer passes pointer input through while the dialog accepts it')
   }
+  check(diff0.deadGutters === 0, 'and no dead divider appeared with it (' + diff0.deadGutters + ')')
+  await page.keyboard.press('Escape')
+  await settle(800)
+  check(await page.locator('.dig-float-dialog').count() === 0, 'Escape closes the diff window before the pane checks continue')
+  rows.push({ step: 'worktree diff', bucket: bucketOf(diffColumns), tree: 'float', stored: 'window' })
 
   /* ---------- 4c. held drags must not move the clamp a pixel per frame ---------- */
 

@@ -50,7 +50,7 @@ DSH 内置的 Git 面板覆盖暂存、提交、还原和历史。这个插件�
 
 ## 安装与打开
 
-要求：DSH `>=0.2.2-rc.1`（同一份构建同时支持 0.2.2-rc.5 与 0.3.0-rc.x）。本版本的 `web` profile 已在 0.2.2-rc.5 与 0.3.0-rc.4 两条宿主线上真机验证，桌面端已在 0.3.0-rc.4 的打包客户端中配合 `dsh-any-background` 0.5.5 真机验证（见「已知限制」）。
+要求：DSH `>=0.2.2-rc.1`（同一份构建保留 0.2.2、0.3.0 与 0.4.0-alpha.1 三条宿主线的兼容面）。本版本的 `web` profile 已在 0.4.0-alpha.1 真机验证；桌面端本版本未单独验证（见「已知限制」）。
 
 ```sh
 dsh plugin --profile web add dsh-ide-git
@@ -179,7 +179,8 @@ dsh plugin --profile web add dsh-better-sidebar
 
 ### 兼容性
 
-- `engines.dsh` 与 `@deepseek-ai/dsh` 的 peerDependency 都是 `>=0.2.2-rc.1`，开放下界、不封顶；同一份发布覆盖 0.2.2-rc.5 与 0.3.0-rc.1 两条宿主线。兼容门禁优先读 `engines.dsh`；peer 是第二份声明，标为 optional。
+- `engines.dsh` 与 `@deepseek-ai/dsh` 的 peerDependency 都是 `>=0.2.2-rc.1`，开放下界、不封顶；同一份发布覆盖 0.2.2、0.3.0 与 0.4.0-alpha.1 三条宿主线。兼容门禁优先读 `engines.dsh`；peer 是第二份声明，标为 optional。
+- 在 0.4.0-alpha.1 上，插件不依赖宿主 Forge worktree 服务、`/client/directories`、`newFilePreview` 或自定义客户端名册；Git worktree 操作走 git CLI，原生预览与右侧栏沿用官方座位，原生面板从工作区默认环境主目录取仓库路径。LineDiff 是 `ui-deliverables` 的受控移植，官方包入口尚未导出可替换组件。
 - `ui-primitives` 自 alpha.3 起从平台 seed 表移到 immediately 动态客户端包；`dsh.client.inject` 已声明 `@deepseek-ai/dsh-client-ui-primitives` 作为工厂加载前置。自定义 Web roster 需要包含该行；缺失时图标 / 差异块仍按 guarded require 降级。
 - 设置只有一份来源：`ctx.configForms` 是唯一入口，每个行 Config 字段都可写；旧的 `localStorage` 配置只在升级时读一次。
 - 站在官方公开面上：宿主半用 `webServer.register({ kind: 'prefix' })` 路由，客户端半用 `window.__ModuleLoader__.load({ id, factory })` 包装与 `slots` 服务；设置卡与词典分别走官方 `configForms` / `locale` 注册表。图标是自带 SVG，文件类型字形与 diff 块可选复用官方 `ui-primitives`，缺失时降级为自绘。
@@ -195,7 +196,7 @@ dsh plugin --profile web add dsh-better-sidebar
 ### 已知限制
 
 - 还没有：变更列表的多选与批量操作、按文件部分提交（changelist）、交互式变基（`rebase -i`）/ fixup / squash、补丁（`format-patch` / `apply`）、三方合并冲突编辑器、blame / 文件历史。
-- 桌面端的真机覆盖为 `0.3.0-rc.4` 打包客户端；壁纸透明度与模糊另以 `dsh-any-background` 0.5.5 验证，其他壁纸插件未单独验证。
+- 桌面端本版本未单独真机验证；与 Web 共用的客户端代码在 0.4.0-alpha.1 Web 上验证。壁纸透明度与模糊只在 `dsh-any-background` 0.5.5 上验证，其他壁纸插件未单独验证。
 - 大仓库：提交列表每页 120 条，diff 输出上限 400KB（超出截断并标记）。
 - 提交详情预览的文件上限为 4 MiB；未知二进制类型不内嵌播放或解码。
 - 插件不直接改 `.git` 内部文件，所有操作都通过 `git` 命令走正常索引和引用。

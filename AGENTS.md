@@ -36,11 +36,11 @@
 - 下一轮适配重新从 `main` 开同名 `alpha适配` 分支,不复用上一轮的分支;已合并的旧分支可删。
 - 本纪律与各仓库的「变更记录纪律」并列:CHANGELOG 记录改了什么,分支记录这一轮改动的边界。
 
-## 双代基线与兼容探测纪律(2026-12-13 起)
+## 兼容基线与探测纪律(2026-12-13 起)
 
-- 运行时服务 `engines.dsh` 声明的下限(当前 `>=0.2.2-rc.1`),同一份代码同时覆盖两条宿主代:0.2.2 代(以 `0.2.2-rc.5` 验证)与 0.3.0 代(以 `0.3.0-rc.1` 验证)。两代差异一律**运行时探测**(服务 / 包 / 方法形状,`typeof` 与 `ctx.get`),不按版本号分支。
-- 本轮复核结论:本插件使用的 `sidebarRight` / `conversation.view` / `plugins.bundle.config` / `modelDirectories` / 文件地址语法在两代一致,`src/` 零改动;差异只落在探针的 onboarding 与工作区选择交互。
-- **每次 dsh 大版本或破坏性 rc 适配仍要重做一次全仓审计**:删除两代都不再需要的旧设置面、旧版本能力探测、按旧宿主物化的资产与夹具;双代兼容分支与双代夹具是当前契约,不得当成“历史探测”清掉。
+- 运行时服务 `engines.dsh` 声明的下限(当前 `>=0.2.2-rc.1`),同一份代码覆盖 0.2.2 代(以 `0.2.2-rc.5` 验证)、0.3.0 代(以 `0.3.0-rc.1` / `0.3.0-rc.4` 验证)与 0.4.0 代(本轮以 `0.4.0-alpha.1` Web 验证)。各代差异一律**运行时探测**(服务 / 包 / 方法形状,`typeof` 与 `ctx.get`),不按版本号分支。
+- 各代复核结论:本插件使用的 `sidebarRight` / `conversation.view` / `plugins.bundle.config` / `modelDirectories` / 文件地址语法在各代一致,宿主 API 适配不需要源码分支。0.4.0-alpha.1 的 worktree 拆分不影响本插件:Git worktree 操作只调用 git CLI,不用 `forgePanel` 的 worktree 方法或 `worktreePrefix`;原生面板消费的 `WorkspaceView.path` 是工作区默认环境主目录;客户端没有 `ctx.on/once` 调用或点号服务键依赖;插件设置卡挂在官方 `plugins.bundle.config`,入口是「插件」→插件详情「设置」。探针按各代 onboarding 与引导入口做运行时兼容。
+- **每次 dsh 大版本或破坏性 rc 适配仍要重做一次全仓审计**:删除各支持代都不再需要的旧设置面、旧版本能力探测、按旧宿主物化的资产与夹具;多代兼容分支与夹具是当前契约,不得当成“历史探测”清掉。
 - 例外必须保留:用户数据迁移(旧 localStorage / 旧物化目录 / 旧 profile 字段)、跨插件主动兼容(如 dsh-ops / FastCtx / ptc / better-sidebar 联动)、可选官方能力缺失时的防御性 fallback。审计时逐条写明保留理由。
 
 ## 变更记录纪律
@@ -117,6 +117,7 @@
 ## 宿主演进跟随(dsh 升级时必查)
 
 - **Git 预览的 LineDiff(v0.14.3)是 ui-deliverables 审视图(ReviewTab + FileDiff)的逐文件移植**:头部(官方 Menu/PathLabel/Tooltip/图标,均来自官方 `ui-primitives` 入口)、unified 双列行号、split 双列同步滚动、双侧 Shiki 高亮、± 统计、单边强制单列、5000 行截断——布局与状态层写在 `src/client.js`,其余积木(`useCodeHighlighter`、`languageForPath`、file-diff alias token、Menu/Tooltip/图标)全部来自官方 `ui-primitives` 入口。alpha.3 起该包是 immediately 动态客户端包，`dsh.client.inject` 必须声明它；require 仍保持 guarded，缺包时降级。配色自动跟随主题,**布局与功能不会**。
+- **0.4.0-alpha.1 复核**:官方 `FileDiff.tsx` / `FileDiff.module.css` 相对 `0.3.0-rc.4` 未变；`ui-primitives` 导出的 `DiffBlock` / `diffTotals` 是工具调用统一文本 diff 卡片(依赖 `diff` 的 `structuredPatch`,无行号、split、Shiki),不替代 `FileDiff`;`ui-deliverables` 客户端入口仍未 re-export `FileDiff` / `hunkRows` / `splitRows` / `renderedHunks`,因此 LineDiff 保留。
 - **机制事实(2026-10-08 实证,修正早前结论)**:boot 图行的包**可以**被插件 client bundle require(modules/manifest.ts 解析契约;真机实测 `require('@deepseek-ai/dsh-client-ui-deliverables')` 返回 `{apply, inject}` 不抛错);拿不到 FileDiff 仅因其入口未导出组件——官方一旦 re-export(讨论 #9148),LineDiff 整块删除换官方组件。
 - **cordis ctx 属性直读必须先 inject 声明(v0.21.0 血泪)**:渲染期直接读 `ctx.modelDirectories` 这类官方挂载的服务会抛 `cannot get property "..." without inject`,且炸掉整个宿主 slot(会话视图全白)。正确姿势是模块级 `let xxxRef = null` + 订阅集合,apply 里 `ctx.inject(['服务名'], (svcCtx) => { ...校验形状... xxxRef = svcCtx.get('服务名'); 逐个 notify() })`,组件挂载时加入订阅集合响应注入晚到(同款先例:better-workspace v0.32.x 的 ctx.remote 软注入)。
 - **官方模型目录(ui-model-selection)消费模式(v0.21.0 实证)**:`ctx.modelDirectories.directoryFor(sessionId)` 返回会话级 ModelDirectory;**快照/订阅在 `dir.store` 上**(`dir.store.getSnapshot()` / `dir.store.subscribe(fn)`),`dir.load()` / `dir.select({provider,model,reasoningEffort?})` 直接挂 directory;`select` 内部 `assertAvailable` 对 subagent 会话 throw、失败写 store(`status:'error'`,`error:'code: message'`);state.groups 形如 `{id,name,models:[{id,name,reasoning?}]}`(reasoning.efforts/defaultEffort)。官方 ModelSelect 组件**未从包入口 re-export**(v0.21.0 自绘面板选择器即因此)——入口一旦导出即整体切换。

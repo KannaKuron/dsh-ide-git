@@ -50,7 +50,7 @@ Both can coexist; this plugin does not replace the built-in panel.
 
 ## Install and open
 
-Requires DSH `>=0.2.2-rc.1` (one build covers the 0.2.2-rc.5 and 0.3.0-rc.x host lines). This release has been verified on both host lines in the `web` profile (0.2.2-rc.5 and 0.3.0-rc.4), and on the packaged desktop client for 0.3.0-rc.4 with `dsh-any-background` 0.5.5 (see Known limits).
+Requires DSH `>=0.2.2-rc.1` (one build preserves compatibility with the 0.2.2, 0.3.0 and 0.4.0-alpha.1 host lines). This release has been verified in the `web` profile with 0.4.0-alpha.1; the desktop client was not verified separately for this release (see Known limits).
 
 ```sh
 dsh plugin --profile web add dsh-ide-git
@@ -179,7 +179,8 @@ If the panel takes more than 2 seconds to load, a diagnostic bar appears: phase 
 
 ### Compatibility
 
-- Both `engines.dsh` and the `@deepseek-ai/dsh` peerDependency are `>=0.2.2-rc.1`, open-ended; one release covers both the 0.2.2-rc.5 and 0.3.0-rc.1 host lines. Compatibility checks prefer `engines.dsh`; peer is a second declaration marked optional.
+- Both `engines.dsh` and the `@deepseek-ai/dsh` peerDependency are `>=0.2.2-rc.1`, open-ended; one release covers the 0.2.2, 0.3.0 and 0.4.0-alpha.1 host lines. Compatibility checks prefer `engines.dsh`; peer is a second declaration marked optional.
+- On 0.4.0-alpha.1 the plugin does not depend on the host Forge worktree service, `/client/directories`, `newFilePreview`, or a custom client roster; Git worktree operations use the git CLI, native preview and the right sidebar use official seats, and the native panel reads the repository path from the workspace's default-environment main directory. LineDiff is a controlled port of `ui-deliverables`; the official package entry does not yet export a replacement component.
 - Since alpha.3, `ui-primitives` is an immediately-loaded client plugin instead of a platform seed module; `dsh.client.inject` now declares `@deepseek-ai/dsh-client-ui-primitives` as a factory load-order dependency. A custom web roster needs that row; when absent, icons and the diff block still degrade through the guarded require.
 - Settings have one source of truth: `ctx.configForms` is the only entry point, and every row Config field can be written; old `localStorage` config is read only once during upgrade.
 - Built on official public surfaces: the host side uses `webServer.register({ kind: 'prefix' })`, the client side uses the `window.__ModuleLoader__.load({ id, factory })` wrapper and the `slots` service; settings and dictionaries go through the official `configForms` / `locale` registries. Icons are its own SVG; file-type glyphs and the diff block optionally reuse the official `ui-primitives`, falling back to its own drawing when absent.
@@ -195,7 +196,7 @@ Resolution is exact tag → primary language subtag → English; English is alwa
 ### Known limits
 
 - Not yet: multi-select and bulk actions in the changes list, per-file partial commits (changelists), interactive rebase (`rebase -i`) / fixup / squash, patches (`format-patch` / `apply`), a three-way merge conflict editor, blame / file history.
-- Desktop verification covers the packaged 0.3.0-rc.4 client; wallpaper opacity and blur were additionally verified with `dsh-any-background` 0.5.5. Other wallpaper plugins were not tested separately.
+- The desktop client was not verified separately for this release; client code shared with Web is verified on 0.4.0-alpha.1 Web. Wallpaper opacity and blur were verified only with `dsh-any-background` 0.5.5. Other wallpaper plugins were not tested separately.
 - Large repositories: 120 commits per page, diff output capped at 400KB (truncated and marked).
 - Commit detail previews are limited to 4 MiB per file; unknown binary types are not decoded or played inline.
 - The plugin never edits files inside `.git` directly; every operation goes through `git` with the normal index and refs.

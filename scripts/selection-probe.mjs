@@ -120,8 +120,25 @@ async function clickText(text, wait) {
 async function enter() {
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   await settle(8000)
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (await clickText('继续', 1500) === false) break
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const dialogs = page.locator('[role="dialog"]:visible')
+    if (await dialogs.count() === 0) break
+    let acted = false
+    for (const label of ['继续', '稍后配置', '关闭']) {
+      const target = dialogs.getByRole('button', { name: label, exact: true }).first()
+      try {
+        if (await target.count() === 0) continue
+        await target.click({ timeout: 4000 })
+        await settle(500)
+        acted = true
+        break
+      } catch (error) { void error }
+    }
+    if (acted === true) continue
+    const before = await dialogs.count()
+    await page.keyboard.press('Escape')
+    await settle(500)
+    if (await page.locator('[role="dialog"]:visible').count() >= before) break
   }
   const key = page.locator('input[type="password"]').first()
   if (await key.count() > 0) {
@@ -413,18 +430,20 @@ try {
        clicks kept yanking the pane away — user report). */
     await commitRows.nth(0).click()
     await settle(800)
-    check(await page.locator('.dig-detail:visible').count() === 0,
+    /* The commit detail is a non-modal window-layer float, never the panel drawer. */
+    const detailFloat = () => page.locator('.dig-float-dialog:visible .dig-detail-layout')
+    check(await detailFloat().count() === 0,
       'plain click on a commit does NOT open the detail')
     check(await page.locator('.dig-history-scroll .dig-commit.dig-commit-selected').count() === 1,
       'plain click single-replaces the picked set')
     /* DOUBLE-click opens the commit detail (v0.18.3 click model). */
     await commitRows.nth(0).dblclick()
     await settle(1200)
-    check(await page.locator('.dig-detail:visible').count() === 1, 'double-click opens the commit detail')
-    const back = page.getByRole('button', { name: /返回历史|Back/ }).first()
-    if (await back.count() > 0) await back.click({ timeout: 4000 }).catch(() => {})
+    check(await detailFloat().count() === 1, 'double-click opens the commit detail')
+    const closeDetail = page.locator('.dig-float-dialog:visible .dig-float-close').first()
+    if (await closeDetail.count() > 0) await closeDetail.click({ timeout: 4000 }).catch(() => {})
     await settle(800)
-    check(await page.locator('.dig-detail:visible').count() === 0, 'detail closes back to history')
+    check(await detailFloat().count() === 0, 'detail closes back to history')
   }
 
   /* ---- 9b. selection-aware rail actions + favorite star (v0.18.5) ----
@@ -494,8 +513,8 @@ try {
        and must keep BOTH levels. */
     check(headNames.indexOf('src/ui') >= 0 && headNames.indexOf('src') < 0,
       'file-less single-child folders compress (src → src/ui; saw ' + JSON.stringify(headNames) + ')')
-    check(headNames.indexOf('docs') >= 0 && headNames.indexOf('docs/guide') >= 0,
-      'forked folders keep both tree levels (docs → docs/guide; saw ' + JSON.stringify(headNames) + ')')
+    check(headNames.indexOf('docs') >= 0 && headNames.indexOf('guide') >= 0,
+      'forked folders keep both tree levels (docs → guide; saw ' + JSON.stringify(headNames) + ')')
     check(headNames.indexOf('lib/deep/nested') >= 0 && headNames.indexOf('lib') < 0 && headNames.indexOf('deep') < 0,
       'single-chain folders compress into one head (saw ' + JSON.stringify(headNames) + ')')
     const indents = await page.locator('.dig-changes-list .dig-row-nested').evaluateAll((rows) => Array.from(new Set(rows.map((el) => getComputedStyle(el).paddingLeft))))
@@ -533,18 +552,15 @@ try {
     check(seen, 'an OUTSIDE terminal commit appears in the history by itself (≤22s poll)')
   }
 
-  /* ---- 10. DOUBLE-click opens the diff (v0.18.3 click model) ----
-     The diff lands in the external better-sidebar preview tab when the base
-     offers the seat channel (the modern reality), or the in-panel diff pane
-     on an older base — accept either. */
+  /* ---- 10. DOUBLE-click opens the diff ----
+     The worktree diff opens as a non-modal window-layer float; an external
+     preview destination swaps the panel tab instead. Accept each signal. */
   await rows.nth(0).dblclick()
   await settle(1200)
-  /* The diff lands in the external better-sidebar preview tab when the base
-     offers the seat channel — which SWAPS the right-column away from the Git
-     panel (the panel tab is replaced, not stacked). Accept the swap as the
-     open signal, then switch back for the remaining assertions. */
   const diffOpened = await page.evaluate(() => {
     if (document.querySelector('.dig-diff-pane') !== null) return 'pane'
+    const float = document.querySelector('.dig-float-dialog')
+    if (float !== null && float.offsetParent !== null) return 'float'
     const root = document.querySelector('.dig-root')
     if (root === null || root.offsetParent === null) return 'switched'
     return 'none'
@@ -553,7 +569,7 @@ try {
   /* Best-effort switch back ONLY — last assertion; the swapped-in diff tab
      has no guide card, so a failed return must not crash the run. */
   if (diffOpened === 'switched') {
-    const card2 = page.locator('[data-sidebar-right-guide-entry="dsh-ide-git:panel"]').first()
+    const card2 = page.locator('[data-sidebar-right-guide-entry="dsh-ide-git:panel"], [data-sidebar-right-guide-entry="ide-git"]').first()
     if (await card2.count() > 0) await card2.click({ timeout: 4000 }).catch(() => {})
     await settle(1200)
   }

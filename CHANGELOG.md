@@ -3,6 +3,20 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.44.1 — 2026-12-24
+
+**类型**:fix（适配 DSH 0.4.0-alpha.1 Web 宿主；保留旧代兼容面；窄面板菜单修正）
+
+- **兼容基线不变**：`engines.dsh`、peerDependency 与 `dsh.plugin.json` 的 `engines.dsh` 保持 `>=0.2.2-rc.1`。同一份源码继续覆盖 0.2.2、0.3.0 与 0.4.0-alpha.1；宿主差异走服务与能力探测，不按版本号分支。
+- **alpha.1 宿主 API 复核**：`forge-worktree-split` 不影响本插件，Git worktree 操作只调用 git CLI，不依赖 `forgePanel` 的 worktree 方法或 `worktreePrefix`；工作区环境模型下原生面板消费的 `WorkspaceView.path` 仍是默认环境主目录，未调用被移除的 `Workspace.path` / `status()`；未使用 `/client/directories`、`newFilePreview` 或自定义客户端名册；客户端不直接调用 `ctx.on/once`，也没有点号 Cordis 服务键；宿主半的 LLM 调用参数仍与 alpha.1 一致。
+- **LineDiff 继续保留**：对照 alpha.1 源码，官方 `FileDiff.tsx` / `FileDiff.module.css` 未变；`ui-primitives` 新增的 `DiffBlock` / `diffTotals` 是工具调用用的统一文本 diff 卡片（无行号、split、Shiki），不替代 `FileDiff`；`ui-deliverables` 客户端入口仍未导出 `FileDiff` / `hunkRows` / `splitRows` / `renderedHunks`。
+- **窄面板菜单修正**：`src/client.js` 给 `.dig-menu` 增加 `max-width: 100%`，紧凑面板新增 `.dig-root-narrow .dig-menu { min-width: 0 }`；200px 宽面板中菜单从溢出 4px 修正为与面板等宽，菜单与确认框均落在面板内。
+- **真机探针适配 alpha.1**：`conversation-probe` / `dock-probe` / `panes-probe` / `settings-card-probe` / `selection-probe` 的 onboarding 关闭逻辑兼容「继续 / 稍后配置 / 关闭」与 Escape；原生右侧栏 guide-entry 同时匹配 `dsh-ide-git:panel` 与 `dsh-ide-git`；conversation 探针识别新的 hero 文案与无对话 tab 的初始态；settings-card 探针从「插件」→「Git 工具窗口」→「设置」进入官方 `plugins.bundle.config` 页；selection 探针按当前非模态 `.dig-float-dialog` 提交详情、分段目录名与浮窗工作树 diff 断言。
+- **文档**：`CHANGELOG.md` 记录本版本；中英文 README 的当前安装要求、兼容性与已知限制同步为 alpha.1 Web 真机验证、桌面端本版未单独验证；`AGENTS.md` 的兼容基线、alpha.1 API 复核与官方 diff 复查结论更新为当前事实。
+- **测试**：`npm test` **204/204** 通过，`node --check src/client.js` / `src/index.js`、`scripts/ssr-check.mjs` 4/4 与 `git diff --check` 通过。
+- **真机验证（macOS，隔离 `DSH_HOME=/tmp/ide-git-040a1`，alpha.1 CLI，127.0.0.1:49421）**：重新打包并安装最终 `dsh-ide-git-0.44.1.tgz`，profile 内版本为 `0.44.1`，安装后的 `src/client.js` SHA-256 与仓库一致。`conversation-probe` 15 项核心检查全通过（Git 标签、真实分支/历史/变更、沉浸态、`/remote` 代理 31 次请求，0 pageerror）；`dock-probe` native 全部通过；`panes-probe` 全部通过（多档 pane 高度上限、拖拽钳制、窄菜单/对话框、工作树 diff 浮窗，0 pageerror）；`layout-probe` 11 档 1600→380px 通过；`settings-card-probe` 全部通过（17 个动作条开关单次/双击/55ms 连续翻转，视觉、row Config、profile patch 与重载后一致，0 pageerror）；`selection-probe` ALL OK（变更/分支/提交多选、批量暂存、提交详情浮窗、rail 动作重定位、目录树与浮窗 diff，0 pageerror）。
+- **验证限制**：本轮只对 0.4.0-alpha.1 Web 新跑真机；0.2.2 / 0.3.0 旧代未重新起实例回验，兼容性依据是未改动的公开 API 与运行时探测；桌面端未单独真机验证，壁纸与 `dsh-better-sidebar` 可选通道未在本轮回验。会话内 settings surface 的沉浸/放置开关仍不可达，按探针既有规则跳过；fenced `/remote` 阶段有预期 403 console error，但 0 pageerror。共享隔离 profile 时 settings-card 探针会改变动作条配置、selection 探针会暂存演示仓库文件，复跑 panes/selection 前需重建演示仓库并保持默认动作条配置。
+
 ## v0.44.0 — 2026-12-23
 
 **类型**:feat（提交详情改为可拖动、无遮罩的非模态窗口；底坞只保留本次打开过的标签；适配透明壁纸）

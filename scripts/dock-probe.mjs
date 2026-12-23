@@ -81,12 +81,34 @@ async function clickText(text, wait) {
   return false
 }
 
+async function dismissOnboarding() {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const dialogs = page.locator('[role="dialog"]:visible')
+    if (await dialogs.count() === 0) return
+    let acted = false
+    for (const label of ['继续', '稍后配置', '关闭']) {
+      const target = dialogs.getByRole('button', { name: label, exact: true }).first()
+      try {
+        if (await target.count() === 0) continue
+        await target.click({ timeout: 4000 })
+        await settle(500)
+        acted = true
+        break
+      } catch (error) { void error }
+    }
+    if (acted === true) continue
+    const before = await dialogs.count()
+    await page.keyboard.press('Escape')
+    await settle(500)
+    if (await page.locator('[role="dialog"]:visible').count() >= before) return
+  }
+}
+
 async function enterSession() {
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   await settle(7000)
-  await clickText('继续')
-  await clickText('稍后配置')
-  await clickText('新建会话')
+  await dismissOnboarding()
+  await clickText('新建会话', 900)
   await settle(1800)
   const editor = page.locator('textarea, [contenteditable="true"]').first()
   await editor.click({ timeout: 8000 })
@@ -109,9 +131,12 @@ async function enterSession() {
 
 async function ensurePanel() {
   if (await page.locator('.dig-root:visible').count() > 0) return true
+  await dismissOnboarding()
   if (await guideCard() === null) {
-    await clickText('稍后配置', 900)
-    if (await guideCard() === null) await clickText('打开右侧边栏', 2500)
+    if (await guideCard() === null) {
+      await clickText('打开右侧边栏', 2500)
+      await dismissOnboarding()
+    }
   }
   const card = await guideCard()
   if (card === null) { log('MISS Git card'); return false }
