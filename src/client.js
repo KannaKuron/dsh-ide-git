@@ -17554,7 +17554,8 @@ window.__ModuleLoader__.load({
       }, [resetDiff])
 
       const checkout = useCallback(async (entry) => {
-        if (entry.tag === true) { void run('checkout', { branch: entry.name }); return }
+        // Use the selected tag object's full ID, not a possibly ambiguous branch name.
+        if (entry.tag === true) { setDialog({ kind: 'checkoutCommit', hash: entry.hash, tagName: entry.name }); return }
         if (entry.remote === true) { void run('checkout', { branch: entry.name.slice(entry.name.indexOf('/') + 1) }); return }
         void run('checkout', { branch: entry.name })
       }, [run])
@@ -18100,7 +18101,7 @@ window.__ModuleLoader__.load({
         }
         const pushItem = { id: 'push', icon: 'push', tone: 'success', label: t('action.push'), disabled: blocked, reason: t('operation.hint'), run: () => setDialog({ kind: 'push' }) }
         const items = [
-          { id: 'checkout', icon: 'checkout', tone: 'accent', label: t('action.checkout'), disabled: entry.head === true || entry.tag === true || blocked, reason: blocked ? t('operation.hint') : reason, run: () => { void checkout(entry) } },
+          { id: 'checkout', icon: 'checkout', tone: 'accent', label: t('action.checkout'), disabled: entry.head === true || blocked, reason: blocked ? t('operation.hint') : reason, run: () => { void checkout(entry) } },
           // v0.21.2: on a LOCAL row the two high-frequency verbs sit right under
           // 签出 (2nd/3rd) instead of past 删除; remote/tag rows keep the old
           // tail placement (their menu is about the ref, not the working tree).
@@ -18997,7 +18998,7 @@ window.__ModuleLoader__.load({
           const name = key.slice(colon + 1)
           if (kind === 'local') { const entry = branches.local.find((x) => x.name === name); if (entry !== undefined) out.push({ kind: 'local', name: name, entry: entry }) }
           else if (kind === 'remote') { const entry = branches.remote.find((x) => x.name === name); if (entry !== undefined) out.push({ kind: 'remote', name: name, entry: entry }) }
-          else { const entry = branches.tags.find((x) => x.name === name); if (entry !== undefined) out.push({ kind: 'tag', name: name, entry: entry }) }
+          else { const entry = branches.tags.find((x) => x.name === name); if (entry !== undefined) out.push({ kind: 'tag', name: name, entry: { ...entry, tag: true } }) }
         }
         return out
       }
@@ -19663,7 +19664,7 @@ window.__ModuleLoader__.load({
       if (dialog !== null && dialog.kind === 'checkoutCommit') {
         overlays.push(E(ConfirmDialog, {
           key: 'checkoutCommit', t: t,
-          title: t('confirm.title'), text: fill(t('checkoutCommit.confirm'), { hash: dialog.hash.slice(0, 8) }),
+          title: t('confirm.title'), text: fill(t('checkoutCommit.confirm'), { hash: dialog.tagName || dialog.hash.slice(0, 8) }),
           okLabel: t('confirm.ok'), cancelLabel: t('confirm.cancel'),
           onCancel: () => setDialog(null),
           onConfirm: () => { setDialog(null); void run('checkout', { branch: dialog.hash }) },
