@@ -3,13 +3,17 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
-## Unreleased
+## v0.45.2 — 2026-12-24
 
-- fix: 提交图谱作者列保持单行，长名称省略显示，悬停查看全名，避免相邻行重叠。
-- fix: 提交详情的变更文件列表固定每行高度，文件较多时在侧栏内滚动，避免所有行被压缩到一屏。
-- fix: 工作树列表保留「游离 HEAD」标题，在第三行短哈希后附上精确匹配的标签。
-- fix: 游离 HEAD 时，面板和输入框优先显示当前提交的精确标签，无标签时显示 8 位短哈希；兼容尚未重载的旧宿主。
-- fix: 分支树右键和工具栏均可签出标签，确认后按所选对象签出为游离 HEAD，避免误切同名分支。
+**类型**:fix（提交图谱作者列与详情文件行布局；游离 HEAD 精确标签与标签签出）
+
+- **提交图谱作者列保持单行**：`.dig-commit-author` 增加 `white-space: nowrap`，长作者名以省略号截断，悬停仍通过 `title` 显示全名，避免相邻行重叠。
+- **提交详情文件列表固定行高**：`.dig-detail-side .dig-row-file` 增加 `flex: none`；文件较多时每行不再被压扁，列表在 `.dig-detail-files` 内滚动。
+- **游离 HEAD 显示精确标签**：宿主 `summary` 在 detached HEAD 时经 `git describe --tags --exact-match <head>` 返回 `headTag`。面板顶栏分支胶囊与输入框经 `checkoutLabel()` 优先显示精确标签，无标签时显示 8 位短哈希；`composerFingerprintOf()` 将 `headTag` 纳入签名。工作树列表在「游离 HEAD」标题下的第三行短哈希后显示标签。旧宿主缺少 `headTag` 时，客户端用 `log` 查询该提交 `refs` 中的 `tag:` 补齐，查询失败保持原有显示。
+- **分支树与工具栏签出标签**：标签条目的右键与工具栏「签出」不再因 `tag` 被禁用，也不再拿标签名调用 `checkout`。确认框显示标签名（没有标签名时显示短哈希），确认后按所选标签对象的哈希签出为游离 HEAD，避免误切同名分支。
+- **测试**：`npm test` **207/207** 通过；`tests/api.test.mjs` 新增 lightweight tag / annotated tag / 标签后再提交无标签的 `summary.headTag` 用例。`node --check src/client.js` / `src/index.js`、`git diff --check 59e1535 HEAD` 与 `DSH_HOME=/Users/kanna/.dsh node scripts/ssr-check.mjs`（4/4）通过。
+- **真机验证（macOS，隔离 `DSH_HOME=/tmp/dsh-ide-git-verify/home`，0.4.0-alpha.1 Web，127.0.0.1:64343，插件为当前合并后仓库的链接）**：`scripts/layout-probe.mjs` 11 档视口（1600→380px）通过，带真实仓库的分支树、提交历史与变更数据，全程 0 `pageerror`。另在临时仓库实测 `git checkout <annotated tag object oid>` 可以签出到标签指向的提交。
+- **验证限制**：本轮只对 0.4.0-alpha.1 Web 隔离实例重跑 `layout-probe`，未复跑 0.2.2 / 0.3.0 旧代宿主与桌面 Electron；未在真机上逐项点击验证标签签出对话框，该交互依据合并后的自动化测试与代码审查，`git checkout` 标签对象哈希在临时仓库单独实测。
 
 ## v0.45.1 — 2026-12-24
 
