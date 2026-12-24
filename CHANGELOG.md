@@ -3,6 +3,17 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.45.1 — 2026-12-24
+
+**类型**:fix（Git 面板仓库选择器与输入框统一显示仓库名）
+
+- **仓库选择器显示对齐**：Git 面板顶栏的当前仓库触发器、仓库选择器，以及未绑定仓库时的仓库列表，现在与输入框选择器共用同一套仓库显示映射。主标题优先采用 origin URL 对应的仓库名（无 origin 时回退目录名），目录名仅在两者不同的时候作为小字副行，同一仓库的多个 clone 仍可分辨。Panel 保留分支徽章等元数据；输入框仍只接收 path/name/sub 字段，不新增分支徽章。临时 linked worktree 也补了 origin 字段，能显示仓库名。
+- **测试**：`npm test` **206/206** 通过；新增冒烟测试覆盖 origin 名优先、目录名副行、空/无 origin 回退、目录同名不重复、元数据保留、Panel 三处接入、Composer 字段集不回归及临时 worktree 的 origin。`node --check src/client.js`、`node --check tests/smoke.mjs`、`git diff --check` 与 `DSH_HOME=/Users/kanna/.dsh node scripts/ssr-check.mjs`（4/4）通过。
+- **真机验证（macOS，隔离 `DSH_HOME=/tmp/idegit-display-home`，0.4.0-alpha.1 Web，127.0.0.1:41875）**：四个仓库的目录名 `Back` / `Web` / `Web-fis` / `Back2` 与 origin 仓库名 `WalkManagerServer` / `WalkManagerWeb` / `pw-lib` / `WalkManagerServer` 不同。Panel 触发器显示 `WalkManagerServer · test`；仓库选择器四行主标题均为 origin 名，副行分别为目录名，分支徽章 `test` / `main` / `dev` / `develop` 保留；输入框选择器保持 origin 名 + 目录副行且无分支徽章。搜索 `Back2` 只匹配对应仓库，点选 `WalkManagerWeb` 后面板切换为 `WalkManagerWeb · main`，全程 0 `pageerror`。
+- **验证限制**：本轮只重跑 0.4.0-alpha.1 Web 隔离实例，未重跑旧代宿主与桌面 Electron；本次仅改客户端展示映射，没有新增宿主 API 依赖或改动仓库绑定/路径解析逻辑。
+
+---
+
 ## v0.45.0 — 2026-12-24
 
 **类型**:feat（工作区多目录自动联动、打开仓库支持相对路径；选择器外点/再次点击关闭修正）

@@ -12280,6 +12280,22 @@ window.__ModuleLoader__.load({
             sub.items.map((item, index) => renderItem(item, index, true)))))
     }
 
+    /* Repository selectors lead with the checkout's own repository name (the
+       origin URL basename) and fall back to the directory name. A single
+       directory level becomes a secondary line only when the two differ, so
+       renamed or duplicate clones stay distinguishable. The panel and the
+       composer both feed their rows through this one mapping. */
+    function repoPickerOptions(repos) {
+      return (Array.isArray(repos) ? repos : []).map((repo) => {
+        const dirName = baseNameOf(repo.path)
+        const displayName = typeof repo.origin === 'string' && repo.origin !== '' ? repo.origin : dirName
+        return Object.assign({}, repo, {
+          name: displayName,
+          sub: dirName !== displayName ? dirName : undefined,
+        })
+      })
+    }
+
     /* Searchable picker body shared by the panel header switchers and the
        composer pills. It owns no positioning: the panel renders it as a
        ContextMenu body, the composer inside its own .dig-cs-menu. Repositories
@@ -18519,11 +18535,13 @@ window.__ModuleLoader__.load({
         const origin = summary === null ? '' : summary.origin
         headerRepos = repoOptions.concat([{
           path: repoRoot,
+          origin: origin !== undefined && origin !== null ? origin : '',
           name: origin !== undefined && origin !== null && origin !== '' ? origin : baseNameOf(repoRoot),
           branch: branches === null ? null : branches.branch,
           worktree: true,
         }])
       }
+      const repoChoices = repoPickerOptions(headerRepos)
       const dirty = summary === null ? 0 : summary.changes.staged.length + summary.changes.unstaged.length + summary.changes.untracked.length + summary.changes.conflicted.length
       /* Every path "Discard All Changes" will touch: staged and unstaged
          tracked paths (deduped) plus untracked. Conflicts are excluded. */
@@ -18568,7 +18586,7 @@ window.__ModuleLoader__.load({
       const repoTopBar = E('div', { className: 'dig-topbar' },
         viewModeButton,
         E(RepoSelect, {
-          t: t, repos: headerRepos, value: repoRoot,
+          t: t, repos: repoChoices, value: repoRoot,
           loading: repoState === null,
           onOpenMenu: openRepoMenu,
         }),
@@ -19252,7 +19270,7 @@ window.__ModuleLoader__.load({
         }))
       } else if (repoRoot === null) {
         body = E('div', { className: 'dig-body', ref: bodyRef }, E(RepoPicker, {
-          t: t, cwd: cwd === undefined ? '' : cwd, repos: repoOptions, onPick: pickRepo, onOpenRepo: openManualRepo,
+          t: t, cwd: cwd === undefined ? '' : cwd, repos: repoChoices, onPick: pickRepo, onOpenRepo: openManualRepo,
         }))
       } else if (view === 'worktrees') {
         body = E('div', { className: 'dig-body dig-body-worktrees', ref: bodyRef }, E(WorktreesPane, {
@@ -19328,7 +19346,7 @@ window.__ModuleLoader__.load({
             key: picker.kind,
             mode: picker.kind,
             t: t,
-            repos: picker.kind === 'repo' ? headerRepos : [],
+            repos: picker.kind === 'repo' ? repoChoices : [],
             branches: picker.kind === 'branch' ? branchList : [],
             current: picker.kind === 'repo' ? repoRoot : (branches === null ? '' : branches.branch),
             onOpenRepo: picker.kind === 'repo' ? openManualRepo : undefined,
@@ -21547,15 +21565,9 @@ window.__ModuleLoader__.load({
             key: 'composer-repo',
             mode: 'repo',
             t: t,
-            repos: data.repos.map((row) => {
-              const dirName = baseNameOf(row.path)
-              const displayName = row.origin !== undefined && row.origin !== '' ? row.origin : dirName
-              return {
-                path: row.path,
-                name: displayName,
-                sub: dirName !== displayName ? dirName : undefined,
-              }
-            }),
+            /* The composer picker shows only the display fields it has always
+               consumed: no branch badge or kind metadata from the scan row. */
+            repos: repoPickerOptions(data.repos).map((row) => ({ path: row.path, name: row.name, sub: row.sub })),
             current: repoRoot,
             onOpenRepo: openManualRepo,
             onPick: (path) => pickRepoRoot(path),

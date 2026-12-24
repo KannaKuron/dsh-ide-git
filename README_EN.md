@@ -165,7 +165,7 @@ The action rail is a vertical strip on the left in the bottom workbench and a ho
 
 ### Git in the composer
 
-The composer toolbar has repository / branch capsules with coloured counts for uncommitted, pullable, and unpushed changes. Clicking one opens a searchable switcher: repositories filter by name, path, clone directory, or current branch; branches fold on `/` into a folder tree, filter as you type, and support arrow keys + Enter. In a multi-repo workspace both sides switch, and the panel follows live; you can turn this off in settings (on by default).
+The composer toolbar has repository / branch capsules with coloured counts for uncommitted, pullable, and unpushed changes. Clicking one opens a searchable switcher: each repository leads with the name derived from its origin URL (falling back to the directory name), with a different directory name shown as a subline and the full path in the tooltip; repositories filter by name, path, clone directory, or current branch. The panel and composer selectors use the same display logic; branches fold on `/` into a folder tree, filter as you type, and support arrow keys + Enter. In a multi-repo workspace both sides switch, and the panel follows live; you can turn this off in settings (on by default).
 
 The coloured change counts (`±N` / `+N −N`) are themselves a Show diff entry: click to open the Git panel on the first uncommitted file's diff; with no usable right sidebar the control is disabled with a reason. The switcher footer accepts a path relative to the session directory or an absolute path to add a repository outside the workspace and remembers the last 8 per session. The plugin prewarms the first screen when you switch to a new session.
 

@@ -977,8 +977,10 @@ test('the tree toggle is reachable again after it was folded', () => {
     'the current root stays a header option even when the workspace scan does not know it')
   assert.match(client, /repo\.path === repoRoot && branches !== null \? Object\.assign\(\{\}, repo, \{ branch: branches\.branch \}\) : repo/,
     'the repo label follows the live HEAD after a checkout instead of the branch the scan listed')
-  assert.match(client, /t: t, repos: headerRepos, value: repoRoot/,
-    'the repo switcher reads the header options, not the raw scan')
+  assert.match(client, /const repoChoices = repoPickerOptions\(headerRepos\)/,
+    'the header options are mapped to repository names before display')
+  assert.match(client, /t: t, repos: repoChoices, value: repoRoot/,
+    'the repo switcher reads the display rows built from the header options, not the raw scan')
   assert.match(client, /body-worktrees/,
     'the worktree view has its own body class for the layout probe and styles')
   assert.match(client, /action\.available !== false/, 'an action this mount cannot perform is not rendered at all')
@@ -3053,6 +3055,46 @@ test('repo and branch switchers search on type and fold slash namespaces (v0.27.
   assert.match(pickSearch, /background:transparent/, 'the sticky search strip paints no extra surface')
   const pickInput = cssRule('.dig-pick-input')
   assert.match(pickInput, /background:transparent/, 'the search field is glass over the menu, not a white box')
+})
+
+test('panel and composer repo pickers share origin-name labels with the directory as a subline', () => {
+  const start = client.indexOf('function repoPickerOptions(repos)')
+  const end = client.indexOf('\n    /* Searchable picker body', start)
+  assert.ok(start >= 0 && end > start, 'the shared repo display mapping must exist before SearchPicker')
+  const mapRows = new Function('baseNameOf', client.slice(start, end) + '\nreturn repoPickerOptions')(
+    (value) => value.replace(/\/+$/, '').split('/').pop())
+  const mapped = mapRows([
+    { path: '/work/Back', name: 'Back', origin: 'WalkManagerServer', branch: 'test', kind: 'workspace' },
+    { path: '/work/plain', name: 'plain', origin: '', branch: 'main', kind: 'workspace' },
+    { path: '/work/same', name: 'same', origin: 'same', branch: null, kind: 'manual' },
+    { path: '/work/null-origin', name: 'null-origin', origin: null, branch: null, kind: 'manual' },
+  ])
+  assert.deepEqual(mapped.map((row) => ({ name: row.name, sub: row.sub })), [
+    { name: 'WalkManagerServer', sub: 'Back' },
+    { name: 'plain', sub: undefined },
+    { name: 'same', sub: undefined },
+    { name: 'null-origin', sub: undefined },
+  ], 'origin name leads; only a different directory becomes the secondary line')
+  assert.equal(mapped[0].path, '/work/Back')
+  assert.equal(mapped[0].branch, 'test')
+  assert.equal(mapped[0].kind, 'workspace', 'display mapping must not drop picker metadata')
+  assert.equal(typeof mapped[0].sub, 'string')
+  assert.equal(mapped[1].sub, undefined, 'a matching directory is not repeated')
+
+  assert.match(client, /const repoChoices = repoPickerOptions\(headerRepos\)/,
+    'the panel derives its display rows from header options')
+  assert.match(client, /t: t, repos: repoChoices, value: repoRoot/,
+    'the panel trigger reads the shared display rows')
+  assert.match(client, /repos: picker\.kind === 'repo' \? repoChoices : \[\]/,
+    'the panel picker reads the shared display rows')
+  assert.match(client, /t: t, cwd: cwd === undefined \? '' : cwd, repos: repoChoices, onPick: pickRepo, onOpenRepo: openManualRepo/,
+    'the no-binding repo picker reads the shared display rows')
+  assert.match(client, /repos: repoPickerOptions\(data\.repos\)\.map\(\(row\) => \(\{ path: row\.path, name: row\.name, sub: row\.sub \}\)\)/,
+    'the composer picker uses the shared display mapping without exposing panel-only metadata')
+  assert.equal(client.includes("const displayName = row.origin !== undefined && row.origin !== '' ? row.origin : dirName"), false,
+    'the composer must not keep a second copy of the display logic')
+  assert.match(client, /origin: origin !== undefined && origin !== null \? origin : '',/,
+    'a transient worktree row carries its origin so the shared mapping can name it')
 })
 
 test('repo binding and patch headers resolve the workspace checkout and quoted paths (issues #30/#31)', () => {

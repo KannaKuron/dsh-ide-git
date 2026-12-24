@@ -108,7 +108,7 @@
 - **提交详情底坞是已打开标签**：Panel 维护 `openedPaths`，只由 `openDetailFile` 按首次打开顺序追加并去重；切换仓库、选择另一提交、关闭详情时清空。底坞只把 `openedPaths` 映射到当前提交的文件，空时不渲染按钮；左侧列表仍列出该提交的全部文件。点击底坞标签或左侧文件都走 `openDetailFile`。
 - **提交详情预览**：`CommitDetail` 的 `content` 状态必须带 `path`，只有 `content.path === selectedFile.path` 时的 `currentContent` 才可信；创建 blob URL 的 effect 必须先检查 path 与 `status === 'ready'`，请求带 sequence 防迟到。否则切到 PDF 时会用上一文件的 base64/kind 配新路径生成 PDF blob，Chromium PDF viewer 会接管顶层页面。文本走 `request('diff',{hash,path})`，非文本走 `commitFile` 的 base64 → 同源 blob URL → `img` / `iframe` / `audio` / `video`；未知二进制明确提示不支持的预览类型。该窗口与工作区 diff 的普通浮窗共用 `FloatWindow` 的非模态外壳。
 
-24. **仓库 / 分支选择器的指针与点击契约**。Panel 顶栏的 repo / branch trigger 都带 `data-dig-picker-trigger`；`openPickerAt` 以触发器底边下方 4px 为菜单锚点,不按鼠标坐标为左上角,避免菜单盖住胶囊导致再次点击落进菜单；`ContextMenu` 在 document 捕获阶段处理外部 `pointerdown`，菜单外的普通点击立即关闭，命中 trigger 时让行给随后的 click 决定——同 kind 再点关闭，不同 kind 直接切换。不要在 pointerdown 先关闭 picker 再靠 click 重开（会造成无法 toggle 或点了又弹开）；Composer 自管的菜单仍由 rootRef 的 mousedown 边界关闭。
+24. **仓库 / 分支选择器的指针与点击契约**。Panel 顶栏的 repo / branch trigger 都带 `data-dig-picker-trigger`；`openPickerAt` 以触发器底边下方 4px 为菜单锚点,不按鼠标坐标为左上角,避免菜单盖住胶囊导致再次点击落进菜单；`ContextMenu` 在 document 捕获阶段处理外部 `pointerdown`，菜单外的普通点击立即关闭，命中 trigger 时让行给随后的 click 决定——同 kind 再点关闭，不同 kind 直接切换。不要在 pointerdown 先关闭 picker 再靠 click 重开（会造成无法 toggle 或点了又弹开）；Composer 自管的菜单仍由 rootRef 的 mousedown 边界关闭。仓库行统一经 `repoPickerOptions` 映射：`origin`（远端 URL 基名）优先作为仓库名，无 origin 时回退目录名；目录名仅在两者不同时作为 `sub` 小字副行。Panel 的触发器、仓库选择器、无绑定时的 RepoPicker 与 Composer 共用这个映射，不能各写一套。
 
 ## 文档规范
 
