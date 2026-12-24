@@ -20534,7 +20534,7 @@ window.__ModuleLoader__.load({
       ".dig-detail-preview-pane{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}",
       ".dig-detail-files-head{flex:none;padding:10px 12px 6px;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary)}",
       ".dig-detail-side .dig-detail-files{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;overflow:auto;padding:2px 6px 10px}",
-      ".dig-detail-side .dig-row-file{gap:7px;height:30px;padding:0 8px;border-radius:var(--dsw-radius-sm,8px);font-size:12px}",
+      ".dig-detail-side .dig-row-file{flex:none;gap:7px;height:30px;padding:0 8px;border-radius:var(--dsw-radius-sm,8px);font-size:12px}",
       ".dig-detail-side .dig-row-file:hover{background:var(--dsw-alias-interactive-bg-hover)}",
       ".dig-detail-side .dig-row-file:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));outline-offset:-2px}",
       ".dig-detail-file-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
