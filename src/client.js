@@ -9636,6 +9636,13 @@ window.__ModuleLoader__.load({
        fallback at all (same-origin requests are always admitted). */
     let viaRemoteChannel = false
 
+    async function exactLogTag(cwd, repoRoot, head) {
+      const page = await request('log', { cwd, repoRoot, rev: head, limit: 1 })
+      const tip = page.commits[0]
+      const tag = tip?.hash === head && tip.refs.find((ref) => ref.startsWith('tag: '))
+      return tag ? tag.slice(5) : ''
+    }
+
     async function request(method, payload) {
       /* Issue #33: a route call that never settles used to strand the panel in
          its loading state forever — every phase already finished, the list
@@ -9653,7 +9660,15 @@ window.__ModuleLoader__.load({
       }
       if (controller !== null) init.signal = controller.signal
       try {
-        return await send(method, init)
+        const data = await send(method, init)
+        // A running host can still have the pre-headTag summary handler loaded.
+        if (method === 'summary' && data?.detached && data.head && data.headTag == null) {
+          try {
+            const headTag = await exactLogTag(payload.cwd, data.repoRoot, data.head)
+            if (headTag) return { ...data, headTag }
+          } catch { /* The short hash remains usable when history is unavailable. */ }
+        }
+        return data
       } catch (error) {
         if (timedOut === true) {
           const failure = new Error('the host did not answer within ' + String(Math.round(REQUEST_TIMEOUT_MS / 1000)) + 's')
@@ -9941,7 +9956,12 @@ window.__ModuleLoader__.load({
       collect(summary.changes.untracked)
       collect(summary.changes.conflicted)
       rows.sort()
-      return rows.join('|') + '#' + String(summary.head === undefined || summary.head === null ? '' : summary.head)
+      return rows.join('|') + '#' + String(summary.head === undefined || summary.head === null ? '' : summary.head) + '#' + (summary.headTag || '')
+    }
+
+    function checkoutLabel(summary, branch) {
+      if (branch !== 'HEAD' || !summary || !summary.detached) return branch
+      return summary.headTag || (summary.head || '').slice(0, 8) || branch
     }
 
     async function prewarmWorkspace(sessionId, cwd) {
@@ -15819,6 +15839,25 @@ window.__ModuleLoader__.load({
     function WorktreesPane(props) {
       const t = props.t
       const items = Array.isArray(props.worktrees) ? props.worktrees : []
+      const { repoRoot, head, headTag } = props.summary || {}
+      // Linked worktrees share refs. Look up each other detached tip once, only while visible.
+      const otherHeads = Array.from(new Set(items.filter((row) => row.detached && row.head && row.head !== head).map((row) => row.head))).join(' ')
+      const [tags, setTags] = useState(null)
+      useEffect(() => {
+        if (!repoRoot || !otherHeads) return undefined
+        let cancelled = false
+        const load = async () => {
+          const byHead = new Map()
+          for (const oid of otherHeads.split(' ')) {
+            const tag = await exactLogTag(repoRoot, repoRoot, oid).catch(() => '')
+            if (cancelled) return
+            if (tag) byHead.set(oid, tag)
+          }
+          setTags({ repoRoot, byHead })
+        }
+        void load()
+        return () => { cancelled = true }
+      }, [repoRoot, otherHeads])
       const busy = props.busy === true
       const hasPrunable = items.some((item) => item.prunable === true)
       const open = (item) => {
@@ -15855,6 +15894,7 @@ window.__ModuleLoader__.load({
           ? E('div', { className: 'dig-empty' }, t('worktrees.empty'))
           : E('div', { className: 'dig-wt-scroll' }, items.map((item) => {
             const badges = badgesOf(item)
+            const tag = item.detached && item.head && (item.head === head ? headTag : tags?.repoRoot === repoRoot ? tags?.byHead.get(item.head) : '')
             const label = item.detached === true ? t('worktrees.detached') : String(item.branch === undefined || item.branch === '' ? t('worktrees.detached') : item.branch)
             return E('div', {
               key: item.path,
@@ -15871,6 +15911,7 @@ window.__ModuleLoader__.load({
                 E('div', { className: 'dig-wt-path dig-mono', title: item.path }, String(item.path)),
                 E('div', { className: 'dig-wt-meta' },
                   item.head === undefined || item.head === null || item.head === '' ? null : E('span', { className: 'dig-wt-hash dig-mono' }, String(item.head).slice(0, 8)),
+                  tag ? E('span', { className: 'dig-wt-reason', title: tag }, '· ' + tag) : null,
                   item.pruneReason === '' || item.pruneReason === undefined ? null : E('span', { className: 'dig-wt-reason', title: item.pruneReason }, item.pruneReason))),
               E('div', { className: 'dig-wt-row-actions' },
                 E('button', {
@@ -18590,7 +18631,7 @@ window.__ModuleLoader__.load({
           loading: repoState === null,
           onOpenMenu: openRepoMenu,
         }),
-        branches === null || branches.local.length === 0 ? null : E('span', { className: 'dig-select-wrap', title: branches.branch },
+        branches === null || (branches.local.length === 0 && branches.branch !== 'HEAD') ? null : E('span', { className: 'dig-select-wrap', title: checkoutLabel(summary, branches.branch) },
           E(Icon, { name: 'branch', size: 12 }),
           E('button', {
             type: 'button',
@@ -18598,7 +18639,7 @@ window.__ModuleLoader__.load({
             'data-dig-picker-trigger': '',
             onClick: openBranchSwitchMenu,
           },
-            E('span', { className: 'dig-repo-name' }, branches.branch),
+            E('span', { className: 'dig-repo-name' }, checkoutLabel(summary, branches.branch)),
             E(Icon, { name: 'chevron', size: 12 }))),
         summary === null || summary.upstream === null ? null : E('span', { className: 'dig-track' },
           summary.ahead > 0 ? E('span', { className: 'dig-track-ahead' }, '↑' + summary.ahead) : null,
@@ -19275,6 +19316,7 @@ window.__ModuleLoader__.load({
       } else if (view === 'worktrees') {
         body = E('div', { className: 'dig-body dig-body-worktrees', ref: bodyRef }, E(WorktreesPane, {
           t: t,
+          summary: summary,
           worktrees: worktrees,
           busy: busy,
           onBack: () => setView('history'),
@@ -21548,7 +21590,7 @@ window.__ModuleLoader__.load({
           onClick: () => { if (menu !== 'branch') void openBranchMenu(); else setMenu(null) },
         },
           E(Icon, { name: 'branch', size: 13 }),
-          E(ComposerMarqueeName, { text: detached === true ? t('composer.detached') : branchName }),
+          E(ComposerMarqueeName, { text: detached === true ? checkoutLabel(summary, branchName) : branchName }),
           E(Icon, { name: 'chevron', size: 10 })) : null,
         statsNode,
         behind > 0 ? E('span', { className: 'dig-cs-badge dig-cs-behind', title: t('composer.behindHint') }, '↓' + String(behind)) : null,
