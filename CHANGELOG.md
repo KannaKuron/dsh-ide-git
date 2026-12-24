@@ -3,6 +3,19 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.45.0 — 2026-12-24
+
+**类型**:feat（工作区多目录自动联动、打开仓库支持相对路径；选择器外点/再次点击关闭修正）
+
+- **默认环境目录自动联动**：客户端通过可选软注入的官方 `workspaces` 服务读取当前会话所属工作区的 `defaultEnvironmentId`，把对应环境内全部 `kind: 'dir'` 资源加入仓库发现；列表或环境变更时重新计算并重新扫描，缺少环境信息时回退 `WorkspaceView.path`，无服务时保持旧行为。Panel、Composer 与预热共用同一目录集合；首绘缓存以目录集合为签名，变更后旧缓存立即失效。
+- **打开其他仓库支持相对路径**：选择器底部现可输入相对当前会话目录的路径或绝对路径。宿主 `openRepo({ path, cwd })` 以会话 cwd 解析相对路径后仍解析到 `git rev-parse --show-toplevel` 顶层；无 cwd 的相对路径返回 400 `cwd is required for a relative path`。`repos.extraPaths` 同样按 cwd 解析，上限由 20 提高到 64；21 门词典的输入提示同步为“相对或绝对路径”。
+- **仓库 / 分支选择器点击修复**：选择器改为锚定在触发按钮下方，避免以点击坐标为左上角时菜单盖住仓库胶囊右半；`ContextMenu` 的 document 捕获 `pointerdown` 不再抢先把触发器点击当成外点。现在点击菜单外立即关闭，再次点击同一触发器关闭，点击另一个触发器直接切换，Escape 关闭保持不变。
+- **测试**：`npm test` **205/205** 通过；新增默认环境目录选择/去重/回退、目录+手动路径合并、首绘缓存目录签名、相对/绝对与无 cwd 路径解析、选择器触发器放行与锚定断言。`node --check src/client.js` / `src/index.js`、`git diff --check` 与 `scripts/ssr-check.mjs` 通过。
+- **真机验证（macOS，隔离 `DSH_HOME=/tmp/dsh-ide-git-home`，0.4.0-alpha.1 Web，127.0.0.1:41873）**：配置含 `main` 与 `second` 两个目录的默认环境后，仓库选择器不刷新即列出两个仓库；用 `../third` 成功打开并选中默认环境之外的仓库，用绝对路径 `/tmp/dsh-ide-git-work/fourth` 也成功打开并选中，按会话记忆同时保留 `third` / `fourth`。菜单锚定在触发器下方后，真实鼠标再次点击仓库胶囊可关闭，点击侧栏空白、标题、面板空白或其他标签也均立即关闭，0 `pageerror`。
+- **验证限制**：本轮只对 0.4.0-alpha.1 Web 新跑隔离真机；旧代兼容性依据未改动的公开 API、软注入回退与自动化测试；桌面 Electron 与 `dsh-better-sidebar` 底座通道未在本轮单独真机验证。
+
+---
+
 ## v0.44.1 — 2026-12-24
 
 **类型**:fix（适配 DSH 0.4.0-alpha.1 Web 宿主；保留旧代兼容面；窄面板菜单修正）

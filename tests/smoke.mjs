@@ -1901,6 +1901,11 @@ test('the first-paint cache seeds session switches inside one workspace (v0.13.1
     { now: () => 1_000 })
   helpers.writePaintRepos('/w', { repos: [], isRepo: true, cwd: '/w' })
   assert.deepEqual(helpers.readPaintRepos('/w'), { repos: [], isRepo: true, cwd: '/w' }, 'a fresh repos entry reads back')
+  const empty = { repos: [], isRepo: true, cwd: '/w' }
+  helpers.writePaintRepos('/w', empty, ['/a'])
+  assert.deepEqual(helpers.readPaintRepos('/w', ['/a']), empty, 'a matching directory signature hits')
+  assert.equal(helpers.readPaintRepos('/w', ['/a', '/b']), undefined, 'a different directory set misses')
+  assert.equal(helpers.readPaintRepos('/w'), undefined, 'an unscoped read cannot reuse a scoped entry')
   helpers.writePaintPage('/r', { summary: { head: 'x' }, branches: [], commits: [1], hasMore: false })
   assert.equal(helpers.readPaintPage('/r').summary.head, 'x', 'a fresh page entry reads back')
   assert.equal(helpers.readPaintPage('/missing'), undefined, 'an unknown root is a miss')
@@ -3067,7 +3072,7 @@ test('repo binding and patch headers resolve the workspace checkout and quoted p
   assert.equal(repoCore.workspaceRepoOf({ repos: [{ kind: 'workspace', path: '' }] }), null)
   assert.equal((client.match(/const workspace = workspaceRepoOf\(data\)/g) || []).length, 1, 'the shared repo pick helper is the only workspace-row lookup')
   assert.equal((client.match(/repoPickOf\(data,/g) || []).length, 4, 'definition + prewarm, panel and composer all share repoPickOf')
-  assert.equal((client.match(/extraPaths: readManualRepos\(sessionId\)/g) || []).length, 3, 'every repos request carries the session manual list')
+  assert.equal((client.match(/extraPaths: (?:repoExtras|extraPaths)\b/g) || []).length, 3, 'every repos request carries the workspace directories plus the session manual list')
   const patchCore = new Function(coreBetween('/* ---- patch path core ----', '/* ---- end patch path core ----')
     + '; return unquotePatchPath')()
   assert.equal(patchCore('b/plain.txt'), 'b/plain.txt', 'an unquoted path is untouched')
@@ -3077,6 +3082,44 @@ test('repo binding and patch headers resolve the workspace checkout and quoted p
   assert.equal(patchCore('"b/a\\\\b"'), 'b/a\\b', 'an escaped backslash decodes')
   assert.match(client, /const raw = unquotePatchPath\(line\.slice\(4\)\)/, 'splitPatchFiles decodes the +++ header before stripping b/')
   assert.match(client, /current\.path = raw === '\/dev\/null'/, 'the /dev/null sentinel still wins after decoding')
+})
+
+test('workspace directories drive repo discovery and the picker closes from outside or its own trigger', () => {
+  const coreBetween = (startMarker, endMarker) => {
+    const start = client.indexOf(startMarker)
+    const end = client.indexOf(endMarker)
+    assert.ok(start >= 0 && end > start, 'markers must survive: ' + startMarker)
+    return client.slice(start, end)
+  }
+  const workspaceCore = coreBetween(
+    '/* ---- workspace default-environment directories (soft injected) ---- */',
+    'let modelDirectoriesRef = null')
+  assert.match(workspaceCore, /defaultEnvironmentId/, 'directories come from the workspace default environment')
+  assert.match(client, /ctx\.inject\(\['workspaces'\]/, 'the workspace service is soft injected')
+  assert.equal((client.match(/const workspaceDirs = useWorkspaceDirs\(sessionId\)/g) || []).length, 2, 'Panel and Composer subscribe to workspace directories')
+  const dirsOf = (controller) => new Function('controller', workspaceCore
+    .replace('let workspaceControllerRef = null', 'let workspaceControllerRef = controller')
+    + '\nreturn workspaceDirsOf')(controller)
+  const controller = {
+    list: { getSnapshot: () => ({ items: [{ sessionIds: ['s1'], defaultEnvironmentId: 'e1', path: '/legacy' }] }) },
+    environments: { getSnapshot: () => [{ environmentId: 'e1', resources: [
+      { kind: 'dir', path: '/a' }, { kind: 'dir', path: '/b' }, { kind: 'dir', path: '/a' },
+      { kind: 'file', path: '/x' }, { kind: 'dir', path: '' },
+    ] }] },
+  }
+  assert.deepEqual(dirsOf(controller)('s1'), ['/a', '/b'], 'all local directories of the default environment, primary first and deduplicated')
+  assert.deepEqual(dirsOf(controller)('unknown'), [], 'another session is not mapped to this workspace')
+  assert.deepEqual(dirsOf({ list: controller.list, environments: null })('s1'), ['/legacy'], 'a host without environments falls back to workspace.path')
+  assert.deepEqual(dirsOf({ list: { getSnapshot: () => { throw new Error('broken') } }, environments: null })('s1'), [], 'a broken source fails soft')
+  const extrasCore = coreBetween('function repoExtraPathsOf(sessionId, workspaceDirs) {', 'const FAV_KEY')
+  const extrasOf = new Function('readManualRepos', extrasCore + '\nreturn repoExtraPathsOf')(() => ['/b', '/manual', '/manual'])
+  assert.deepEqual(extrasOf('s1', ['/a', '/b', '', '/a']), ['/a', '/b', '/manual'], 'workspace directories lead and manual paths append without duplicates')
+  assert.equal((client.match(/'data-dig-picker-trigger': ''/g) || []).length, 2, 'both header selectors identify themselves as toggles')
+  assert.match(client, /event\.target\.closest\('\[data-dig-picker-trigger\]'\) !== null\) return/, 'the outside-click handler lets the trigger click decide')
+  assert.match(client, /if \(picker !== null && picker\.kind === kind\) \{ setPicker\(null\); return \}/, 'clicking the active selector closes its picker')
+  assert.match(client, /trigger\.left - originX/, 'the picker starts at the trigger left edge')
+  assert.match(client, /trigger\.bottom - originY \+ 4/, 'the picker opens below the trigger instead of covering it')
+  assert.equal((client.match(/request\('openRepo', \{ path: path, cwd: cwd \}\)/g) || []).length, 2, 'both manual-open flows give the host the session cwd')
 })
 
 test('closing a floating diff invalidates pending worktree patches and the dedupe window', () => {

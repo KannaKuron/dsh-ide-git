@@ -10,7 +10,7 @@ import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, rmSync, existsSync, chmodSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import { apply, repoScanCache, REPOS_CACHE_TTL_MS } from '../src/index.js'
@@ -1857,6 +1857,16 @@ test('openRepo validates an absolute checkout and extraPaths appends one manual 
     assert.equal(opened.body.data.repo.kind, 'manual')
     assert.equal(opened.body.data.repo.path, top)
     assert.equal(opened.body.data.repo.branch, 'main')
+    const relativeOpened = await call('openRepo', { path: relative(repo, other), cwd: repo })
+    assert.equal(relativeOpened.status, 200, JSON.stringify(relativeOpened.body))
+    assert.equal(relativeOpened.body.data.repo.path, top, 'a relative path is anchored at the session cwd and resolves the top level')
+    mkdirSync(join(other, 'sub'))
+    const subdirOpened = await call('openRepo', { path: 'sub', cwd: other })
+    assert.equal(subdirOpened.status, 200, JSON.stringify(subdirOpened.body))
+    assert.equal(subdirOpened.body.data.repo.path, top, 'a relative subdirectory still returns the repository top level')
+    const missingCwd = await call('openRepo', { path: 'sub' })
+    assert.equal(missingCwd.status, 400)
+    assert.equal(missingCwd.body.error.message, 'cwd is required for a relative path')
     const invalid = await call('openRepo', { path: plain })
     assert.equal(invalid.status, 409)
     assert.equal(invalid.body.error.code, 'not-a-repo')

@@ -120,7 +120,7 @@ window.__ModuleLoader__.load({
       'repo.switch': '切换仓库',
         'repo.manual': '手动',
         'repo.manualOpen': '打开其他仓库…',
-        'repo.manualPlaceholder': '输入仓库绝对路径',
+        'repo.manualPlaceholder': '输入仓库路径（相对或绝对）',
         'repo.manualAdd': '打开',
       'branch.switch': '切换分支',
       'seg.changes': '变更 {n}',
@@ -565,7 +565,7 @@ window.__ModuleLoader__.load({
       'repo.switch': 'Switch repository',
         'repo.manual': 'manual',
         'repo.manualOpen': 'Open another repository…',
-        'repo.manualPlaceholder': 'Enter an absolute repository path',
+        'repo.manualPlaceholder': 'Enter a repository path (relative or absolute)',
         'repo.manualAdd': 'Open',
       'branch.switch': 'Switch branch',
       'seg.changes': 'Changes {n}',
@@ -1018,7 +1018,7 @@ window.__ModuleLoader__.load({
         'repo.switch': '切換存放庫',
         'repo.manual': '手動',
         'repo.manualOpen': '開啟其他存放庫…',
-        'repo.manualPlaceholder': '輸入存放庫絕對路徑',
+        'repo.manualPlaceholder': '輸入存放庫路徑（相對或絕對）',
         'repo.manualAdd': '開啟',
         'branch.switch': '切換分支',
         'seg.changes': '變更 {n}',
@@ -1463,7 +1463,7 @@ window.__ModuleLoader__.load({
         'repo.switch': '切換版本庫',
         'repo.manual': '手動',
         'repo.manualOpen': '開啟其他版本庫…',
-        'repo.manualPlaceholder': '輸入版本庫絕對路徑',
+        'repo.manualPlaceholder': '輸入版本庫路徑（相對或絕對）',
         'repo.manualAdd': '開啟',
         'branch.switch': '切換分支',
         'seg.changes': '變更 {n}',
@@ -1908,7 +1908,7 @@ window.__ModuleLoader__.load({
         'repo.switch': '切換存放庫',
         'repo.manual': '手動',
         'repo.manualOpen': '開啟其他存放庫…',
-        'repo.manualPlaceholder': '輸入存放庫絕對路徑',
+        'repo.manualPlaceholder': '輸入存放庫路徑（相對或絕對）',
         'repo.manualAdd': '開啟',
         'branch.switch': '切換分支',
         'seg.changes': '變更 {n}',
@@ -2353,7 +2353,7 @@ window.__ModuleLoader__.load({
         'repo.switch': 'リポジトリを切り替え',
         'repo.manual': '手動',
         'repo.manualOpen': '別のリポジトリを開く…',
-        'repo.manualPlaceholder': 'リポジトリの絶対パスを入力',
+        'repo.manualPlaceholder': 'リポジトリのパスを入力（相対または絶対）',
         'repo.manualAdd': '開く',
         'branch.switch': 'ブランチを切り替え',
         'seg.changes': '変更 {n}',
@@ -2798,7 +2798,7 @@ window.__ModuleLoader__.load({
         'repo.switch': '저장소 전환',
         'repo.manual': '수동',
         'repo.manualOpen': '다른 저장소 열기…',
-        'repo.manualPlaceholder': '저장소의 절대 경로 입력',
+        'repo.manualPlaceholder': '저장소 경로 입력 (상대 또는 절대)',
         'repo.manualAdd': '열기',
         'branch.switch': '브랜치 전환',
         'seg.changes': '변경 {n}',
@@ -3243,7 +3243,7 @@ window.__ModuleLoader__.load({
         'repo.switch': 'Repository wechseln',
         'repo.manual': 'manuell',
         'repo.manualOpen': 'Anderes Repository öffnen…',
-        'repo.manualPlaceholder': 'Absoluten Repository-Pfad eingeben',
+        'repo.manualPlaceholder': 'Repository-Pfad eingeben (relativ oder absolut)',
         'repo.manualAdd': 'Öffnen',
         'branch.switch': 'Branch wechseln',
         'seg.changes': 'Änderungen {n}',
@@ -3688,7 +3688,7 @@ window.__ModuleLoader__.load({
         'repo.switch': 'Changer de dépôt',
         'repo.manual': 'manuel',
         'repo.manualOpen': 'Ouvrir un autre dépôt…',
-        'repo.manualPlaceholder': 'Saisir le chemin absolu du dépôt',
+        'repo.manualPlaceholder': 'Saisir le chemin du dépôt (relatif ou absolu)',
         'repo.manualAdd': 'Ouvrir',
         'branch.switch': 'Changer de branche',
         'seg.changes': 'Modifications {n}',
@@ -4133,7 +4133,7 @@ window.__ModuleLoader__.load({
         'repo.switch': 'Сменить репозиторий',
         'repo.manual': 'вручную',
         'repo.manualOpen': 'Открыть другой репозиторий…',
-        'repo.manualPlaceholder': 'Введите абсолютный путь к репозиторию',
+        'repo.manualPlaceholder': 'Введите путь к репозиторию (относительный или абсолютный)',
         'repo.manualAdd': 'Открыть',
         'branch.switch': 'Сменить ветку',
         'seg.changes': 'Изменения {n}',
@@ -4578,7 +4578,7 @@ window.__ModuleLoader__.load({
         'repo.switch': 'Trocar de repositório',
         'repo.manual': 'manual',
         'repo.manualOpen': 'Abrir outro repositório…',
-        'repo.manualPlaceholder': 'Digite o caminho absoluto do repositório',
+        'repo.manualPlaceholder': 'Digite o caminho do repositório (relativo ou absoluto)',
         'repo.manualAdd': 'Abrir',
         'branch.switch': 'Trocar de branch',
         'seg.changes': 'Alterações {n}',
@@ -5023,7 +5023,7 @@ window.__ModuleLoader__.load({
         'repo.switch': 'Cambia repository',
         'repo.manual': 'manuale',
         'repo.manualOpen': 'Apri un altro repository…',
-        'repo.manualPlaceholder': 'Inserisci il percorso assoluto del repository',
+        'repo.manualPlaceholder': 'Inserisci il percorso del repository (relativo o assoluto)',
         'repo.manualAdd': 'Apri',
         'branch.switch': 'Cambia branch',
         'seg.changes': 'Modifiche {n}',
@@ -5468,7 +5468,7 @@ window.__ModuleLoader__.load({
         'repo.switch': 'Wissel van repository',
         'repo.manual': 'handmatig',
         'repo.manualOpen': 'Een andere repository openen…',
-        'repo.manualPlaceholder': 'Voer het absolute pad van de repository in',
+        'repo.manualPlaceholder': 'Voer het pad van de repository in (relatief of absoluut)',
         'repo.manualAdd': 'Openen',
         'branch.switch': 'Wissel van branch',
         'seg.changes': 'Wijzigingen {n}',
@@ -5913,7 +5913,7 @@ window.__ModuleLoader__.load({
         'repo.switch': 'Zmień repozytorium',
         'repo.manual': 'ręcznie',
         'repo.manualOpen': 'Otwórz inne repozytorium…',
-        'repo.manualPlaceholder': 'Wpisz bezwzględną ścieżkę repozytorium',
+        'repo.manualPlaceholder': 'Wpisz ścieżkę repozytorium (względną lub bezwzględną)',
         'repo.manualAdd': 'Otwórz',
         'branch.switch': 'Zmień gałąź',
         'seg.changes': 'Zmiany {n}',
@@ -6358,7 +6358,7 @@ window.__ModuleLoader__.load({
         'repo.switch': 'Byt arkiv',
         'repo.manual': 'manuell',
         'repo.manualOpen': 'Öppna ett annat arkiv…',
-        'repo.manualPlaceholder': 'Ange arkivets absoluta sökväg',
+        'repo.manualPlaceholder': 'Ange arkivets sökväg (relativ eller absolut)',
         'repo.manualAdd': 'Öppna',
         'branch.switch': 'Byt gren',
         'seg.changes': 'Ändringar {n}',
@@ -6803,7 +6803,7 @@ window.__ModuleLoader__.load({
         'repo.switch': 'Depoyu değiştir',
         'repo.manual': 'elle',
         'repo.manualOpen': 'Başka bir depo aç…',
-        'repo.manualPlaceholder': 'Deponun mutlak yolunu girin',
+        'repo.manualPlaceholder': 'Depo yolu girin (göreli veya mutlak)',
         'repo.manualAdd': 'Aç',
         'branch.switch': 'Dalı değiştir',
         'seg.changes': 'Değişiklikler {n}',
@@ -7248,7 +7248,7 @@ window.__ModuleLoader__.load({
         'repo.switch': 'Ganti repositori',
         'repo.manual': 'manual',
         'repo.manualOpen': 'Buka repositori lain…',
-        'repo.manualPlaceholder': 'Masukkan jalur absolut repositori',
+        'repo.manualPlaceholder': 'Masukkan jalur repositori (relatif atau absolut)',
         'repo.manualAdd': 'Buka',
         'branch.switch': 'Ganti branch',
         'seg.changes': 'Perubahan {n}',
@@ -7693,7 +7693,7 @@ window.__ModuleLoader__.load({
         'repo.switch': 'Chuyển kho',
         'repo.manual': 'thủ công',
         'repo.manualOpen': 'Mở kho khác…',
-        'repo.manualPlaceholder': 'Nhập đường dẫn tuyệt đối của kho',
+        'repo.manualPlaceholder': 'Nhập đường dẫn kho (tương đối hoặc tuyệt đối)',
         'repo.manualAdd': 'Mở',
         'branch.switch': 'Chuyển nhánh',
         'seg.changes': 'Thay đổi {n}',
@@ -8138,7 +8138,7 @@ window.__ModuleLoader__.load({
         'repo.switch': 'تبديل المستودع',
         'repo.manual': 'يدوي',
         'repo.manualOpen': 'فتح مستودع آخر…',
-        'repo.manualPlaceholder': 'أدخل المسار المطلق للمستودع',
+        'repo.manualPlaceholder': 'أدخل مسار المستودع (نسبي أو مطلق)',
         'repo.manualAdd': 'فتح',
         'branch.switch': 'تبديل الفرع',
         'seg.changes': 'التغييرات {n}',
@@ -8583,7 +8583,7 @@ window.__ModuleLoader__.load({
         'repo.switch': 'रिपॉज़िटरी बदलें',
         'repo.manual': 'मैन्युअल',
         'repo.manualOpen': 'दूसरा रिपॉज़िटरी खोलें…',
-        'repo.manualPlaceholder': 'रिपॉज़िटरी का पूर्ण पथ दर्ज करें',
+        'repo.manualPlaceholder': 'रिपॉज़िटरी का पथ दर्ज करें (सापेक्ष या निरपेक्ष)',
         'repo.manualAdd': 'खोलें',
         'branch.switch': 'शाखा बदलें',
         'seg.changes': 'परिवर्तन {n}',
@@ -9028,7 +9028,7 @@ window.__ModuleLoader__.load({
         'repo.switch': 'สลับรีโพซิทอรี',
         'repo.manual': 'ด้วยตนเอง',
         'repo.manualOpen': 'เปิดที่เก็บอื่น…',
-        'repo.manualPlaceholder': 'ป้อนพาธแบบเต็มของที่เก็บ',
+        'repo.manualPlaceholder': 'ป้อนพาธที่เก็บ (แบบสัมพัทธ์หรือแบบเต็ม)',
         'repo.manualAdd': 'เปิด',
         'branch.switch': 'สลับแบรนช์',
         'seg.changes': 'การเปลี่ยนแปลง {n}',
@@ -9786,15 +9786,23 @@ window.__ModuleLoader__.load({
       } catch (error) { void error }
     }
 
-    function readPaintRepos(cwd) {
+    /* The scan result depends on the workspace directory set, which can change
+       while a session lives. Store that input signature with the entry so a
+       cached answer for an older directory set is not mistaken for a hit. */
+    function paintExtrasKey(extraPaths) {
+      return JSON.stringify(Array.isArray(extraPaths) ? extraPaths : [])
+    }
+
+    function readPaintRepos(cwd, extraPaths) {
       hydratePaint()
       const entry = paintRepos.get(cwd)
       if (entry === undefined || Date.now() - entry.at > PAINT_REPOS_TTL_MS) return undefined
+      if (entry.extraKey !== paintExtrasKey(extraPaths)) return undefined
       return entry.data
     }
 
-    function writePaintRepos(cwd, data) {
-      paintRepos.set(cwd, { at: Date.now(), data: data })
+    function writePaintRepos(cwd, data, extraPaths) {
+      paintRepos.set(cwd, { at: Date.now(), data: data, extraKey: paintExtrasKey(extraPaths) })
       if (paintRepos.size > 16) paintRepos.delete(paintRepos.keys().next().value)
       persistPaint()
     }
@@ -9939,13 +9947,14 @@ window.__ModuleLoader__.load({
     async function prewarmWorkspace(sessionId, cwd) {
       const generation = ++prewarmGeneration
       try {
-        let data = readPaintRepos(cwd)
+        const extraPaths = repoExtraPathsOf(sessionId, workspaceDirsOf(sessionId))
+        let data = readPaintRepos(cwd, extraPaths)
         if (data === undefined) {
-          data = await request('repos', { cwd: cwd, extraPaths: readManualRepos(sessionId) })
+          data = await request('repos', { cwd: cwd, extraPaths: extraPaths })
           /* A newer switch arrived while this scan ran: drop the stale
              result on the floor instead of writing and fetching on. */
           if (generation !== prewarmGeneration) return
-          writePaintRepos(cwd, data)
+          writePaintRepos(cwd, data, extraPaths)
         }
         const pick = prewarmPickOf(sessionId, cwd, data)
         if (pick === null || readPaintPage(pick) !== undefined) return
@@ -10007,7 +10016,7 @@ window.__ModuleLoader__.load({
         if (typeof cwd !== 'string' || cwd === '') return
         /* Skip everything when BOTH cache layers already cover what the panel
            would paint: repos fresh AND the pick's page kept warm. */
-        const cachedRepos = readPaintRepos(cwd)
+        const cachedRepos = readPaintRepos(cwd, repoExtraPathsOf(sessionId, workspaceDirsOf(sessionId)))
         if (cachedRepos !== undefined) {
           const pick = prewarmPickOf(sessionId, cwd, cachedRepos)
           if (pick !== null && readPaintPage(pick) !== undefined) return
@@ -10164,6 +10173,26 @@ window.__ModuleLoader__.load({
         next[sessionId] = [repoPath].concat(current.filter((entry) => entry !== repoPath)).slice(0, MANUAL_REPO_LIMIT)
         window.localStorage.setItem(MANUAL_REPO_KEY, JSON.stringify(next))
       } catch (error) { void error }
+    }
+
+    /** The discovery inputs for a session: every local directory of its
+     *  workspace (default environment, primary first) plus its manually opened
+     *  repositories. Exact duplicates collapse; the host still canonicalizes
+     *  paths and prefers scanned rows when merging. */
+    function repoExtraPathsOf(sessionId, workspaceDirs) {
+      const seen = new Set()
+      const out = []
+      for (const value of workspaceDirs === undefined ? [] : workspaceDirs) {
+        if (typeof value !== 'string' || value === '' || seen.has(value)) continue
+        seen.add(value)
+        out.push(value)
+      }
+      for (const value of readManualRepos(sessionId)) {
+        if (seen.has(value)) continue
+        seen.add(value)
+        out.push(value)
+      }
+      return out
     }
 
     const FAV_KEY = 'dsh-ide-git.favorites.v1'
@@ -12167,6 +12196,11 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         const onDown = (event) => {
           if (ref.current !== null && ref.current.contains(event.target)) return
+          /* The header's repo/branch triggers own their toggling. Swallowing
+             their pointerdown lets the following click decide (open, switch,
+             or close the same picker) instead of closing here and reopening. */
+          if (event.target !== null && event.target !== undefined && typeof event.target.closest === 'function'
+            && event.target.closest('[data-dig-picker-trigger]') !== null) return
           closeRef.current()
         }
         const onKey = (event) => { if (event.key === 'Escape') closeRef.current() }
@@ -13547,11 +13581,11 @@ window.__ModuleLoader__.load({
         E('div', { className: 'dig-loadtrace-detail', title: detail }, detail))
     }
 
-    /* “Open another repository…” (issue #29): the host only scans the
-       workspace tree, so a checkout elsewhere needs one typed absolute path.
-       The host resolves the path to its top level and the caller merges the
-       resulting row into the picker. Local busy/error state keeps a bad path
-       next to the field instead of closing the menu over a banner. */
+    /* “Open another repository…” (issue #29): the host resolves a typed
+       absolute path, or a path relative to the session directory, to its
+       repository top level and the caller merges the resulting row into the
+       picker. Local busy/error state keeps a bad path next to the field
+       instead of closing the menu over a banner. */
     function ManualRepoEntry(props) {
       const t = props.t
       const [open, setOpen] = useState(false)
@@ -13650,6 +13684,7 @@ window.__ModuleLoader__.load({
         E('button', {
           type: 'button',
           className: 'dig-select dig-select-btn dig-select-repo',
+          'data-dig-picker-trigger': '',
           onClick: props.onOpenMenu,
         },
           E('span', { className: 'dig-repo-name' },
@@ -16310,6 +16345,9 @@ window.__ModuleLoader__.load({
       const scopeCwd = typeof scope.cwd === 'string' && scope.cwd !== '' ? scope.cwd : undefined
       const sessionId = typeof scope.sessionId === 'string' ? scope.sessionId : 'default'
       const cwd = useSessionCwd(props.ctx, sessionId, scopeCwd)
+      const workspaceDirs = useWorkspaceDirs(sessionId)
+      const repoExtras = repoExtraPathsOf(sessionId, workspaceDirs)
+      const repoExtrasKey = JSON.stringify(repoExtras)
       const hostRef = useRef(null)
       const railHostRef = useRef(null)
       const [size, setSize] = useState({ width: 0, height: 0 })
@@ -16838,7 +16876,7 @@ window.__ModuleLoader__.load({
           rememberPaintRoot(cwd, pick)
           return pick
         }
-        const cached = readPaintRepos(cwd)
+        const cached = readPaintRepos(cwd, repoExtras)
         if (cached !== undefined) apply(cached, readPaintRoot(cwd))
         /* A cache hit paints the picker at once, so the background re-scan is
            not a user-visible wait and does not open a trace. A cold scan does:
@@ -16846,9 +16884,9 @@ window.__ModuleLoader__.load({
         const trace = cached === undefined ? beginTrace('repos', false) : null
         void (async () => {
           try {
-            const data = await request('repos', { cwd: cwd, extraPaths: readManualRepos(sessionId) })
+            const data = await request('repos', { cwd: cwd, extraPaths: repoExtras })
             if (cancelled) return
-            writePaintRepos(cwd, data)
+            writePaintRepos(cwd, data, repoExtras)
             apply(data, readPaintRoot(cwd))
           } catch (caught) {
             if (!cancelled) { setErrorCode(null); setError(caught instanceof Error ? caught.message : String(caught)) }
@@ -16857,7 +16895,7 @@ window.__ModuleLoader__.load({
           }
         })()
         return () => { cancelled = true }
-      }, [cwd, sessionId, tick, beginTrace, endTrace])
+      }, [cwd, sessionId, tick, beginTrace, endTrace, repoExtrasKey])
 
       /* Changes view state, lifted out of ChangesPanel so the "..." menu (a
          rail action, invariant 14) can drive the same groupBy and the sort
@@ -17232,7 +17270,7 @@ window.__ModuleLoader__.load({
          remembered-manual list both know it. The host has already validated
          the path; a bad one rejects and stays as an inline picker error. */
       const openManualRepo = useCallback(async (path) => {
-        const result = await request('openRepo', { path: path })
+        const result = await request('openRepo', { path: path, cwd: cwd })
         const row = result !== null && typeof result === 'object' ? result.repo : null
         if (row === null || typeof row.path !== 'string' || row.path === '') throw new Error('the host did not return a repository')
         setRepoState((state) => {
@@ -17244,7 +17282,7 @@ window.__ModuleLoader__.load({
         pickRepo(row.path)
         setPicker(null)
         return row
-      }, [sessionId, pickRepo])
+      }, [sessionId, cwd, pickRepo])
 
       /* The composer status pill and this panel are separate trees; when the
          pill (or any other seat) switches the repository or the branch, this
@@ -17538,17 +17576,27 @@ window.__ModuleLoader__.load({
          of a fixed item list. Keeping it separate means the generic context
          menus do not grow search state they never use. */
       const openPickerAt = useCallback((event, kind) => {
+        if (picker !== null && picker.kind === kind) { setPicker(null); return }
         const element = hostRef.current
         const rect = element === null ? null : element.getBoundingClientRect()
+        /* Anchor under the trigger, not at the pointer: a menu starting at the
+           click point covers the right half of the capsule, so the next press
+           lands inside the menu instead of toggling it closed. */
+        const trigger = event !== null && event !== undefined && event.currentTarget !== null && event.currentTarget !== undefined
+          && typeof event.currentTarget.getBoundingClientRect === 'function'
+          ? event.currentTarget.getBoundingClientRect()
+          : null
+        const originX = rect === null ? 0 : rect.left
+        const originY = rect === null ? 0 : rect.top
         setMenu(null)
         setPicker({
           kind: kind,
-          x: event.clientX - (rect === null ? 0 : rect.left),
-          y: event.clientY - (rect === null ? 0 : rect.top),
+          x: trigger === null ? event.clientX - originX : trigger.left - originX,
+          y: trigger === null ? event.clientY - originY : trigger.bottom - originY + 4,
           boundsWidth: rect === null ? 0 : Math.round(rect.width),
           boundsHeight: rect === null ? 0 : Math.round(rect.height),
         })
-      }, [])
+      }, [picker])
 
       /* ---------- toast plumbing ---------- */
       /* Declared BEFORE the context menus on purpose: the send-to-chat bindings
@@ -18529,6 +18577,7 @@ window.__ModuleLoader__.load({
           E('button', {
             type: 'button',
             className: 'dig-select dig-select-btn dig-select-branch',
+            'data-dig-picker-trigger': '',
             onClick: openBranchSwitchMenu,
           },
             E('span', { className: 'dig-repo-name' }, branches.branch),
@@ -20895,6 +20944,97 @@ window.__ModuleLoader__.load({
       }
       return ''
     }
+    /* ---- workspace default-environment directories (soft injected) ---- */
+    /* WorkspaceView.sessionIds identifies the workspace; the directory list
+       lives on its default EnvironmentView. Both stores publish through the
+       workspaces service; a host without that service leaves the ref null and
+       every component falls back to the session cwd. */
+    let workspaceControllerRef = null
+    const workspaceSubs = new Set()
+
+    function sameWorkspaceDirs(left, right) {
+      if (left.length !== right.length) return false
+      for (let index = 0; index < left.length; index += 1) {
+        if (left[index] !== right[index]) return false
+      }
+      return true
+    }
+
+    function workspaceDirsOf(sessionId) {
+      const controller = workspaceControllerRef
+      if (controller === null || controller === undefined) return []
+      try {
+        const snapshot = typeof controller.list.getSnapshot === 'function' ? controller.list.getSnapshot() : null
+        const items = snapshot !== null && typeof snapshot === 'object' && Array.isArray(snapshot.items) ? snapshot.items : []
+        let workspace = null
+        for (const item of items) {
+          if (item === null || typeof item !== 'object') continue
+          if (!Array.isArray(item.sessionIds) || item.sessionIds.indexOf(sessionId) < 0) continue
+          workspace = item
+          break
+        }
+        if (workspace === null) return []
+        const environments = controller.environments
+        const rows = environments !== null && environments !== undefined && typeof environments.getSnapshot === 'function'
+          ? environments.getSnapshot()
+          : null
+        if (Array.isArray(rows)) {
+          let environment = null
+          for (const row of rows) {
+            if (row !== null && typeof row === 'object' && row.environmentId === workspace.defaultEnvironmentId) { environment = row; break }
+          }
+          const resources = environment === null ? null : environment.resources
+          if (Array.isArray(resources)) {
+            const dirs = []
+            const seen = new Set()
+            for (const resource of resources) {
+              if (resource === null || typeof resource !== 'object' || resource.kind !== 'dir') continue
+              if (typeof resource.path !== 'string' || resource.path === '' || seen.has(resource.path)) continue
+              seen.add(resource.path)
+              dirs.push(resource.path)
+            }
+            if (dirs.length > 0) return dirs
+          }
+        }
+        return typeof workspace.path === 'string' && workspace.path !== '' ? [workspace.path] : []
+      } catch (error) { void error; return [] }
+    }
+
+    function useWorkspaceDirs(sessionId) {
+      const [injectVersion, setInjectVersion] = useState(0)
+      const [dirs, setDirs] = useState(() => workspaceDirsOf(sessionId))
+      useEffect(() => {
+        const bump = () => setInjectVersion((value) => value + 1)
+        workspaceSubs.add(bump)
+        return () => { workspaceSubs.delete(bump) }
+      }, [])
+      useEffect(() => {
+        let stopped = false
+        const sync = () => {
+          if (stopped) return
+          const next = workspaceDirsOf(sessionId)
+          setDirs((previous) => (sameWorkspaceDirs(previous, next) ? previous : next))
+        }
+        sync()
+        const controller = workspaceControllerRef
+        const disposers = []
+        if (controller !== null && controller !== undefined) {
+          for (const source of [controller.list, controller.environments]) {
+            if (source === null || source === undefined || typeof source.subscribe !== 'function') continue
+            try {
+              const dispose = source.subscribe(sync)
+              if (typeof dispose === 'function') disposers.push(dispose)
+            } catch (error) { void error }
+          }
+        }
+        return () => {
+          stopped = true
+          for (const dispose of disposers) { try { dispose() } catch (error) { void error } }
+        }
+      }, [sessionId, injectVersion])
+      return dirs
+    }
+
     let modelDirectoriesRef = null
     const modelDirectorySubs = new Set()
     function ModelRoutePicker(props) {
@@ -21081,13 +21221,16 @@ window.__ModuleLoader__.load({
       const sessionId = typeof props.sessionId === 'string' && props.sessionId !== '' ? props.sessionId : 'default'
       const [enabled, setEnabled] = useState(() => composerStatusEnabled())
       const cwd = useSessionCwd(ctx, sessionId)
+      const workspaceDirs = useWorkspaceDirs(sessionId)
+      const repoExtras = repoExtraPathsOf(sessionId, workspaceDirs)
+      const repoExtrasKey = JSON.stringify(repoExtras)
       /* Warm first paint: a workspace the panel, the pill or the prewarmer
          has already visited starts from the keep-warm cache, so a session
          switch swaps text instead of flashing through an empty pill. */
       const [repoState, setRepoState] = useState(() => {
         const cwd0 = sessionCwdOf(ctx, sessionId)
         if (cwd0 === undefined) return null
-        const cached = readPaintRepos(cwd0)
+        const cached = readPaintRepos(cwd0, repoExtras)
         return cached === undefined ? null : cached
       })
       /* Like Panel, the pill's repoRoot is bound to the cwd that produced it.
@@ -21096,7 +21239,7 @@ window.__ModuleLoader__.load({
       const [repoRootBinding, setRepoRootBinding] = useState(() => {
         const cwd0 = sessionCwdOf(ctx, sessionId)
         if (cwd0 === undefined) return null
-        const cached = readPaintRepos(cwd0)
+        const cached = readPaintRepos(cwd0, repoExtras)
         if (cached === undefined) return null
         return { cwd: cwd0, root: composerPickRepoOf(sessionId, cwd0, cached) }
       })
@@ -21147,18 +21290,18 @@ window.__ModuleLoader__.load({
            silently re-proves them. A failed refresh must not evict a good
            seed — only fall back to the empty state when nothing is on
            screen. */
-        const seeded = readPaintRepos(cwd)
+        const seeded = readPaintRepos(cwd, repoExtras)
         if (seeded !== undefined) applyRepos(seeded)
         void (async () => {
           try {
-            const data = await request('repos', { cwd: cwd, extraPaths: readManualRepos(sessionId) })
+            const data = await request('repos', { cwd: cwd, extraPaths: repoExtras })
             if (cancelled === true) return
-            writePaintRepos(cwd, data)
+            writePaintRepos(cwd, data, repoExtras)
             applyRepos(data)
           } catch (error) { void error; if (cancelled !== true && seeded === undefined) setRepoState({ repos: [], isRepo: false }) }
         })()
         return () => { cancelled = true }
-      }, [cwd, sessionId, enabled])
+      }, [cwd, sessionId, enabled, repoExtrasKey])
 
       /* Summary on a slow poll: branch, ahead/behind and the change counters.
          The panel keeps its own 12s poll for its bigger surface; 30s here is
@@ -21356,7 +21499,7 @@ window.__ModuleLoader__.load({
 
       /* Same manual-open flow as the panel, scoped to the pill's own menu. */
       const openManualRepo = async (path) => {
-        const result = await request('openRepo', { path: path })
+        const result = await request('openRepo', { path: path, cwd: cwd })
         const row = result !== null && typeof result === 'object' ? result.repo : null
         if (row === null || typeof row.path !== 'string' || row.path === '') throw new Error('the host did not return a repository')
         setRepoState((state) => {
@@ -22259,6 +22402,33 @@ window.__ModuleLoader__.load({
         if (md === undefined || md === null || typeof md.directoryFor !== 'function') return
         modelDirectoriesRef = md
         for (const notify of modelDirectorySubs) { try { notify() } catch (error) { void error } }
+      })
+
+      /* ---- workspace default-environment directories (soft injected) ---- */
+      /* A workspace may now hold several local directories. Their authoritative
+         list is the workspace default EnvironmentView, not the legacy single
+         path field. A host without this service keeps using cwd. */
+      ctx.inject(['workspaces'], (workspaceCtx) => {
+        const workspaces = workspaceCtx.get('workspaces')
+        if (workspaces === undefined || workspaces === null) return
+        if (workspaces.list === undefined || workspaces.list === null
+          || typeof workspaces.list.getSnapshot !== 'function' || typeof workspaces.list.subscribe !== 'function'
+          || workspaces.environments === undefined || workspaces.environments === null
+          || typeof workspaces.environments.getSnapshot !== 'function' || typeof workspaces.environments.subscribe !== 'function') return
+        workspaceCtx.effect(() => {
+          workspaceControllerRef = workspaces
+          for (const notify of workspaceSubs) { try { notify() } catch (error) { void error } }
+          const wake = () => { schedulePrewarm(ctx) }
+          const disposers = []
+          try { disposers.push(workspaces.list.subscribe(wake)) } catch (error) { void error }
+          try { disposers.push(workspaces.environments.subscribe(wake)) } catch (error) { void error }
+          schedulePrewarm(ctx)
+          return () => {
+            for (const dispose of disposers) { try { if (typeof dispose === 'function') dispose() } catch (error) { void error } }
+            if (workspaceControllerRef === workspaces) workspaceControllerRef = null
+            for (const notify of workspaceSubs) { try { notify() } catch (error) { void error } }
+          }
+        }, 'dsh-ide-git: workspace directories')
       })
 
       /* ---- settings: the row Config is the rail's source of truth ---- */

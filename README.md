@@ -167,7 +167,7 @@ dsh plugin --profile web add dsh-better-sidebar
 
 输入框工具条上有仓库 / 分支胶囊，显示着色的未提交、可拉取、待推送计数。点开是可搜索的切换器：仓库按名称、路径、克隆目录或当前分支过滤；分支按 `/` 折成文件夹树，输入即滤，方向键 + Enter 选择。多仓工作区两边都能切，切换与面板实时联动；设置里可以关掉（默认开）。
 
-着色的变化统计（`±N` / `+N −N`）本身就是「显示差异」的入口：点它直接打开 Git 面板，并落到第一个未提交文件的差异；没有可用右侧栏时置灰并写明原因。选择器底部可以输入绝对路径，把工作区外的仓库加进来，按会话记住最近 8 条。切到新会话时插件会预热首屏数据。
+着色的变化统计（`±N` / `+N −N`）本身就是「显示差异」的入口：点它直接打开 Git 面板，并落到第一个未提交文件的差异；没有可用右侧栏时置灰并写明原因。选择器底部可以输入相对当前会话目录或绝对路径，把工作区外的仓库加进来，按会话记住最近 8 条。切到新会话时插件会预热首屏数据。
 
 ### 设置与诊断
 
@@ -180,7 +180,7 @@ dsh plugin --profile web add dsh-better-sidebar
 ### 兼容性
 
 - `engines.dsh` 与 `@deepseek-ai/dsh` 的 peerDependency 都是 `>=0.2.2-rc.1`，开放下界、不封顶；同一份发布覆盖 0.2.2、0.3.0 与 0.4.0-alpha.1 三条宿主线。兼容门禁优先读 `engines.dsh`；peer 是第二份声明，标为 optional。
-- 在 0.4.0-alpha.1 上，插件不依赖宿主 Forge worktree 服务、`/client/directories`、`newFilePreview` 或自定义客户端名册；Git worktree 操作走 git CLI，原生预览与右侧栏沿用官方座位，原生面板从工作区默认环境主目录取仓库路径。LineDiff 是 `ui-deliverables` 的受控移植，官方包入口尚未导出可替换组件。
+- 在 0.4.0-alpha.1 上，插件不依赖宿主 Forge worktree 服务、`/client/directories`、`newFilePreview` 或自定义客户端名册；Git worktree 操作走 git CLI，原生预览与右侧栏沿用官方座位。工作区默认环境下的全部本地目录会自动加入仓库发现并在目录变更后重新扫描；缺少环境信息时兼容回退到 `WorkspaceView.path`。LineDiff 是 `ui-deliverables` 的受控移植，官方包入口尚未导出可替换组件。
 - `ui-primitives` 自 alpha.3 起从平台 seed 表移到 immediately 动态客户端包；`dsh.client.inject` 已声明 `@deepseek-ai/dsh-client-ui-primitives` 作为工厂加载前置。自定义 Web roster 需要包含该行；缺失时图标 / 差异块仍按 guarded require 降级。
 - 设置只有一份来源：`ctx.configForms` 是唯一入口，每个行 Config 字段都可写；旧的 `localStorage` 配置只在升级时读一次。
 - 站在官方公开面上：宿主半用 `webServer.register({ kind: 'prefix' })` 路由，客户端半用 `window.__ModuleLoader__.load({ id, factory })` 包装与 `slots` 服务；设置卡与词典分别走官方 `configForms` / `locale` 注册表。图标是自带 SVG，文件类型字形与 diff 块可选复用官方 `ui-primitives`，缺失时降级为自绘。
