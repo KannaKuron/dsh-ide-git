@@ -56,10 +56,14 @@ async function summary(payload) {
     originNameOf(root),
   ])
   const groups = classify(parsePorcelain(statusOut))
+  const headTag = branchInfo.detached && head
+    ? await git(root, ['describe', '--tags', '--exact-match', head]).then((out) => out.trim()).catch(() => '')
+    : ''
   return {
     repoRoot: root,
     cwd,
     branch: branchInfo.branch,
+    headTag,
     detached: branchInfo.detached,
     upstream: branchInfo.upstream,
     ahead: branchInfo.tracking.ahead,

@@ -285,6 +285,23 @@ test('changes does not cap nested untracked files or read ignored/statistics opt
   })
 })
 
+test('summary only labels detached HEAD with an exact lightweight or annotated tag', async () => {
+  await withChangesFixture(async (root, run) => {
+    const read = async () => (await call('summary', { cwd: root, stats: false })).body.data
+    run('tag', 'v1')
+    assert.equal((await read()).headTag, '')
+    run('checkout', '-q', '--detach', 'HEAD')
+    const tip = await read()
+    assert.equal(tip.branch, 'HEAD')
+    assert.equal(tip.detached, true)
+    assert.equal(tip.headTag, 'v1')
+    run('commit', '--allow-empty', '-m', 'past the tag')
+    assert.equal((await read()).headTag, '')
+    run('tag', '-a', 'v2', '-m', 'release')
+    assert.equal((await read()).headTag, 'v2')
+  })
+})
+
 test('changes supports detached HEAD without reading HEAD or branches', async () => {
   await withChangesFixture(async (root, run) => {
     run('checkout', '-q', '--detach', 'HEAD')
