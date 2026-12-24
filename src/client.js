@@ -20128,7 +20128,7 @@ window.__ModuleLoader__.load({
       /* Absolute mode (#26): `YYYY/MM/DD HH:mm` is the widest shape, and a fixed
          width keeps every row's author/graph columns aligned. */
       '.dig-commit-date[data-format="absolute"]{width:116px}',
-      '.dig-commit-author{color:var(--dsw-alias-label-secondary);flex:none;width:96px;overflow:hidden;text-overflow:ellipsis;font-weight:500}',
+      '.dig-commit-author{color:var(--dsw-alias-label-secondary);flex:none;width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}',
       '.dig-commit-subject{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}',
       '.dig-commit-fill{flex:1 1 0;min-width:0}',
       '.dig-ref{font-size:10px;padding:0 5px;border-radius:999px;corner-shape:round;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);flex:none;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}',
