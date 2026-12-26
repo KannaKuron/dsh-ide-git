@@ -3,6 +3,17 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.45.3 — 2026-12-26
+
+**类型**:fix（适配 dsh 0.4.0-alpha.2：沉浸模式布局与 diff 预览绝对路径）
+
+- **沉浸模式布局**：0.4.0-alpha.2 移除宿主的 `data-conversation-composer-overlay` 契约后，`conversation.view` 的 Git 席在沉浸模式不再写该属性，改由插件自有 CSS 规则 `[data-conversation-scroll]:has(.dig-conversation-seat[data-immersive="1"]) :has(.dig-conversation-seat):not(.dig-conversation-seat){flex:1 1 0;min-height:0;overflow:hidden}` 恢复视图区限高；面板内部滚动恢复，审批/提问安全阀与原有 composer 隐藏规则保持不变（0.2.2-rc.5 / 0.3.0-rc.1 / 0.4.0-alpha.1 的 scrollBody 直接子元素是 viewArea 与 composerSeat；0.4.0-alpha.2 在两者之间插入了 display: contents 包装层，旧的 `> :not([data-composer-seat])` 规则因此失效，改用 `:has(.dig-conversation-seat):not(.dig-conversation-seat)` 匹配 seat 的所有真实容器）。
+- **diff 预览「打开文件」**：0.4.0-alpha.2 的 `workspaceFiles` 强制绝对 `location.path`，`openInFilePreview` 与 `fileDockOf` 的 `openFile` 改用 `absolutePathOf(seed.repoRoot || seed.cwd, seed.path)`；修复相对仓库路径在 `sidebarRight.openResource` 被宿主以 `gateway/bad-request` 拒绝的问题（同时保留 POSIX 与 Windows 路径处理）。
+- **文档与测试**：清理注释中的旧 overlay 契约描述；`AGENTS.md` / `README.md` / `README_EN.md` 的 0.4.0 代验证基线更新为 0.4.0-alpha.2；`tests/smoke.mjs` 新增两处回归断言（不再写 composer-overlay 属性、新 CSS 规则存在、打开文件走绝对路径），并对 `absolutePathOf` / `filePreviewAddress` 做行为断言。
+- **测试**：`npm test` **209/209** 通过；`node scripts/ssr-check.mjs` 通过。
+- **真机验证（macOS，隔离 `DSH_HOME=/tmp/dsh-alpha2-home`，0.4.0-alpha.2 Web，127.0.0.1:41831）**：Git 标签页沉浸模式下 `.dig-conversation-seat` 带 `data-immersive="1"` 且不再写 composer-overlay 属性；seat 高 824px（填满 scrollBody，底边 900 = 视口），`.viewArea` 计算样式为 `flex:1 1 0px; min-height:0; overflow:hidden`，`.dig-history-scroll` 独立滚动（clientH 757 / scrollH 980）。`diffPlacement=sidebar` 下点击变更 `src/ui/list.js` 打开 `.dig-preview-root`，点击「打开文件预览」后右侧栏出现官方文件预览「Git 预览 | list.js | /private/tmp/alpha2-demo-repo/src/ui/list.js | 代码 | javascript」及代码内容，无 POST 4xx；全程 0 pageerror（仅 2 条既有 `dsh-gitbash-shell/api/status` 404）。
+- **发布**：https://github.com/KannaKuron/dsh-ide-git/releases/tag/v0.45.3
+
 ## v0.45.2 — 2026-12-24
 
 **类型**:fix（提交图谱作者列与详情文件行布局；游离 HEAD 精确标签与标签签出）

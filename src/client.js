@@ -10392,8 +10392,8 @@ window.__ModuleLoader__.load({
     }
 
     /* The conversation seat's immersive mode (issue #8 round 3, placement
-       group): the view rides the host's composer-overlay contract so it fills
-       the WHOLE conversation height, and the composer seat hides while the Git
+       group): the view fills the WHOLE conversation height through the
+       plugin's own CSS rule on the seat's data-immersive marker, and the composer seat hides while the Git
        view owns the ring. Default ON — that full-height space is why the tab
        placement exists at all; the settings card flips it live. A host without
        the row Config keeps the immersive seat (same policy as the tab switch). */
@@ -20225,7 +20225,7 @@ window.__ModuleLoader__.load({
          token; data-cordis-panel (set at the render site) lets transparency
          skins sync it exactly like the official menus. */
       /* Local alias restore: dsh-any-background re-declares --dsw-alias-bg-layer-1/2/3
-         on [data-conversation-composer-overlay] (the session seat) as its trajectory
+         on the session seat as its trajectory
          vars, which are absent when that feature is off — the seat inherits
          guaranteed-invalid values, and var() fallbacks do NOT rescue IVCT, so the
          whole background chain below resolves to transparent. Re-declaring the two
@@ -20355,19 +20355,23 @@ window.__ModuleLoader__.load({
       '.dig-menu-disabled{opacity:.38;cursor:default}',
       '.dig-menu-sep{height:1px;margin:3px 6px;background:var(--dsw-alias-hairline,var(--dsw-alias-border-l1))}',
       /* ---- immersive conversation seat (issue #8 round 3) ---- */
-      /* The seat itself carries `data-conversation-composer-overlay` (the
-         host's own opt-in, what TrajectoryView rides): the host CSS flips the
-         view area to `flex: 1 1 0; min-height: 0; overflow: hidden` and the
-         composer seat to an overlay. What the host does NOT do is hide the
-         composer — that is ours, and it is a single structural rule patterned
-         after dsh-context's `.lc-root` rule: while a Git view owns the
-         conversation ring, the composer seat displays none. The :not() chain
+      /* The seat carries `data-immersive` and the plugin's CSS limits the
+         view area to `flex: 1 1 0; min-height: 0; overflow: hidden` (full height,
+         internal scrolling) while the composer seat hides. This is one
+         structural rule patterned after dsh-context's `.lc-root` rule: while a
+         Git view owns the conversation ring, the composer seat displays none.
+         The :not() chain
          is the SAFETY VALVE and its attribute names are verified against the
          host sources (ui-approval ApprovalPanel `data-approval-key`,
          ui-user-questions QuestionComposer `data-question-key`, PlanReviewPanel
          `data-plan-review-key`): a blocking interaction riding the seat must
          stay reachable even though the plain input card is hidden, or a user
          sitting in the Git view could never approve anything. */
+      /* While a Git seat is immersive, every real box ancestor of the seat
+         inside the scroll body (the view area and any layout wrappers; display:contents
+         wrappers ignore flex) is a flexible, clipped flex child, so the seat's
+         height:100% resolves and the panel scrolls inside itself. */
+      '[data-conversation-scroll]:has(.dig-conversation-seat[data-immersive="1"]) :has(.dig-conversation-seat):not(.dig-conversation-seat){flex:1 1 0;min-height:0;overflow:hidden}',
       '[data-conversation-scroll]:has(.dig-conversation-seat[data-immersive="1"]) > [data-composer-seat]:not(:has([data-approval-key],[data-question-key],[data-plan-review-key])){display:none}',
       /* The transcript-width drag strips live in the shared conversation body
          (siblings of the scroller in the current skeleton), full-height and
@@ -21652,15 +21656,14 @@ window.__ModuleLoader__.load({
       const ctx = props.ctx
       const sessionId = typeof props.sessionId === 'string' ? props.sessionId : ''
       const [cwd, setCwd] = useState(() => sessionCwdOf(ctx, sessionId))
-      /* Immersive mode (issue #8 round 3): when on, the seat declares the
-         host's composer-overlay contract (`data-conversation-composer-overlay`)
-         and the conversation view area goes `flex: 1 1 0; min-height: 0;
-         overflow: hidden` — the panel fills the WHOLE conversation height and
-         scrolls inside itself, with the composer seat hidden away (CSS keeps
-         the blocking approvals visible). The v0.13.2 pin-to-scrollport
-         machinery below is the FALLBACK for immersive-off: it exists because
-         the active view area is `flex: 1 0 auto` (content height) in the
-         normal layout, which is exactly what the overlay contract replaces. */
+      /* Immersive mode (issue #8 round 3): when on, the seat carries
+         `data-immersive` and the plugin's CSS limits the conversation view area
+         to `flex: 1 1 0; min-height: 0; overflow: hidden` — the panel fills the
+         WHOLE conversation height and scrolls inside itself, with the composer
+         seat hidden away (CSS keeps the blocking approvals visible). The v0.13.2
+         pin-to-scrollport machinery below is the FALLBACK for immersive-off: it
+         exists because the active view area is `flex: 1 0 auto` (content height)
+         in the normal layout. */
       const [immersive, setImmersive] = useState(() => conversationImmersiveEnabled())
       useEffect(() => {
         const sync = () => { setImmersive(conversationImmersiveEnabled()) }
@@ -21681,7 +21684,7 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         const el = seatRef.current
         if (el === null) return undefined
-        /* Immersive ON: the host's overlay layout owns this seat's height
+        /* Immersive ON: the plugin's immersive layout owns this seat's height
            (the view area is the flex child now) — no pinning, no convergence,
            none of the scrollport arithmetic below applies. Toggling the
            setting re-runs this effect through the dependency below, so the
@@ -21795,14 +21798,12 @@ window.__ModuleLoader__.load({
         }
       }, [ctx, sessionId])
       const scope = useMemo(() => ({ cwd: cwd, sessionId: sessionId }), [cwd, sessionId])
-      /* The overlay marker rides the SEAT element (a viewArea descendant): the
-         host's `.scrollBody:has([data-conversation-composer-overlay])` rules
-         pick it up from anywhere inside, flipping the view area to
-         `flex: 1 1 0; min-height: 0; overflow: hidden` (full-height, internal
-         scrolling) and the composer seat to an overlay. `data-immersive`
-         drives the plugin's own CSS (composer hide + width-handle hide). */
+      /* The `data-immersive` marker on the SEAT element drives the plugin's
+         own CSS: it limits the conversation view area to the remaining height
+         (internal scrolling), hides the plain composer and the width-handle
+         strips, and keeps blocking approvals visible. */
       const immersiveAttrs = immersive === true
-        ? { 'data-conversation-composer-overlay': '', 'data-immersive': '1' }
+        ? { 'data-immersive': '1' }
         : {}
       return E('div', Object.assign({
         ref: seatRef,
@@ -21932,14 +21933,14 @@ window.__ModuleLoader__.load({
          channel, the same one every @-mention file click rides. The diff stays
          the place to read the CHANGE; this jumps to the whole file with the
          product's line-numbered reader. Address grammar (workspace-path):
-         `dsh-resource://file/session/<sessionId>/<per-segment encoded rel>`. */
+         `dsh-resource://file/session/<sessionId>/<per-segment encoded absolute path>`. */
       const openInFilePreview = () => {
         if (seed === null || seed.path === undefined || seed.path === null || seed.path === '') return
         let sidebarRight = undefined
         try { sidebarRight = props.ctx === undefined || props.ctx === null ? undefined : props.ctx.get('sidebarRight') } catch (error) { void error }
         try {
           if (sidebarRight !== undefined && sidebarRight !== null && typeof sidebarRight.openResource === 'function') {
-            sidebarRight.openResource(filePreviewAddress(seed.sessionId, seed.path))
+            sidebarRight.openResource(filePreviewAddress(seed.sessionId, absolutePathOf(seed.repoRoot || seed.cwd, seed.path)))
             return
           }
         } catch (error) { void error }
@@ -21949,7 +21950,7 @@ window.__ModuleLoader__.load({
            is exactly what issue #28 reported. */
         const dock = fileDockOf(props.ctx)
         if (dock === null) return
-        try { dock.openFile({ sessionId: seed.sessionId, cwd: seed.cwd }, absolutePathOf(seed.repoRoot, seed.path)) } catch (error) { void error }
+        try { dock.openFile({ sessionId: seed.sessionId, cwd: seed.cwd }, absolutePathOf(seed.repoRoot || seed.cwd, seed.path)) } catch (error) { void error }
       }
       return E('div', { className: 'dig-preview-root' },
         E('div', { className: 'dig-preview-head' },

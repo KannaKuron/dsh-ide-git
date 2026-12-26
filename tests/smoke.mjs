@@ -3341,3 +3341,26 @@ test('issue #47: cwd subscriptions and cwd-bound repo roots keep old loads from 
   assert.match(reset, /resetDiff\(\)/, 'a cwd switch invalidates an in-flight diff')
   assert.match(reset, /setView\('history'\)/, 'a cwd switch leaves an old detail view')
 })
+
+test('v0.45.3: immersive layout uses plugin CSS instead of the removed composer-overlay attribute', () => {
+  assert.ok(!client.includes("'data-conversation-composer-overlay'"), 'the removed host attribute must not be written')
+  assert.match(client, /\[data-conversation-scroll\]:has\(\.dig-conversation-seat\[data-immersive="1"\]\) :has\(\.dig-conversation-seat\):not\(\.dig-conversation-seat\)\{flex:1 1 0;min-height:0;overflow:hidden\}/)
+  assert.match(client, /const immersiveAttrs = immersive === true\s+\? \{ 'data-immersive': '1' \}/)
+})
+
+test('v0.45.3: diff preview opens files with absolute paths and keeps address grammar', () => {
+  const cut = (from, to) => {
+    const start = client.indexOf(from)
+    const end = client.indexOf(to, start + 1)
+    assert.ok(start >= 0 && end > start, 'block found: ' + from)
+    return client.slice(start, end)
+  }
+  const src = cut('    function absolutePathOf(', '    function hasRightSidebar(')
+    + cut('    function filePreviewAddress(', '    function nativePreviewSeedOf(')
+  const helpers = new Function(src + '\nreturn { absolutePathOf, filePreviewAddress }')()
+  assert.equal(helpers.absolutePathOf('/repo', 'src/a.js'), '/repo/src/a.js')
+  assert.equal(helpers.absolutePathOf('C:\\repo', 'src\\a.js'), 'C:\\repo/src\\a.js')
+  assert.equal(helpers.filePreviewAddress('s1', helpers.absolutePathOf('/repo', 'src/a.js')), 'dsh-resource://file/session/s1//repo/src/a.js')
+  assert.equal(helpers.filePreviewAddress('s1', 'C:/repo/src/a.js'), 'dsh-resource://file/session/s1/C:/repo/src/a.js')
+  assert.ok(client.includes('sidebarRight.openResource(filePreviewAddress(seed.sessionId, absolutePathOf(seed.repoRoot || seed.cwd, seed.path)))'), 'host preview gets the absolute path')
+})
