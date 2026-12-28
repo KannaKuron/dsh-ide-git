@@ -330,24 +330,25 @@ try {
   check(/main|master|branch|分支/i.test(state.text) === true, 'the panel carries repository data from the session cwd: ' + state.text.slice(0, 80))
   await page.screenshot({ path: join(outDir, 'conversation-git-tab.png') })
 
-  /* 2a — the immersive seat (issue #8 round 3, default ON): the seat declares
-     the host's composer-overlay contract, fills the whole conversation height,
-     and the composer seat is hidden while the Git view owns the ring (the CSS
-     :not() chain keeps approvals reachable — nothing else may block that). */
+  /* 2a — the immersive seat (issue #8 round 3, default ON): the seat fills the
+     whole conversation height through the plugin's own CSS rule (the host no
+     longer has a composer-overlay attribute contract), and the composer seat is
+     hidden while the Git view owns the ring (the CSS :not() chain keeps
+     approvals reachable — nothing else may block that). */
   const immersiveOn = await page.evaluate(() => {
     const seat = document.querySelector('.dig-conversation-seat[data-immersive="1"]')
     const composer = document.querySelector('[data-composer-seat]')
     const scroll = document.querySelector('[data-conversation-scroll]')
     return {
       present: seat !== null,
-      overlay: seat !== null && seat.hasAttribute('data-conversation-composer-overlay'),
+      legacyOverlay: seat !== null && seat.hasAttribute('data-conversation-composer-overlay'),
       composerHidden: composer === null || getComputedStyle(composer).display === 'none',
       seatHeight: seat === null ? 0 : Math.round(seat.getBoundingClientRect().height),
       gap: scroll === null ? -1 : scroll.scrollHeight - scroll.clientHeight,
     }
   })
-  check(immersiveOn.present === true && immersiveOn.overlay === true,
-    'the immersive seat declares the composer-overlay contract (saw ' + JSON.stringify(immersiveOn) + ')')
+  check(immersiveOn.present === true && immersiveOn.legacyOverlay === false,
+    'the immersive seat is present without the removed composer-overlay attribute (saw ' + JSON.stringify(immersiveOn) + ')')
   check(immersiveOn.composerHidden === true, 'the composer seat is hidden while the Git view owns the ring')
   check(immersiveOn.seatHeight >= 400, 'the seat fills the conversation height (saw ' + immersiveOn.seatHeight + 'px)')
   check(immersiveOn.gap <= 1, 'the scrollport has no residual overflow under the overlay layout (saw ' + immersiveOn.gap + 'px)')
@@ -538,7 +539,7 @@ try {
      Simulated with route interception: direct → 403, /remote/… → the real
      route. The retry is sticky, so ONE fenced call is enough to prove it. */
   let remoteHits = 0
-  await page.route('**/dsh-ide-git/api/**', (route) => route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ ok: false, error: { code: 'forbidden', message: 'forbidden' } }) }))
+  await page.route('**/api/dsh-ide-git/**', (route) => route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ ok: false, error: { code: 'forbidden', message: 'forbidden' } }) }))
   await page.route('**/remote/**', (route) => {
     remoteHits += 1
     const stripped = route.request().url().replace('/remote/', '/')
@@ -700,12 +701,12 @@ try {
           const seat = document.querySelector('.dig-conversation-seat[data-immersive="1"]')
           const composer = document.querySelector('[data-composer-seat]')
           return {
-            on: seat !== null && seat.hasAttribute('data-conversation-composer-overlay'),
+            on: seat !== null,
             composerHidden: composer === null || getComputedStyle(composer).display === 'none',
           }
         })
         check(immersiveBack.on === true && immersiveBack.composerHidden === true,
-          'immersive back on restores the overlay layout (saw ' + JSON.stringify(immersiveBack) + ')')
+          'immersive back on restores the immersive layout (saw ' + JSON.stringify(immersiveBack) + ')')
       } else {
         check(false, 'the Git tab is present for the immersive-on restore check')
       }

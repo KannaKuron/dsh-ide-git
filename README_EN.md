@@ -183,9 +183,19 @@ If the panel takes more than 2 seconds to load, a diagnostic bar appears: phase 
 - On 0.4.0-alpha.2 the plugin does not depend on the host Forge worktree service, `/client/directories`, `newFilePreview`, or a custom client roster; Git worktree operations use the git CLI, native preview and the right sidebar use official seats. All local directories in a workspace's default environment participate in repository discovery automatically, and a directory change triggers a fresh scan; `WorkspaceView.path` remains the fallback when environment information is unavailable. LineDiff is a controlled port of `ui-deliverables`; the official package entry does not yet export a replacement component.
 - Since alpha.3, `ui-primitives` is an immediately-loaded client plugin instead of a platform seed module; `dsh.client.inject` now declares `@deepseek-ai/dsh-client-ui-primitives` as a factory load-order dependency. A custom web roster needs that row; when absent, icons and the diff block still degrade through the guarded require.
 - Settings have one source of truth: `ctx.configForms` is the only entry point, and every row Config field can be written; old `localStorage` config is read only once during upgrade.
-- Built on official public surfaces: the host side uses `webServer.register({ kind: 'prefix' })`, the client side uses the `window.__ModuleLoader__.load({ id, factory })` wrapper and the `slots` service; settings and dictionaries go through the official `configForms` / `locale` registries. Icons are its own SVG; file-type glyphs and the diff block optionally reuse the official `ui-primitives`, falling back to its own drawing when absent.
+- Built on official public surfaces: every host method is served both through `webServer.register({ kind: 'prefix' })` (`/dsh-ide-git/api/<method>`, kept for older clients and proxies) and through an official `ctx.connection.fetch.register(...)` exact Fetch route (`/api/dsh-ide-git/<method>`, POST / buffered) — the two share one dispatch and error envelope. The client side uses the `window.__ModuleLoader__.load({ id, factory })` wrapper and the `slots` service; settings and dictionaries go through the official `configForms` / `locale` registries. Icons are its own SVG; file-type glyphs and the diff block optionally reuse the official `ui-primitives`, falling back to its own drawing when absent.
 - `dsh-better-sidebar` is an optional peer: absent or broken, the plugin still mounts in the native right sidebar.
 - The commit detail window uses the host's `--dsw-alias-bg-layer-2` and the dock uses `--dsw-alias-bg-layer-1`. With `dsh-any-background` installed, the base colour follows the opacity configured for those surfaces; frosted glass reads its `--dsh-any-blur-card-panels` variable, so a card blur of 0 adds no extra blur. The window avoids the modal attributes that trigger that plugin's opacity exemption.
+
+### Remote connections (ds-harness-remote)
+
+When another DSH client connects to this machine remotely, the Git panel runs git on the connected host through the official Connection Fetch routes, provided the **connected host** also installs and enables this plugin:
+
+1. install `dsh-ide-git` on the connected host (same version as the client or newer) and restart DSH there;
+2. on that host, open **Remote → Third-party plugin access** and allow `dsh-ide-git` (all of its `fetch POST /api/dsh-ide-git/<method>` endpoints);
+3. the client can then open the Git tab in the remote session; every read and write runs on the host workspace.
+
+Without that permission (or without the plugin on the host) the panel reports that the host refused the route (HTTP 403) instead of running git locally against a remote path. The remote channel itself caps a response at 4 MiB and a request at 30 seconds, so oversized previews or slow git operations fail.
 
 ### Interface language
 
@@ -219,12 +229,12 @@ node scripts/screenshots.mjs
 
 ```
 Host side src/index.js                     Client side src/client.js
-  POST /dsh-ide-git/api/<method>            ctx.betterSidebar.registerTab({ id: 'dsh-ide-git:panel' })
+  POST /api/dsh-ide-git/<method>            ctx.betterSidebar.registerTab({ id: 'dsh-ide-git:panel' })
   └─ spawn('git', argv, { cwd })            └─ Panel:ResizeObserver → columns / stack
      └─ session workspace = cwd (from client scope.cwd)
 ```
 
-- **Host side**: one prefix route `/dsh-ide-git/api`; the method table covers `summary` / `changes` / `branches` / `log` / `commitDetail` / `diff` / `compare` / `stage` / … / `push` / `tagDelete` / `version`. Every git call is an argv array with `spawn`: no shell strings and no `exec`. Arguments are validated first (absolute paths, refs not starting with `-`, no control characters, paths inside the repository).
+- **Host side**: one exact Connection Fetch route per method at `/api/dsh-ide-git/<method>` (the channel ds-harness-remote discovers and forwards remote requests through), with the older prefix route `/dsh-ide-git/api` kept alongside; the method table covers `summary` / `changes` / `branches` / `log` / `commitDetail` / `diff` / `compare` / `stage` / … / `push` / `tagDelete` / `version`. Every git call is an argv array with `spawn`: no shell strings and no `exec`. Arguments are validated first (absolute paths, refs not starting with `-`, no control characters, paths inside the repository).
 - **Client side**: no build step, one file, wrapped in `window.__ModuleLoader__.load({ id, factory })`; it requires `react` and optionally reuses the official `@deepseek-ai/dsh-client-ui-primitives` file-type glyphs and diff block, falling back to its own drawing when absent.
 - **Trust fence**: the routes live on DSH's own web server, so they are same-origin by construction; only requests with a loopback Host, or a browser-marked `Sec-Fetch-Site: same-origin/same-site`, are served.
 - **Destructive operations**: `push` / hard reset / force branch delete / discard untracked files / drop stash require an explicit `confirm: true`, and the UI always asks a second time.

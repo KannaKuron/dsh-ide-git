@@ -29,6 +29,12 @@ import { commitMessage, commitModels, commitEfforts } from './commit-message.js'
 
 const ROUTE_PREFIX = '/dsh-ide-git/api'
 
+/* Exact Fetch routes on the authenticated /api channel. Remote plugins
+   (ds-harness-remote) discover these by their connection fetch registration
+   and forward them to the connected host; the prefix route above stays for
+   older clients and proxies that only know /dsh-ide-git/api. */
+const FETCH_ROUTE_PREFIX = '/api/dsh-ide-git'
+
 
 
 const METHODS = {
@@ -227,10 +233,8 @@ async function handle(req, res) {
   }
   try {
     const payload = await readJsonBody(req)
-    const data = WRITE_METHODS.has(method)
-      ? await withRepoLock(lockKeyOf(payload), () => handler(payload))
-      : await handler(payload)
-    sendJson(res, 200, { ok: true, data: data })
+    const result = await dispatch(method, payload)
+    sendJson(res, result.status, result.body)
   } catch (error) {
     if (error instanceof PanelError) {
       sendJson(res, error.status, { ok: false, error: { code: error.code, message: error.message } })
@@ -241,4 +245,54 @@ async function handle(req, res) {
   }
 }
 
-export { ROUTE_PREFIX, handle }
+/** Run one method through the shared write queue and error envelope. */
+async function dispatch(method, payload) {
+  const handler = METHODS[method]
+  try {
+    const data = WRITE_METHODS.has(method)
+      ? await withRepoLock(lockKeyOf(payload), () => handler(payload))
+      : await handler(payload)
+    return { status: 200, body: { ok: true, data: data } }
+  } catch (error) {
+    if (error instanceof PanelError) {
+      return { status: error.status, body: { ok: false, error: { code: error.code, message: error.message } } }
+    }
+    return { status: 500, body: { ok: false, error: { code: 'internal', message: messageOf(error) } } }
+  }
+}
+
+function fetchJson(status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+  })
+}
+
+/** One exact Fetch route per API method, shaped for ctx.connection.fetch.register. */
+function makeFetchRoute(method) {
+  return {
+    path: FETCH_ROUTE_PREFIX + '/' + method,
+    methods: ['POST'],
+    requestBody: 'buffered',
+    async fetch(request) {
+      let payload = {}
+      const raw = await request.text()
+      if (raw.trim() !== '') {
+        try {
+          const parsed = JSON.parse(raw)
+          payload = parsed !== null && typeof parsed === 'object' ? parsed : {}
+        } catch (error) {
+          return fetchJson(400, { ok: false, error: { code: 'bad-request', message: 'request body must be JSON' } })
+        }
+      }
+      const result = await dispatch(method, payload)
+      return fetchJson(result.status, result.body)
+    },
+  }
+}
+
+function fetchRoutes() {
+  return Object.keys(METHODS).map((method) => makeFetchRoute(method))
+}
+
+export { ROUTE_PREFIX, FETCH_ROUTE_PREFIX, fetchRoutes, handle }

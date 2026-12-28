@@ -3,6 +3,19 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.46.0 — 2026-12-28
+
+**类型**:feat（适配 ds-harness-remote 远程模式：Git 面板在远程会话中可用）
+
+- **根因**：ds-harness-remote 只发现并转发官方 Connection Fetch 的 exact 路由（`connection.fetchRoutes` 与 `webServer.exact` 的 owner 目录），而本插件原来只在 `webServer` 注册前缀路由 `/dsh-ide-git/api`；远程模式下它的 `window.fetch` 包装找不到路由 owner，请求落回客户端本机宿主，并把远程会话的 cwd（例如 Windows 的 `C:\…`）交给本机 `path.isAbsolute` 校验，面板因此显示 `cwd must be an absolute path`。
+- **宿主半**：每个 `METHODS` 方法经 `ctx.inject(['connection'], …)` 调用官方 `ctx.connection.fetch.register({ path: '/api/dsh-ide-git/<method>', methods: ['POST'], requestBody: 'buffered', fetch })` 注册一条 exact Fetch 路由，与旧前缀路由共用 `dispatch()` 与 JSON 信封；`connection` 保持软依赖（不放进 `export const inject`），缺 connection 的宿主仍靠前缀路由加载。旧 `/dsh-ide-git/api` 前缀路由继续保留给旧客户端与配对代理。
+- **客户端半**：`API_BASE` 改为相对 `api/dsh-ide-git`（保持 mount-relative）；`send()` 在首个「不是 JSON 信封且状态不是 403」的应答上一次性切换到 `LEGACY_API_BASE = 'dsh-ide-git/api'` 并保持粘性（用于宿主半尚未重启的旧构建）；403 是远程插件对未授权 / 未安装 / 未更新宿主的拒绝，绝不回退本机，而是报出带宿主机修复指引的错误。
+- **测试**：`npm test` **210/210** 通过；`tests/smoke.mjs` 增加 API base、回退条件（非 403）、软注入与竞态断言；`tests/api.test.mjs` 新增 exact Fetch 路由镜像整张方法表、POST / buffered 形状、与旧路由信封一致、坏 JSON 返回 400 的用例；`scripts/conversation-probe.mjs` 与 `scripts/overview-probe.mjs` 的路径匹配改为 `/api/dsh-ide-git/…`，并顺带把对话探针里 v0.45.3 已移除的 composer-overlay 属性断言更新为当前沉浸布局契约。
+- **真机验证（macOS，隔离 `DSH_HOME=/tmp/idgit-verify/home`，发布版 dsh 0.4.0-rc.1 Web，127.0.0.1:3099，本地打包的 dsh-ide-git 0.45.3（本改动）+ ds-harness-remote 0.6.13）**：`POST /api/dsh-ide-git/version` 与旧 `POST /dsh-ide-git/api/version` 都返回 `{"ok":true,"data":{"git":"2.56.1","available":true}}`；ds-harness-remote 的 `settings.get.remoteRpcPlugins` 自动列出 `dsh-ide-git` 的 **57** 个 `fetch POST /api/dsh-ide-git/<method>` 端点；`plugin.route.resolve` 对新 key 返回 `dsh-ide-git`、对旧前缀 key 返回 `null`；`scripts/conversation-probe.mjs` 全绿（Git 标签页渲染真实仓库数据、`/remote` 代理回退发出 31 次请求、0 pageerror）。
+- **使用要求**：被远程连接的宿主机也必须安装并启用 dsh-ide-git（同版本或更新）并重启，然后在宿主机 **Remote → 第三方插件授权** 勾选 `dsh-ide-git`；远程通道单次响应上限 4 MiB、请求上限 30 秒（ds-harness-remote 自身限制），大文件预览或慢 git 操作会失败。
+- **验证限制**：未做真实两机 P2P 远程会话的端到端点击（需要两台设备登录同一 Remote 账号）；远程转发落点由 ds-harness-remote 0.6.13 的 `plugin-route-fetch` / `httpOwners` / `RemoteRpcPolicy` 源码与隔离实例的目录发现、`plugin.route.resolve` 结果确认。未复跑 0.2.2 / 0.3.0 旧代宿主（所用 `connection.fetch.register` 自 dsh 0.1.2 起存在，客户端另有旧路径回退）。
+- **发布**：https://github.com/KannaKuron/dsh-ide-git/releases/tag/v0.46.0
+
 ## v0.45.3 — 2026-12-26
 
 **类型**:fix（适配 dsh 0.4.0-alpha.2：沉浸模式布局与 diff 预览绝对路径）

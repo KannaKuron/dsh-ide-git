@@ -516,23 +516,28 @@ test('immersive width handles are hidden by descent, not sibling adjacency', () 
 test('client API base is mount-relative (sub-path support, issue #4)', () => {
   // dsh 0.1.7 serves the shell with <base href="./">: document.baseURI is the
   // mount the page loaded from, and fetch() resolves relative URLs against it.
-  // An origin-absolute base ('/dsh-ide-git/api') would escape the mount and
+  // An origin-absolute base ('/api/dsh-ide-git') would escape the mount and
   // 404 behind any strict prefix-stripping proxy.
   const match = client.match(/const API_BASE = '([^']+)'/)
   assert.ok(match, 'API_BASE declaration missing')
   const base = match[1]
   assert.ok(!base.startsWith('/'), 'API_BASE must be document-relative, not origin-absolute: ' + base)
+  assert.equal(base, 'api/dsh-ide-git',
+    'API_BASE must be the exact Connection Fetch route family remote plugins discover and forward')
+  const legacyMatch = client.match(/const LEGACY_API_BASE = '([^']+)'/)
+  assert.ok(legacyMatch, 'LEGACY_API_BASE declaration missing')
+  assert.equal(legacyMatch[1], 'dsh-ide-git/api', 'the legacy prefix route stays the fallback base')
   // Resolve the SHIPPED constant exactly the way the browser does, under both
   // serving shapes: a prefix-stripping proxy mount and the origin root.
   assert.equal(
     new URL(base + '/repos', 'http://dsh.internal/dsh/').pathname,
-    '/dsh/dsh-ide-git/api/repos',
+    '/dsh/api/dsh-ide-git/repos',
     'under a sub-path mount the call must stay inside the mount',
   )
   assert.equal(
     new URL(base + '/repos', 'http://dsh.internal/').pathname,
-    '/dsh-ide-git/api/repos',
-    'at the origin root the call must keep today\'s upstream path',
+    '/api/dsh-ide-git/repos',
+    'at the origin root the call must land on the Connection Fetch route',
   )
   // The desktop renderer is the other document owner: it loads dsh-app://app/
   // and injects no <base> (its document directory already is the root), so the
@@ -542,6 +547,16 @@ test('client API base is mount-relative (sub-path support, issue #4)', () => {
     new URL('/' + base + '/repos', 'dsh-app://app/').href,
     'the desktop document base must not change what the call resolves to',
   )
+  // A host that has not been restarted after the update still serves only the
+  // prefix route: the first non-envelope answer switches to it, once and
+  // stickily, and never on a 403 (that is the remote-plugin refusal, which
+  // must surface as an authorization hint instead of running locally).
+  const request = client.slice(client.indexOf('async function sendVia('), client.indexOf('/* ============================== first-paint cache'))
+  assert.match(request, /let apiBase = API_BASE/, 'the active base starts on the Connection Fetch route')
+  assert.match(request, /apiBase === API_BASE && response\.status !== 403 && \(body === null \|\| typeof body !== 'object'\)/,
+    'legacy fallback only triggers on a non-envelope answer that is not a refusal')
+  assert.match(request, /apiBase = LEGACY_API_BASE/, 'the fallback is sticky once the legacy route answers')
+  assert.match(request, /HTTP 403: the host refused \/api\/dsh-ide-git\//, 'a remote-plugin refusal names the route and the host-side fix')
 })
 
 test('plugin API calls fall back to the remote pairing proxy on auth rejection (issue #9)', async () => {
@@ -792,6 +807,11 @@ test('host half is an ESM cordis plugin with argv-only git calls', () => {
   assert.match(host, /export const inject = \['webServer'\]/)
   assert.match(host, /export function apply\(ctx\)/)
   assert.match(host, /ctx\.webServer\.register\(\{ kind: 'prefix', path: ROUTE_PREFIX/)
+  assert.match(host, /ctx\.inject\(\['connection'\]/, 'the exact Fetch routes are soft-injected (no hard dependency on connection)')
+  assert.match(host, /connection\.fetch/, 'the host registers its API through the official Connection Fetch registry')
+  assert.match(host, /for \(const route of fetchRoutes\(\)\)/, 'every API method becomes one exact Fetch route')
+  assert.doesNotMatch(host, /export const inject = \['webServer', 'connection'\]/,
+    'connection must stay optional so hosts without it still load the prefix route')
   assert.match(host, /spawn\(gitBinary\(\), args, \{ cwd/)
   assert.doesNotMatch(host, /(^|[^.\w])exec\(/m, 'no shell exec')
   assert.doesNotMatch(host, /execSync\(|shell:\s*true/, 'no shell exec / shell:true')

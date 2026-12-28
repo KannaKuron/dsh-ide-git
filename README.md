@@ -183,9 +183,19 @@ dsh plugin --profile web add dsh-better-sidebar
 - 在 0.4.0-alpha.2 上，插件不依赖宿主 Forge worktree 服务、`/client/directories`、`newFilePreview` 或自定义客户端名册；Git worktree 操作走 git CLI，原生预览与右侧栏沿用官方座位。工作区默认环境下的全部本地目录会自动加入仓库发现并在目录变更后重新扫描；缺少环境信息时兼容回退到 `WorkspaceView.path`。LineDiff 是 `ui-deliverables` 的受控移植，官方包入口尚未导出可替换组件。
 - `ui-primitives` 自 alpha.3 起从平台 seed 表移到 immediately 动态客户端包；`dsh.client.inject` 已声明 `@deepseek-ai/dsh-client-ui-primitives` 作为工厂加载前置。自定义 Web roster 需要包含该行；缺失时图标 / 差异块仍按 guarded require 降级。
 - 设置只有一份来源：`ctx.configForms` 是唯一入口，每个行 Config 字段都可写；旧的 `localStorage` 配置只在升级时读一次。
-- 站在官方公开面上：宿主半用 `webServer.register({ kind: 'prefix' })` 路由，客户端半用 `window.__ModuleLoader__.load({ id, factory })` 包装与 `slots` 服务；设置卡与词典分别走官方 `configForms` / `locale` 注册表。图标是自带 SVG，文件类型字形与 diff 块可选复用官方 `ui-primitives`，缺失时降级为自绘。
+- 站在官方公开面上：宿主半每个方法同时用 `webServer.register({ kind: 'prefix' })`（`/dsh-ide-git/api/<method>`，旧客户端与代理兼容）和官方 `ctx.connection.fetch.register(...)` 的 exact Fetch 路由（`/api/dsh-ide-git/<method>`，POST / buffered）暴露，两条路由共用同一分发与错误信封；客户端半用 `window.__ModuleLoader__.load({ id, factory })` 包装与 `slots` 服务；设置卡与词典分别走官方 `configForms` / `locale` 注册表。图标是自带 SVG，文件类型字形与 diff 块可选复用官方 `ui-primitives`，缺失时降级为自绘。
 - `dsh-better-sidebar` 是可选 peer：没装或装坏都不影响本插件挂到原生右侧栏。
 - 提交详情窗口沿用宿主的 `--dsw-alias-bg-layer-2`，底坞用 `--dsw-alias-bg-layer-1`。装了 `dsh-any-background` 时，底色跟随它为各表面设置的透明度；磨砂读取它的 `--dsh-any-blur-card-panels` 变量，卡片模糊设为 0 时不会额外叠加模糊。窗口不使用会触发该插件不透明豁免的模态框属性。
+
+### 远程连接（ds-harness-remote）
+
+被另一个 DSH 客户端远程连接时，只要**被连接的宿主机**也安装并启用了本插件，Git 面板就通过官方 Connection Fetch 路由在宿主机上执行 git：
+
+1. 被连接的宿主机装上 `dsh-ide-git`（与客户端相同版本或更新）并重启 DSH；
+2. 在宿主机的 **Remote → 第三方插件授权** 里勾选 `dsh-ide-git`（它的所有 `fetch POST /api/dsh-ide-git/<method>` 端点）；
+3. 客户端就可以在远程会话里打开 Git 标签页，所有读写在宿主机的工作区上执行。
+
+未授权（或宿主机没装本插件）时面板会提示该路由被宿主拒绝（HTTP 403），而不会在本机拿远程路径执行 git。远程通道单次响应上限 4 MiB、请求上限 30 秒（远程插件自身限制），超出时大文件预览或慢 git 操作会失败。
 
 ### 界面语言
 
@@ -219,12 +229,12 @@ node scripts/screenshots.mjs
 
 ```
 宿主半 src/index.js                       客户端半 src/client.js
-  POST /dsh-ide-git/api/<method>            ctx.betterSidebar.registerTab({ id: 'dsh-ide-git:panel' })
+  POST /api/dsh-ide-git/<method>            ctx.betterSidebar.registerTab({ id: 'dsh-ide-git:panel' })
   └─ spawn('git', argv, { cwd })            └─ Panel:ResizeObserver → columns / stack
      └─ 会话工作区 = cwd（客户端 scope.cwd 传入）
 ```
 
-- **宿主半**：一个前缀路由 `/dsh-ide-git/api`，方法表覆盖 `summary` / `changes` / `branches` / `log` / `commitDetail` / `diff` / `compare` / `stage` / … / `push` / `tagDelete` / `version`。所有 git 调用都是 argv 数组 + `spawn`，没有 shell 字符串、没有 `exec`；参数先过校验（绝对路径、ref 不以 `-` 开头、无控制字符、路径不越出仓库）。
+- **宿主半**：每个方法一个 exact Connection Fetch 路由 `/api/dsh-ide-git/<method>`（ds-harness-remote 发现并转发远程请求的通道），同时保留旧的前缀路由 `/dsh-ide-git/api`；方法表覆盖 `summary` / `changes` / `branches` / `log` / `commitDetail` / `diff` / `compare` / `stage` / … / `push` / `tagDelete` / `version`。所有 git 调用都是 argv 数组 + `spawn`，没有 shell 字符串、没有 `exec`；参数先过校验（绝对路径、ref 不以 `-` 开头、无控制字符、路径不越出仓库）。
 - **客户端半**：无构建、单文件、`window.__ModuleLoader__.load({ id, factory })` 包装；`require('react')`，并可选复用官方 `@deepseek-ai/dsh-client-ui-primitives` 的文件类型字形与 diff 块，未命中时降级为自绘。
 - **信任围栏**：路由挂在 DSH 自己的 web server 上，天然同源；只有 Host 为 loopback，或浏览器标记 `Sec-Fetch-Site: same-origin/same-site` 的请求才会被服务。
 - **破坏性操作**：`push` / 硬重置 / 强制删分支 / 丢弃未跟踪文件 / 删除 stash 都必须显式 `confirm: true`，UI 侧一律弹二次确认。

@@ -49,15 +49,22 @@ window.__ModuleLoader__.load({
     const useCodeHighlighterSeed = UIPrimitives !== null && typeof UIPrimitives.useCodeHighlighter === 'function' ? UIPrimitives.useCodeHighlighter : null
     const languageForPathSeed = UIPrimitives !== null && typeof UIPrimitives.languageForPath === 'function' ? UIPrimitives.languageForPath : null
 
-    /* API base is MOUNT-RELATIVE (no leading slash). dsh 0.1.7 serves the
+    /* API bases are MOUNT-RELATIVE (no leading slash). dsh 0.1.7 serves the
        shell with <base href="./">, so document.baseURI is the mount the page
        was loaded from — the origin root, or a prefix-stripping proxy's sub-path
        (issue #4). fetch() resolves this relative path against the document
-       base, so the panel's calls land on /dsh-ide-git/api at the origin root
-       and on <mount>/dsh-ide-git/api under a sub-path, both matching the route
-       the host half registered at its upstream path. An origin-absolute base
-       would escape the mount and 404 behind any strict proxy. */
-    const API_BASE = 'dsh-ide-git/api'
+       base, so the calls stay inside the mount. An origin-absolute base would
+       escape the mount and 404 behind any strict proxy.
+
+       API_BASE is the official Connection Fetch route
+       (/api/dsh-ide-git/<method>): remote plugins (ds-harness-remote) only
+       discover and forward exact Connection Fetch routes to the connected
+       host. LEGACY_API_BASE is the older prefix route, still served by the
+       host half for older clients; send() falls back to it once when the new
+       route is not answered with our JSON envelope (a host still running the
+       previous build before its restart). */
+    const API_BASE = 'api/dsh-ide-git'
+    const LEGACY_API_BASE = 'dsh-ide-git/api'
     const TAB_ID = 'dsh-ide-git:panel'
     /* The bundle's package name: the key the Plugins page uses for a bundle's own
        page and its `plugins.bundle.config` slot. */
@@ -9681,34 +9688,54 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /* The transport half of request(), split out so the timeout above wraps
-       the whole exchange — including the remote-channel retry — instead of
-       just the first fetch. */
-    async function send(method, init) {
-      const direct = API_BASE + '/' + method
-      let response = null
-      if (viaRemoteChannel === true) {
-        response = await fetch(remoteFallbackUrl(direct), init)
-      } else {
-        response = await fetch(direct, init)
-        if (isAuthRejection(response.status) === true) {
-          /* Off the origin's trust path: try the pairing proxy once. It has to
-             answer like our route (a JSON body) to take over: with no
-             remote-web-ui installed the SPA fallback serves the retry as 405
-             with an empty body, and that non-answer must not outrank the
-             ORIGINAL rejection (issue #20). A proxy answer that is itself an
-             auth rejection is discarded the same way, so a genuine refusal can
-             never be masked. */
-          const retried = await fetch(remoteFallbackUrl(direct), init)
-          if (isAuthRejection(retried.status) !== true && (await answersJson(retried)) === true) {
-            viaRemoteChannel = true
-            response = retried
-          }
+    /* One physical exchange against one API base, with the pairing-proxy retry
+       on an auth rejection (issue #9). */
+    async function sendVia(base, method, init) {
+      const direct = base + '/' + method
+      if (viaRemoteChannel === true) return fetch(remoteFallbackUrl(direct), init)
+      const response = await fetch(direct, init)
+      if (isAuthRejection(response.status) === true) {
+        /* Off the origin's trust path: try the pairing proxy once. It has to
+           answer like our route (a JSON body) to take over: with no
+           remote-web-ui installed the SPA fallback serves the retry as 405
+           with an empty body, and that non-answer must not outrank the
+           ORIGINAL rejection (issue #20). A proxy answer that is itself an
+           auth rejection is discarded the same way, so a genuine refusal can
+           never be masked. */
+        const retried = await fetch(remoteFallbackUrl(direct), init)
+        if (isAuthRejection(retried.status) !== true && (await answersJson(retried)) === true) {
+          viaRemoteChannel = true
+          return retried
         }
       }
+      return response
+    }
+
+    let apiBase = API_BASE
+
+    /* The transport half of request(), split out so the timeout above wraps
+       the whole exchange — including the remote-channel retry and the legacy
+       base fallback — instead of just the first fetch. */
+    async function send(method, init) {
+      let response = await sendVia(apiBase, method, init)
       let body = null
       try { body = await response.json() } catch (error) { void error }
-      if (body === null || typeof body !== 'object') throw new Error('HTTP ' + response.status)
+      if (apiBase === API_BASE && response.status !== 403 && (body === null || typeof body !== 'object')) {
+        const legacy = await sendVia(LEGACY_API_BASE, method, init)
+        let legacyBody = null
+        try { legacyBody = await legacy.json() } catch (error) { void error }
+        if (legacyBody !== null && typeof legacyBody === 'object') {
+          apiBase = LEGACY_API_BASE
+          response = legacy
+          body = legacyBody
+        }
+      }
+      if (body === null || typeof body !== 'object') {
+        if (response.status === 403) {
+          throw new Error('HTTP 403: the host refused /api/dsh-ide-git/' + method + '. When connected through ds-harness-remote, update and enable dsh-ide-git on the connected host, then allow its endpoints under Remote third-party plugin access.')
+        }
+        throw new Error('HTTP ' + response.status)
+      }
       if (body.ok !== true) {
         const error = body.error === undefined || body.error === null ? {} : body.error
         const failure = new Error(typeof error.message === 'string' && error.message !== '' ? error.message : 'HTTP ' + response.status)

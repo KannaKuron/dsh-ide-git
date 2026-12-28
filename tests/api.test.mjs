@@ -18,6 +18,7 @@ import { gitLog, parsePorcelain } from '../src/host/git.js'
 
 let repo = ''
 let route = null
+let connectionRoutes = null
 
 const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' })
 
@@ -42,9 +43,23 @@ function call(method, payload, headers, httpMethod = 'POST') {
 }
 
 before(() => {
+  connectionRoutes = new Map()
+  const connection = {
+    fetch: {
+      register: (spec) => {
+        connectionRoutes.set(spec.path, spec)
+        return () => { connectionRoutes.delete(spec.path) }
+      },
+    },
+  }
   const ctx = {
     effect: (fn) => fn(),
     webServer: { register: (spec) => { route = spec; return () => {} } },
+    inject: (capabilities, callback) => {
+      if (capabilities.includes('connection') === true) {
+        callback({ get: (name) => (name === 'connection' ? connection : undefined), effect: (fn) => fn() })
+      }
+    },
   }
   apply(ctx)
   assert.equal(route.kind, 'prefix')
@@ -1446,6 +1461,7 @@ async function withServices(llm, sessions, run) {
     effect: (fn) => fn(),
     webServer: { register: (spec) => { route = spec; return () => {} } },
     inject: (capabilities, callback) => {
+      if (capabilities.includes('connection') === true) return
       assert.deepEqual(capabilities, ['llm', 'sessions'])
       callback({
         get: (name) => (name === 'llm' ? llm : (name === 'sessions' ? sessions : undefined)),
@@ -2037,4 +2053,43 @@ test('gitignoreAdd anchors, escapes and stays idempotent', async () => {
   assert.equal(crlf.status, 200)
   assert.equal(readFileSync(join(repo, '.gitignore'), 'utf8'), 'a\r\nb\r\n/crlf.txt\r\n',
     'a CRLF .gitignore keeps its own line ending')
+})
+
+/* ============================== remote (Connection Fetch) routes ============================== */
+
+test('every API method is mirrored as an exact Connection Fetch route', async () => {
+  assert.ok(connectionRoutes instanceof Map)
+  const paths = [...connectionRoutes.keys()].sort()
+  assert.ok(paths.length > 40, 'the whole method table is registered')
+  assert.ok(paths.includes('/api/dsh-ide-git/summary'))
+  assert.ok(paths.includes('/api/dsh-ide-git/commit-message'))
+  for (const [path, spec] of connectionRoutes) {
+    assert.equal(spec.path, path)
+    assert.deepEqual(spec.methods, ['POST'])
+    assert.equal(spec.requestBody, 'buffered', 'remote plugins only forward buffered Fetch routes')
+    assert.equal(typeof spec.fetch, 'function')
+    assert.match(path, /^\/api\/dsh-ide-git\/[A-Za-z0-9_$.-]+$/, 'exact Fetch route path segments')
+  }
+  const spec = connectionRoutes.get('/api/dsh-ide-git/summary')
+  const viaFetch = await spec.fetch(new Request('http://127.0.0.1/api/dsh-ide-git/summary', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ cwd: repo }),
+  }))
+  assert.equal(viaFetch.status, 200)
+  assert.match(viaFetch.headers.get('content-type'), /^application\/json/)
+  const fetchBody = await viaFetch.json()
+  const legacy = await call('summary', { cwd: repo })
+  assert.deepEqual(fetchBody, legacy.body, 'both transports share the same dispatch envelope')
+
+  const bad = await spec.fetch(new Request('http://127.0.0.1/api/dsh-ide-git/summary', { method: 'POST', body: 'not json' }))
+  assert.equal(bad.status, 400)
+  const badBody = await bad.json()
+  assert.equal(badBody.ok, false)
+  assert.equal(badBody.error.code, 'bad-request')
+
+  const empty = await spec.fetch(new Request('http://127.0.0.1/api/dsh-ide-git/summary', { method: 'POST' }))
+  assert.equal(empty.status, 400, 'an empty body is parsed as {} and then hits the cwd guard')
+  const emptyBody = await empty.json()
+  assert.equal(emptyBody.error.message, 'cwd is required')
 })

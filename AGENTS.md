@@ -54,8 +54,8 @@
 
 | 路径 | 作用 |
 |---|---|
-| src/index.js | **宿主半入口**:只导出 `name` / `inject` / `Config` / 缓存与 `apply(ctx)`，把路由与 AI commit 服务接起来 |
-| src/host/ | **宿主半实现**:`config` 行配置、`core` 错误/校验/写队列、`git` argv spawn 与解析、`undo` 撤回栈、`read` 读方法、`write` 写方法、`repos` 仓库扫描、`commit-message` AI 提交信息、`http` 方法表与信任围栏 |
+| src/index.js | **宿主半入口**:只导出 `name` / `inject` / `Config` / 缓存与 `apply(ctx)`，把路由（webServer 前缀路由 + Connection Fetch exact 路由）与 AI commit 服务接起来 |
+| src/host/ | **宿主半实现**:`config` 行配置、`core` 错误/校验/写队列、`git` argv spawn 与解析、`undo` 撤回栈、`read` 读方法、`write` 写方法、`repos` 仓库扫描、`commit-message` AI 提交信息、`http` 方法表、统一 `dispatch` 分发、`fetchRoutes()` 与信任围栏 |
 | src/client.js | **客户端半(全部 UI)**:`window.__ModuleLoader__.load` 包装;注册 better-sidebar Tab;Panel 组件含分支树 / 图谱 / 变更 / 详情 / 历史筛选 / 可配置动作条 / 右键菜单 / 弹窗 / 撤回浮窗 / 样式 |
 | cordis.patch.yml | dsh plugin add 官方安装通道的挂载声明(insert 一行 `ide-git`) |
 | dsh.plugin.json | 插件注册表清单(id `dsh-external/dsh-ide-git`) |
@@ -73,7 +73,7 @@
 2. **宿主半只 import `node:` 内置模块与自身相对模块**(`./host/*.js`);禁止任何第三方静态 import。唯一例外是懒加载、失败可降级的 `@deepseek-ai/schemastery`(行 Config)。冒烟测试强制。
 3. **git 调用永远是 argv 数组**:`spawn(gitBinary(), args, { cwd })`,禁止 `exec` / `shell: true` / 字符串拼接命令;用户输入先过 `requireAbsolute` / `requireRef`(不以 `-` 开头、无空白与控制字符)/ `requireRelativePath`(不越出仓库)。新增方法必须走同一套校验。
 4. **破坏性操作必须 `confirm: true`**:push、`reset --hard`、`branch -D`、丢弃未跟踪文件(`clean`)、`stash drop`。UI 侧对应动作一律先弹 ConfirmDialog。**唯一例外是「提交并推送」按钮**(v0.3.7):按钮文案已经把「会推送」写在脸上,点击即视为确认,不再二次弹框——它仍然把 `confirm: true` 传给宿主,所以守卫没有被绕过。冒烟测试校验这些守卫字符串存在。
-5. **两条信任围栏**:宿主路由只服务 loopback Host 或 `Sec-Fetch-Site: same-origin/same-site` 的请求;任何新路由都必须先过 `isTrusted(req)`,再检查 method 为 POST。
+5. **两条信任围栏**:宿主路由只服务 loopback Host 或 `Sec-Fetch-Site: same-origin/same-site` 的请求;任何新路由都必须先过 `isTrusted(req)`,再检查 method 为 POST。exact Connection Fetch 路由由 `ctx.connection` 自己的 owner 鉴权通道承接(远程插件只以 owner peer 转发),处理器内不再重复 `isTrusted(req)`;新增方法仍必须走 `METHODS` 与同一分发信封。
 6. **注册是两条通道,互斥,自动选**(v0.4.0 起)。客户端半按宿主决定挂哪儿,返回值的 `inject` 是 `[]`——底座是**可选** peer,不是硬依赖:
    - **有 dsh-better-sidebar** → `ctx.inject(['betterSidebar'], (tabCtx) => tabCtx.effect(() => betterSidebar.registerTab({ … })))`。注册必须包在 `effect` 里(否则 HMR/禁用后残留注册,再次激活抛 already registered);`id` 用 `dsh-ide-git:panel`(单例 `single: true`);标题/描述用函数形式以跟随语言切换。
    - **没有它** → DSH **原生右侧栏**座位:`ctx.sidebarRightTabs.register({ id: 'dsh-ide-git', kind: 'ide-git', title, guide: [胶囊] })` 加上 keyed slot `sidebar.right.pane.tab`(键同 id)。`guide` **至少要有一项**——原生右侧栏里 guide 胶囊是打开一个 page 类型的唯一入口,没有它 tab 注册了也进不去。
@@ -110,6 +110,8 @@
 - **提交详情预览**：`CommitDetail` 的 `content` 状态必须带 `path`，只有 `content.path === selectedFile.path` 时的 `currentContent` 才可信；创建 blob URL 的 effect 必须先检查 path 与 `status === 'ready'`，请求带 sequence 防迟到。否则切到 PDF 时会用上一文件的 base64/kind 配新路径生成 PDF blob，Chromium PDF viewer 会接管顶层页面。文本走 `request('diff',{hash,path})`，非文本走 `commitFile` 的 base64 → 同源 blob URL → `img` / `iframe` / `audio` / `video`；未知二进制明确提示不支持的预览类型。该窗口与工作区 diff 的普通浮窗共用 `FloatWindow` 的非模态外壳。
 
 24. **仓库 / 分支选择器的指针与点击契约**。Panel 顶栏的 repo / branch trigger 都带 `data-dig-picker-trigger`；`openPickerAt` 以触发器底边下方 4px 为菜单锚点,不按鼠标坐标为左上角,避免菜单盖住胶囊导致再次点击落进菜单；`ContextMenu` 在 document 捕获阶段处理外部 `pointerdown`，菜单外的普通点击立即关闭，命中 trigger 时让行给随后的 click 决定——同 kind 再点关闭，不同 kind 直接切换。不要在 pointerdown 先关闭 picker 再靠 click 重开（会造成无法 toggle 或点了又弹开）；Composer 自管的菜单仍由 rootRef 的 mousedown 边界关闭。仓库行统一经 `repoPickerOptions` 映射：`origin`（远端 URL 基名）优先作为仓库名，无 origin 时回退目录名；目录名仅在两者不同时作为 `sub` 小字副行。Panel 的触发器、仓库选择器、无绑定时的 RepoPicker 与 Composer 共用这个映射，不能各写一套。
+
+25. **远程连接只走官方 Connection Fetch 路由**(ds-harness-remote)。远程插件只发现并转发 `ctx.connection.fetch.register` 的 exact Fetch 路由（以及 `webServer` 的 exact 路由，但其 owner 观察器依赖加载顺序，不采用），`webServer.register({ kind: 'prefix' })` 的前缀路由不会被转发：`httpOwners` 只扫 `connection.fetchRoutes` 与 `server.exact`。因此每个 `METHODS` 方法都由 `fetchRoutes()` 生成一条 `/api/dsh-ide-git/<method>`（POST、`requestBody: 'buffered'`、JSON 信封与旧前缀路由同源），`connection` 必须用 `ctx.inject(['connection'], …)` 软注入、不得进入 `export const inject`（缺 connection 的宿主仍靠前缀路由加载）。客户端 `API_BASE` 是 `api/dsh-ide-git`（相对 document.baseURI）；`send()` 在首个非 JSON 信封且**非 403** 的应答上一次性切换到 `LEGACY_API_BASE = 'dsh-ide-git/api'` 并保持粘性，用于宿主半尚未重启的旧构建；403 是远程插件对未授权/未安装/未更新宿主的拒绝，不得回退本地（否则会拿远程 cwd 在本地执行并复现 `cwd must be an absolute path`），要直接报出带修复指引的错误。远程转发要求请求无 query/hash、body 为 JSON 对象；远程插件单次响应上限 4 MiB、请求上限 30 秒。
 
 ## 文档规范
 

@@ -195,11 +195,11 @@ export async function runOverview({ page, fixtures, monitor, outDir, log }) {
     validateFixture(repo.root)
     const start = monitor.records.length
     const resPromise = page.waitForResponse((res) => {
-      if (!new URL(res.url()).pathname.endsWith('/dsh-ide-git/api/' + method)) return false
+      if (!new URL(res.url()).pathname.endsWith('/api/dsh-ide-git/' + method)) return false
       try { return norm(res.request().postDataJSON().repoRoot) === norm(repo.root) } catch { return false }
     }, { timeout: 20000 })
     const reloaded = page.waitForResponse((res) => {
-      if (!new URL(res.url()).pathname.endsWith('/dsh-ide-git/api/changes')) return false
+      if (!new URL(res.url()).pathname.endsWith('/api/dsh-ide-git/changes')) return false
       try { return norm(res.request().postDataJSON().repoRoot) === norm(repo.root) } catch { return false }
     }, { timeout: 20000 })
     await action()
@@ -227,7 +227,7 @@ export async function runOverview({ page, fixtures, monitor, outDir, log }) {
         await root.locator('.dig-select-repo').click()
         await root.locator('.dig-pick-manual-open').click()
         await root.locator('.dig-pick-manual-input').fill(repo.root)
-        const response = page.waitForResponse((res) => new URL(res.url()).pathname.endsWith('/dsh-ide-git/api/openRepo'))
+        const response = page.waitForResponse((res) => new URL(res.url()).pathname.endsWith('/api/dsh-ide-git/openRepo'))
         await root.locator('.dig-pick-manual-form button').first().click()
         const body = await (await response).json()
         assert.equal(body.ok, true, 'UI manual repository entry must resolve a real root')
@@ -268,7 +268,7 @@ export async function runOverview({ page, fixtures, monitor, outDir, log }) {
       for (const repo of fixtures.repos) {
         const other = repo === a ? b : a
         const before = await card(other).locator('.dig-row-selected').count()
-        const response = page.waitForResponse((res) => new URL(res.url()).pathname.endsWith('/dsh-ide-git/api/diff') && norm(res.request().postDataJSON().repoRoot) === norm(repo.root))
+        const response = page.waitForResponse((res) => new URL(res.url()).pathname.endsWith('/api/dsh-ide-git/diff') && norm(res.request().postDataJSON().repoRoot) === norm(repo.root))
         await row(repo, FILES.edit).click()
         const request = (await response).request().postDataJSON()
         assert.equal(norm(request.cwd), norm(repo.root))
@@ -286,7 +286,7 @@ export async function runOverview({ page, fixtures, monitor, outDir, log }) {
       await card(b).locator('.dig-all-diff-head button').click()
       check(true, 'selection and diff remain independent between dirty cards')
       for (const [file, staged, untracked] of [[FILES.staged, true, false], [FILES.edit, false, false], [FILES.untracked, false, true], [FILES.renamed, true, false], [FILES.binary, false, false]]) {
-        const response = page.waitForResponse((res) => new URL(res.url()).pathname.endsWith('/dsh-ide-git/api/diff') && norm(res.request().postDataJSON().repoRoot) === norm(a.root))
+        const response = page.waitForResponse((res) => new URL(res.url()).pathname.endsWith('/api/dsh-ide-git/diff') && norm(res.request().postDataJSON().repoRoot) === norm(a.root))
         await row(a, file).click()
         const res = await response
         const payload = res.request().postDataJSON()
@@ -310,7 +310,7 @@ export async function runOverview({ page, fixtures, monitor, outDir, log }) {
           await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, error: { code: 'probe-read-failure', message: 'Injected overview read failure' } }) })
         } else await route.fallback()
       }
-      await page.route('**/dsh-ide-git/api/changes', handler)
+      await page.route('**/api/dsh-ide-git/changes', handler)
       try {
         const before = await card(a).locator('.dig-all-card-head > .dig-count').innerText()
         fail = true
@@ -333,7 +333,7 @@ export async function runOverview({ page, fixtures, monitor, outDir, log }) {
         await card(a).getByRole('alert').waitFor({ state: 'hidden' })
         await waitReady(b)
         check(true, 'first read failure shows reason/retry and never becomes a clean row')
-      } finally { await page.unroute('**/dsh-ide-git/api/changes', handler) }
+      } finally { await page.unroute('**/api/dsh-ide-git/changes', handler) }
     })
 
     await step('late-responses', async () => {
@@ -351,13 +351,13 @@ export async function runOverview({ page, fixtures, monitor, outDir, log }) {
         await new Promise((release) => { held = release; releases.push(release) })
         await route.fulfill({ response: upstream, json: body })
       }
-      await page.route('**/dsh-ide-git/api/changes', handler)
+      await page.route('**/api/dsh-ide-git/changes', handler)
       try {
         await card(a).locator('[data-card-refresh]').click()
         await eventually(() => held, 'old changes response is held')
         await waitChanges(a, () => root.locator('[data-all-refresh]').click())
         const currentCount = await card(a).locator('.dig-all-card-head > .dig-count').innerText()
-        const delivered = page.waitForResponse((res) => new URL(res.url()).pathname.endsWith('/dsh-ide-git/api/changes') && norm(res.request().postDataJSON().repoRoot) === norm(a.root))
+        const delivered = page.waitForResponse((res) => new URL(res.url()).pathname.endsWith('/api/dsh-ide-git/changes') && norm(res.request().postDataJSON().repoRoot) === norm(a.root))
         held(); held = null
         await delivered
         await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
@@ -368,7 +368,7 @@ export async function runOverview({ page, fixtures, monitor, outDir, log }) {
         await card(a).locator('[data-card-refresh]').click()
         await eventually(() => held, 'unmount response is held')
         await mode('repo')
-        const deliveredAfterUnmount = page.waitForResponse((res) => new URL(res.url()).pathname.endsWith('/dsh-ide-git/api/changes') && norm(res.request().postDataJSON().repoRoot) === norm(a.root))
+        const deliveredAfterUnmount = page.waitForResponse((res) => new URL(res.url()).pathname.endsWith('/api/dsh-ide-git/changes') && norm(res.request().postDataJSON().repoRoot) === norm(a.root))
         held(); held = null
         await deliveredAfterUnmount
         await mode('all')
@@ -376,7 +376,7 @@ export async function runOverview({ page, fixtures, monitor, outDir, log }) {
         await waitReady(b)
         assert.equal(await row(a, stalePath).count(), 0)
         check(true, 'response delivered after overview unmount does not seed a remounted card')
-      } finally { for (const release of releases) release(); await page.unroute('**/dsh-ide-git/api/changes', handler) }
+      } finally { for (const release of releases) release(); await page.unroute('**/api/dsh-ide-git/changes', handler) }
     })
 
     if (process.env.DIG_PROBE_DESTRUCTIVE !== '1') skip('stage/unstage/commit/commit-push/discard/undo/undoBlocked: set DIG_PROBE_DESTRUCTIVE=1 for marked temporary fixtures')
