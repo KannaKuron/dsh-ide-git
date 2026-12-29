@@ -3,6 +3,16 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
++## v0.46.2 — 2026-12-29
+
+**类型**:perf（[PR #58](https://github.com/KannaKuron/dsh-ide-git/pull/58)：缩小沉浸模式的样式重算范围）
+
+- **根因**：沉浸布局原先用宽范围 `:has()` 选择器选中 seat 到滚动容器之间的祖先；输入与虚拟列表滚动时会触发整个 Git 面板子树的样式重算。
+- **改动**：`ConversationPanel` 在沉浸开启时用 `useMeasureLayoutEffect` 为 seat 到 `[data-conversation-scroll]` 之间的每个祖先添加 `data-dig-immersive-layout="1"`（`WeakMap` 按祖先引用计数租约，卸载或关闭时只恢复本模块写入的属性值，滚动容器本身不标记）；CSS 改为简单属性选择器 `[data-dig-immersive-layout="1"]{flex:1 1 0!important;min-height:0!important;overflow:hidden!important}`，不再对 Git 树使用后代范围 `:has()`。探针补充标记断言与 `DIG_PROBE_LOCALE`，冒烟测试新增无宽范围 `:has()` 与属性选择器断言。
+- **作者基准**（DSH 0.4.0-rc.1，210 分支 / 约 1.26 万次提交，3 轮交替对照中位数）：样式重算输入 957→57ms（−94%）、滚动 504→136ms（−73%）。
+- **验证**：`npm test` 210/210、`ssr-check` 4/4；隔离实例（dsh 0.4.0-rc.1 Web）`conversation-probe` 全过（ancestors=4、pinned=4、scrollPinned=false，seat 高 924px 与可视区一致，gap=0）；`layout-probe` 1600→380 共 11 档宽度无回归；自测切换「对话」tab 卸载后标记数 4→0，切回 Git 恢复 4/4，全程零 pageerror。
+
+
 ## v0.46.1 — 2026-12-29
 
 **类型**:fix（[PR #55](https://github.com/KannaKuron/dsh-ide-git/pull/55)，修复 [issue #54](https://github.com/KannaKuron/dsh-ide-git/issues/54)：多屏响应式布局，320 / 375 / 768 / 1024 窄面板）
