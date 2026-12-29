@@ -40,7 +40,7 @@
 
 - 运行时服务 `engines.dsh` 声明的下限(当前 `>=0.2.2-rc.1`),同一份代码覆盖 0.2.2 代(以 `0.2.2-rc.5` 验证)、0.3.0 代(以 `0.3.0-rc.1` / `0.3.0-rc.4` 验证)与 0.4.0 代(本轮以 `0.4.0-alpha.2` Web 验证)。各代差异一律**运行时探测**(服务 / 包 / 方法形状,`typeof` 与 `ctx.get`),不按版本号分支。
 - 各代复核结论:本插件使用的 `sidebarRight` / `conversation.view` / `plugins.bundle.config` / `modelDirectories` / 文件地址语法在各代一致,宿主 API 适配不需要源码分支。0.4.0-alpha.2 的 worktree 拆分不影响本插件:Git worktree 操作只调用 git CLI,不用 `forgePanel` 的 worktree 方法或 `worktreePrefix`;多目录从可选 `workspaces` 服务的 `list.getSnapshot()/subscribe` 与 `environments.getSnapshot()/subscribe` 读取 `defaultEnvironmentId` 对应环境的 `resources[kind='dir']`,缺少环境信息时回退 `WorkspaceView.path`;客户端没有 `ctx.on/once` 调用或点号服务键依赖;插件设置卡挂在官方 `plugins.bundle.config`,入口是「插件」→插件详情「设置」。探针按各代 onboarding 与引导入口做运行时兼容。
-- 0.4.0-alpha.2 移除了 `data-conversation-composer-overlay`；沉浸模式由插件自有 CSS 规则 `[data-conversation-scroll]:has(.dig-conversation-seat[data-immersive="1"]) :has(.dig-conversation-seat):not(.dig-conversation-seat)` 限高视图区，`workspaceFiles` 的 `location.path` 强制绝对路径（diff 预览「打开文件」传 `absolutePathOf(...)`）。
+- 0.4.0-alpha.2 移除了 `data-conversation-composer-overlay`；沉浸模式由 `ConversationPanel` 的布局 effect 为 seat 到 scrollport 之间的祖先添加 `data-dig-immersive-layout`，CSS 简单属性选择器限高视图区，关闭或卸载时按所有权释放标记，不对整个 Git 树使用后代范围的 `:has()`。`workspaceFiles` 的 `location.path` 强制绝对路径（diff 预览「打开文件」传 `absolutePathOf(...)`）。
 - **每次 dsh 大版本或破坏性 rc 适配仍要重做一次全仓审计**:删除各支持代都不再需要的旧设置面、旧版本能力探测、按旧宿主物化的资产与夹具;多代兼容分支与夹具是当前契约,不得当成“历史探测”清掉。
 - 例外必须保留:用户数据迁移(旧 localStorage / 旧物化目录 / 旧 profile 字段)、跨插件主动兼容(如 dsh-ops / FastCtx / ptc / better-sidebar 联动)、可选官方能力缺失时的防御性 fallback。审计时逐条写明保留理由。
 

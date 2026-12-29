@@ -12,6 +12,7 @@
  *
  * Playwright is loaded from DSH_CHECKOUT, or DIG_PROBE_PLAYWRIGHT (package path).
  * DIG_PROBE_WORKSPACE and DIG_PROBE_SESSION_ID select an existing session.
+ * DIG_PROBE_LOCALE sets the browser locale (zh-CN matches this probe's labels).
  * DIG_PROBE_OVERVIEW=1 adds temporary repository checks; also set
  * DIG_PROBE_DESTRUCTIVE=1 for stage/commit/push/discard/undo.
  * The probe connects to the supplied instance; it does not start DSH.
@@ -54,7 +55,7 @@ function loadPlaywright() {
 
 const { chromium } = loadPlaywright()
 const browser = await chromium.launch({ headless: true, channel: process.env.DSH_SHOT_CHANNEL === undefined ? 'chrome' : process.env.DSH_SHOT_CHANNEL })
-const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 })
+const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1, locale: process.env.DIG_PROBE_LOCALE })
 
 const log = (message) => console.log('[probe] ' + message)
 let overview = null
