@@ -3,6 +3,18 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## Unreleased — 2026-12-29
+
+**类型**:fix（多屏响应式布局：320 / 375 / 768 / 1024 窄面板）
+
+- **三栏阈值**：沉浸式 `conversation.view` 席位原来无条件使用三栏；当面板自身宽度只有 705–737px 时，固定的树列 200px 与变更列 290px 把历史列压到约 200px，筛选栏横向溢出、提交主题被挤成 0 宽。现在仅当面板宽度 ≥ 960px 才保持三栏，否则回退纵向 `stack`；1440px 宽屏行为不变。
+- **堆叠/紧凑高度分配**：`stack` 的树/变更默认比例从 36%/46% 调为 25%/47%，`compact` 从 42%/46% 调为 26%/50%，同步 CSS `max-height` 与 `PANE_DEFAULTS`；`.dig-pane-main` 补 `min-height:0`，紧凑树补 `min-height:0;display:flex;flex-direction:column;overflow:hidden`。375px 下历史区由 28px 恢复到 129px、变更列表完整显示；320px 下历史区由 0 恢复到 52px，主体不再纵向溢出；768/1024px 的变更列表与历史同时可读。
+- **筛选栏与提交行**：`.dig-filters` 改为 `flex-wrap:wrap`（去掉横向滚动裁切），路径筛选 `flex:1 1 96px;max-width:140px`；提交作者 `flex:0 1 auto;width:96px;min-width:52px`、主题 `flex:1 1 140px;min-width:0`。1024/768px 下 6 个筛选项完整可见，提交主题恢复显示并以省略号截断。
+- **手机顶栏**：窄屏下分支胶囊固定单行 22px、最小宽度 60px、名称不换行并用省略号；320/375px 的 `main` 不再拆成两行或三行，顶栏间距收紧为 4px。
+- **更多操作菜单**：`openMenuAt(event, items, anchor)` 支持锚点；`.dig-rail-more` 以按钮矩形的边缘为锚点（竖排贴右，横排贴下），不再跟随事件坐标弹到视口左上角遮挡顶栏。375px 菜单落在按钮下方右对齐，320px 因下方空间不足上翻到面板内顶部。
+- **提交详情浮窗**：`.dig-detail-side` 宽度由固定 272px 改为 `clamp(120px, 34%, 272px)`；320/375px 文件侧栏收窄到约 120px，给右侧提交说明与预览留出空间，宽屏仍为 272px。文件行补窄屏文件名优先级：通用 `.dig-row-label{flex:1}` 被 `.dig-row-sub` 的 `max-width:45%` 目录挤到 1px（只见 `src/ex…`，看不到 `csv.js` / `pdf.js`），现由 `.dig-detail-side .dig-row-file .dig-row-label{flex:0 1 auto;min-width:0}` 与 `.dig-row-dir{flex:1 1 0;min-width:0;max-width:none}` 让文件名按自然宽度显示、目录吸收剩余宽度并可在必要时缩到 0。
+- **测试**：`tests/smoke.mjs` 的 paneCore 导出补 `PANE_MAIN_MIN_H`，堆叠上限断言同步新比例（460/274，主区保留 150px）。`node tests/smoke.mjs` 104/104 通过；`npm test` 207/210，通过项包含全部冒烟与 graph/repos/date 测试，3 个失败均在未改动的 `tests/api.test.mjs`（两条 `case\r\n` 与 `case\n` 的换行断言、一条 issue #33 冷扫描共享断言），与本次仅客户端布局改动无关。修复前后截图见 `.local/screenshots/before/` 与 `.local/screenshots/after/`（均不入库）。
+
 ## v0.46.0 — 2026-12-28
 
 **类型**:feat（适配 ds-harness-remote 远程模式：Git 面板在远程会话中可用）
