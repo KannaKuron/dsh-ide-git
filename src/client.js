@@ -20419,11 +20419,13 @@ window.__ModuleLoader__.load({
          `data-plan-review-key`): a blocking interaction riding the seat must
          stay reachable even though the plain input card is hidden, or a user
          sitting in the Git view could never approve anything. */
-      /* While a Git seat is immersive, every real box ancestor of the seat
-         inside the scroll body (the view area and any layout wrappers; display:contents
-         wrappers ignore flex) is a flexible, clipped flex child, so the seat's
-         height:100% resolves and the panel scrolls inside itself. */
-      '[data-conversation-scroll]:has(.dig-conversation-seat[data-immersive="1"]) :has(.dig-conversation-seat):not(.dig-conversation-seat){flex:1 1 0;min-height:0;overflow:hidden}',
+      /* ConversationPanel marks only its ancestor chain inside the scroll body.
+         A descendant-wide :has() here forced style recalculation through the
+         whole Git tree on input and virtual-list updates. The scoped important
+         declarations still beat the host's active-phase viewArea rule without
+         depending on its class names, specificity or stylesheet load order.
+         display:contents wrappers keep their display and simply ignore flex. */
+      '[data-dig-immersive-layout="1"]{flex:1 1 0!important;min-height:0!important;overflow:hidden!important}',
       '[data-conversation-scroll]:has(.dig-conversation-seat[data-immersive="1"]) > [data-composer-seat]:not(:has([data-approval-key],[data-question-key],[data-plan-review-key])){display:none}',
       /* The transcript-width drag strips live in the shared conversation body
          (siblings of the scroller in the current skeleton), full-height and
@@ -21696,6 +21698,41 @@ window.__ModuleLoader__.load({
       )
     }
 
+    /* Shared wrappers can briefly host more than one seat during transitions.
+       Keep a lease per ancestor so one seat's cleanup cannot unpin another,
+       and restore only the marker value this module installed. No observers
+       or DOM scans run when panel content changes. */
+    const immersiveLayoutOwners = new WeakMap()
+    function retainImmersiveLayout(seat) {
+      let scroll = null
+      try { scroll = seat === null ? null : seat.closest('[data-conversation-scroll]') } catch (error) { void error }
+      if (scroll === null || scroll === undefined) return undefined
+      const owned = []
+      for (let element = seat.parentElement; element !== null && element !== scroll; element = element.parentElement) {
+        let state = immersiveLayoutOwners.get(element)
+        if (state === undefined) {
+          state = { count: 0, previous: element.getAttribute('data-dig-immersive-layout') }
+          immersiveLayoutOwners.set(element, state)
+          element.setAttribute('data-dig-immersive-layout', '1')
+        }
+        state.count += 1
+        owned.push({ element: element, state: state })
+      }
+      return () => {
+        for (const entry of owned) {
+          const element = entry.element
+          const state = entry.state
+          if (immersiveLayoutOwners.get(element) !== state) continue
+          state.count -= 1
+          if (state.count !== 0) continue
+          immersiveLayoutOwners.delete(element)
+          if (element.getAttribute('data-dig-immersive-layout') !== '1') continue
+          if (state.previous === null) element.removeAttribute('data-dig-immersive-layout')
+          else element.setAttribute('data-dig-immersive-layout', state.previous)
+        }
+      }
+    }
+
     /* The conversation shell re-renders on EVERY keystroke (the composer owns
        the draft state), and the view area re-renders with it. Without a bail-out
        at this boundary that cascade dragged the ENTIRE Git panel tree — branch
@@ -21734,6 +21771,10 @@ window.__ModuleLoader__.load({
          the on-screen area and scrolls internally, the way the sidebar seats
          behave. */
       const seatRef = useRef(null)
+      useMeasureLayoutEffect(() => {
+        if (immersive !== true) return undefined
+        return retainImmersiveLayout(seatRef.current)
+      }, [immersive])
       const [seatHeight, setSeatHeight] = useState(null)
       useEffect(() => {
         const el = seatRef.current

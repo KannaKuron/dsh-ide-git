@@ -3364,9 +3364,12 @@ test('issue #47: cwd subscriptions and cwd-bound repo roots keep old loads from 
   assert.match(reset, /setView\('history'\)/, 'a cwd switch leaves an old detail view')
 })
 
-test('v0.45.3: immersive layout uses plugin CSS instead of the removed composer-overlay attribute', () => {
+test('immersive layout uses owned ancestor markers without a descendant-wide relational selector', () => {
   assert.ok(!client.includes("'data-conversation-composer-overlay'"), 'the removed host attribute must not be written')
-  assert.match(client, /\[data-conversation-scroll\]:has\(\.dig-conversation-seat\[data-immersive="1"\]\) :has\(\.dig-conversation-seat\):not\(\.dig-conversation-seat\)\{flex:1 1 0;min-height:0;overflow:hidden\}/)
+  assert.match(client, /\[data-dig-immersive-layout="1"\]\{flex:1 1 0!important;min-height:0!important;overflow:hidden!important\}/,
+    'the marked wrappers override host active-phase sizing without scanning descendants')
+  assert.doesNotMatch(client, / :has\(\.dig-conversation-seat\):not\(\.dig-conversation-seat\)/,
+    'typing and virtual-list updates must not invalidate a descendant-wide ancestor search')
   assert.match(client, /const immersiveAttrs = immersive === true\s+\? \{ 'data-immersive': '1' \}/)
 })
 

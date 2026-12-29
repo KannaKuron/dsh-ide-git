@@ -339,12 +339,21 @@ try {
     const seat = document.querySelector('.dig-conversation-seat[data-immersive="1"]')
     const composer = document.querySelector('[data-composer-seat]')
     const scroll = document.querySelector('[data-conversation-scroll]')
+    let ancestors = 0
+    let pinned = 0
+    for (let element = seat === null ? null : seat.parentElement; element !== null && element !== scroll; element = element.parentElement) {
+      ancestors += 1
+      if (element.getAttribute('data-dig-immersive-layout') === '1') pinned += 1
+    }
     return {
       present: seat !== null,
       legacyOverlay: seat !== null && seat.hasAttribute('data-conversation-composer-overlay'),
       composerHidden: composer === null || getComputedStyle(composer).display === 'none',
       seatHeight: seat === null ? 0 : Math.round(seat.getBoundingClientRect().height),
       gap: scroll === null ? -1 : scroll.scrollHeight - scroll.clientHeight,
+      ancestors: ancestors,
+      pinned: pinned,
+      scrollPinned: scroll !== null && scroll.hasAttribute('data-dig-immersive-layout'),
     }
   })
   check(immersiveOn.present === true && immersiveOn.legacyOverlay === false,
@@ -352,6 +361,8 @@ try {
   check(immersiveOn.composerHidden === true, 'the composer seat is hidden while the Git view owns the ring')
   check(immersiveOn.seatHeight >= 400, 'the seat fills the conversation height (saw ' + immersiveOn.seatHeight + 'px)')
   check(immersiveOn.gap <= 1, 'the scrollport has no residual overflow under the overlay layout (saw ' + immersiveOn.gap + 'px)')
+  check(immersiveOn.ancestors > 0 && immersiveOn.pinned === immersiveOn.ancestors && immersiveOn.scrollPinned === false,
+    'the immersive layout pins its ancestor chain and leaves the scrollport unchanged')
 
   /* 2b — same-workspace session switch (v0.13.1): the seat remounts per
      session, and the first-paint cache must hand the new mount the previous
@@ -683,10 +694,12 @@ try {
           marker: seat === null ? 'no-seat' : (seat.hasAttribute('data-immersive') ? 'on' : 'off'),
           composerHidden: composer === null || getComputedStyle(composer).display === 'none',
           pinned: seat !== null && seat.style.height !== '' && seat.style.height !== '100%',
+          markedAncestors: document.querySelectorAll('[data-dig-immersive-layout="1"]').length,
         }
       })
       check(immersiveOff.marker === 'off', 'immersive off drops the overlay marker (saw ' + JSON.stringify(immersiveOff) + ')')
       check(immersiveOff.composerHidden === false, 'the composer seat is visible again with immersive off')
+      check(immersiveOff.markedAncestors === 0, 'immersive off releases the ancestor layout markers')
       await page.screenshot({ path: join(outDir, 'conversation-git-tab-immersive-off.png') })
     } else {
       check(false, 'the Git tab is present for the immersive-off check')
@@ -703,10 +716,12 @@ try {
           return {
             on: seat !== null,
             composerHidden: composer === null || getComputedStyle(composer).display === 'none',
+            markedAncestors: document.querySelectorAll('[data-dig-immersive-layout="1"]').length,
           }
         })
         check(immersiveBack.on === true && immersiveBack.composerHidden === true,
           'immersive back on restores the immersive layout (saw ' + JSON.stringify(immersiveBack) + ')')
+        check(immersiveBack.markedAncestors > 0, 'immersive back on restores the ancestor layout markers')
       } else {
         check(false, 'the Git tab is present for the immersive-on restore check')
       }
