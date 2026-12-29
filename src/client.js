@@ -10629,10 +10629,10 @@ window.__ModuleLoader__.load({
       'columns:tree': { px: 200 },
       'columns:changes': { px: 290 },
       'columns:diff': { ratio: 0.55 },
-      'stack:tree': { ratio: 0.36 },
-      'stack:changes': { ratio: 0.46 },
-      'compact:tree': { ratio: 0.42 },
-      'compact:changes': { ratio: 0.46 },
+      'stack:tree': { ratio: 0.25 },
+      'stack:changes': { ratio: 0.47 },
+      'compact:tree': { ratio: 0.26 },
+      'compact:changes': { ratio: 0.5 },
     }
     const PANE_MAIN_MIN_W = 240
     const PANE_MAIN_MIN_H = 150
@@ -16666,7 +16666,12 @@ window.__ModuleLoader__.load({
         setImmersiveSeat(holder !== null)
       })
       const compact = size.width > 0 && size.width < COMPACT_MAX_WIDTH
-      const columns = (immersiveSeat === true && compact === false)
+      /* The immersive seat is a tool window and prefers the three columns, but
+         only while three columns can actually hold their chrome. Below this
+         width the fixed tree + changes columns left the history pane under
+         200px (filters and commit subjects disappeared at 768/1024). The
+         stacked chrome gives every pane the full width instead. */
+      const columns = (immersiveSeat === true && compact === false && size.width >= 960)
         || (!compact && size.width >= 600 && size.width >= size.height * 1.15)
 
       /* ---------- draggable panes (issue #5) ---------- */
@@ -17644,13 +17649,13 @@ window.__ModuleLoader__.load({
       const operation = summary === null || summary.operation === undefined ? null : summary.operation
       const blocked = operation !== null
 
-      const openMenuAt = useCallback((event, items) => {
+      const openMenuAt = useCallback((event, items, anchor) => {
         const element = hostRef.current
         const rect = element === null ? null : element.getBoundingClientRect()
         setPicker(null)
         setMenu({
-          x: event.clientX - (rect === null ? 0 : rect.left),
-          y: event.clientY - (rect === null ? 0 : rect.top),
+          x: anchor === undefined ? event.clientX - (rect === null ? 0 : rect.left) : anchor.x,
+          y: anchor === undefined ? event.clientY - (rect === null ? 0 : rect.top) : anchor.y,
           boundsWidth: rect === null ? 0 : Math.round(rect.width),
           boundsHeight: rect === null ? 0 : Math.round(rect.height),
           items: items,
@@ -19259,16 +19264,29 @@ window.__ModuleLoader__.load({
             type: 'button',
             className: 'dig-rail-btn dig-rail-more',
             title: t('rail.more'),
-            onClick: (event) => openMenuAt(event, railActions.map((action) => ({
-              id: 'rail:' + action.id,
-              icon: action.icon,
-              tone: action.tone,
-              label: action.label,
-              disabled: action.disabled,
-              active: action.active,
-              reason: reason,
-              run: (inner) => action.run(inner === undefined ? event : inner),
-            }))),
+            onClick: (event) => {
+              /* The overflow menu belongs to the rail button, not to the pointer.
+                 A rail pinned to the top of the panel otherwise opens its menu at
+                 the viewport corner, on top of the header (320/375 report). */
+              const trigger = event.currentTarget
+              const host = hostRef.current
+              const hostRect = host === null ? null : host.getBoundingClientRect()
+              const triggerRect = trigger === null || trigger === undefined ? null : trigger.getBoundingClientRect()
+              const anchor = hostRect === null || triggerRect === null ? undefined
+                : vertical === true
+                  ? { x: triggerRect.right - hostRect.left + 4, y: triggerRect.top - hostRect.top }
+                  : { x: triggerRect.left - hostRect.left, y: triggerRect.bottom - hostRect.top + 4 }
+              openMenuAt(event, railActions.map((action) => ({
+                id: 'rail:' + action.id,
+                icon: action.icon,
+                tone: action.tone,
+                label: action.label,
+                disabled: action.disabled,
+                active: action.active,
+                reason: reason,
+                run: (inner) => action.run(inner === undefined ? event : inner),
+              })), anchor)
+            },
           }, E(Icon, { name: 'more', size: 18 })))
         }
         children.push(E('span', { key: 'gap', className: vertical ? 'dig-rail-gap' : 'dig-rail-gap-x' }))
@@ -19855,6 +19873,12 @@ window.__ModuleLoader__.load({
          The full name also rides on the wrapper's title. */
       '.dig-select-branch{max-width:none;height:auto;min-height:22px;align-items:center}',
       '.dig-select-branch .dig-repo-name{white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.3}',
+      /* A phone-width top bar has no second line to spare: the branch capsule
+         stays one 22px row and shortens the name with an ellipsis instead of
+         stacking "ma / in" or a three-line branch (320/375 report). */
+      '.dig-root-narrow .dig-topbar{gap:4px}',
+      '.dig-root-narrow .dig-select-branch{height:22px;min-height:22px;max-height:22px;max-width:100%;flex:0 0 auto;min-width:60px}',
+      '.dig-root-narrow .dig-select-branch .dig-repo-name{white-space:nowrap;overflow-wrap:normal;word-break:normal;overflow:hidden;text-overflow:ellipsis;line-height:normal}',
       '.dig-repo-static{display:inline-flex;align-items:center;gap:5px;min-width:0;color:var(--dsw-alias-label-secondary)}',
       '.dig-repo-name{color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:none}',
       '.dig-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:none;border-radius:var(--dsw-radius-sm,8px);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;padding:0;flex:none}',
@@ -19996,10 +20020,11 @@ window.__ModuleLoader__.load({
       '.dig-body-compact{flex-direction:column}',
       '.dig-pane{display:flex;flex-direction:column;min-height:0;min-width:0}',
       '.dig-pane-tree{width:200px;flex:none;border-right:1px solid var(--dsw-alias-border-l2)}',
-      '.dig-pane-tree-stack{max-height:36%;flex:none;border-bottom:1px solid var(--dsw-alias-border-l2)}',
-      '.dig-pane-main{flex:1;min-width:0}',
+      '.dig-pane-tree-stack{max-height:25%;flex:none;border-bottom:1px solid var(--dsw-alias-border-l2)}',
+      '.dig-pane-main{flex:1;min-width:0;min-height:0}',
       '.dig-pane-changes{width:290px;flex:none;border-left:1px solid var(--dsw-alias-border-l2)}',
-      '.dig-pane-changes-stack{max-height:46%;flex:none;border-bottom:1px solid var(--dsw-alias-border-l2)}',
+      '.dig-pane-changes-stack{max-height:47%;flex:none;border-bottom:1px solid var(--dsw-alias-border-l2)}',
+      '.dig-body-compact .dig-pane-changes-stack{max-height:50%}',
       /* v0.26.1: both stacked chromes show history and diff in one tabbed
          window; the strip is the window's tab bar (the compact chrome also
          hosts the changes count and the tree toggle in it). */
@@ -20015,7 +20040,7 @@ window.__ModuleLoader__.load({
       '.dig-tab[data-active="true"]{background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary)}',
       '.dig-tab:disabled{opacity:.45;cursor:default}',
       '.dig-tab:disabled:hover{background:transparent;color:var(--dsw-alias-label-secondary)}',
-      '.dig-compact-tree{max-height:42%;flex:none;border-bottom:1px solid var(--dsw-alias-border-l2)}',
+      '.dig-compact-tree{max-height:26%;flex:none;min-height:0;display:flex;flex-direction:column;overflow:hidden;border-bottom:1px solid var(--dsw-alias-border-l2)}',
       // A divider: an 8px hit area (a fingertip needs it) painted as a 1px hairline
       // that lights up on hover, focus or while dragging. touch-action:none is what
       // makes a touch drag resize the pane instead of scrolling the panel.
@@ -20198,8 +20223,8 @@ window.__ModuleLoader__.load({
       /* Absolute mode (#26): `YYYY/MM/DD HH:mm` is the widest shape, and a fixed
          width keeps every row's author/graph columns aligned. */
       '.dig-commit-date[data-format="absolute"]{width:116px}',
-      '.dig-commit-author{color:var(--dsw-alias-label-secondary);flex:none;width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}',
-      '.dig-commit-subject{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}',
+      '.dig-commit-author{color:var(--dsw-alias-label-secondary);flex:0 1 auto;width:96px;min-width:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}',
+      '.dig-commit-subject{flex:1 1 140px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}',
       '.dig-commit-fill{flex:1 1 0;min-width:0}',
       '.dig-ref{font-size:10px;padding:0 5px;border-radius:999px;corner-shape:round;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);flex:none;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}',
       '.dig-ref-head{color:var(--dsw-alias-state-success-primary)}',
@@ -20207,14 +20232,14 @@ window.__ModuleLoader__.load({
       '.dig-ref-remote{color:#b083f0}',
       '.dig-ref-tag{color:var(--dsw-alias-state-warn-primary,var(--dsw-alias-brand-primary))}',
       '.dig-ref-more{color:var(--dsw-alias-label-tertiary);cursor:pointer}',
-      '.dig-filters{display:flex;align-items:center;gap:4px;padding:4px 6px;flex:none;min-width:0;overflow-x:auto;overflow-y:hidden;border-bottom:1px solid var(--dsw-alias-border-l2)}',
+      '.dig-filters{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:4px 6px;flex:none;min-width:0;border-bottom:1px solid var(--dsw-alias-border-l2)}',
       '.dig-filter-text{flex:1 1 90px;min-width:80px;width:auto}',
       '.dig-filter-select{flex:none;max-width:118px;appearance:none;-webkit-appearance:none;background:transparent;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-sm,8px);color:var(--dsw-alias-label-secondary);font:inherit;font-weight:500;height:22px;padding:0 4px;cursor:pointer;text-overflow:ellipsis}',
       '.dig-filter-select:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
       '.dig-filter-select{display:inline-flex;align-items:center;gap:3px}',
       '.dig-filter-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:96px}',
       '.dig-filter-on{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
-      '.dig-filter-path{flex:0 1 112px;min-width:70px;display:flex}',
+      '.dig-filter-path{flex:1 1 96px;min-width:70px;max-width:140px;display:flex}',
       '.dig-load-more{margin:6px auto;display:block;padding:3px 12px;border-radius:var(--dsw-radius-sm,8px);border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;cursor:pointer}',
       '.dig-load-more:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
       '.dig-empty{padding:14px;text-align:center;color:var(--dsw-alias-label-tertiary);font-weight:500}',
@@ -20604,13 +20629,15 @@ window.__ModuleLoader__.load({
       ".dig-float-body{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;overflow:hidden}",
       ".dig-float-footer{display:flex;flex-direction:column;flex:none;min-width:0}",
       ".dig-detail-layout{display:flex;flex:1;min-height:0;min-width:0}",
-      ".dig-detail-side{display:flex;flex-direction:column;flex:none;width:272px;min-width:0;min-height:0;border-right:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1)}",
+      ".dig-detail-side{display:flex;flex-direction:column;flex:none;width:clamp(120px,34%,272px);min-width:0;min-height:0;border-right:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1)}",
       ".dig-detail-preview-pane{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}",
       ".dig-detail-files-head{flex:none;padding:10px 12px 6px;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary)}",
       ".dig-detail-side .dig-detail-files{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;overflow:auto;padding:2px 6px 10px}",
       ".dig-detail-side .dig-row-file{flex:none;gap:7px;height:30px;padding:0 8px;border-radius:var(--dsw-radius-sm,8px);font-size:12px}",
       ".dig-detail-side .dig-row-file:hover{background:var(--dsw-alias-interactive-bg-hover)}",
       ".dig-detail-side .dig-row-file:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));outline-offset:-2px}",
+      ".dig-detail-side .dig-row-file .dig-row-label{flex:0 1 auto;min-width:0}",
+      ".dig-detail-side .dig-row-file .dig-row-dir{flex:1 1 0;min-width:0;max-width:none}",
       ".dig-detail-file-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
       ".dig-detail-file-dir{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary);font-size:11px}",
       ".dig-detail-add{flex:none;color:var(--dsw-alias-state-success-primary,#16a34a);font-size:11px}",

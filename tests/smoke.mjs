@@ -1138,7 +1138,7 @@ function paneCore() {
   assert.ok(start >= 0 && end > start, 'the pane sizing core must keep its markers')
   const exported = 'return { PANES_KEY: PANES_KEY, PANE_LIMITS: PANE_LIMITS, PANE_DEFAULTS: PANE_DEFAULTS,'
     + ' PANE_CHROME_KEYS: PANE_CHROME_KEYS, PANE_BUCKETS: PANE_BUCKETS, PANE_GUTTER_PX: PANE_GUTTER_PX,'
-    + ' PANE_MAIN_FLOOR_PX: PANE_MAIN_FLOOR_PX,'
+    + ' PANE_MAIN_FLOOR_PX: PANE_MAIN_FLOOR_PX, PANE_MAIN_MIN_H: PANE_MAIN_MIN_H,'
     + ' panBucket: panBucket, normalizePanes: normalizePanes, withPaneRatio: withPaneRatio, paneGeometry: paneGeometry, samePaneSizes: samePaneSizes }'
   return new Function(client.slice(start, end) + '\n' + exported)()
 }
@@ -1201,15 +1201,15 @@ test('the pane clamps hold at both ends and never shrink a pane below its own bo
 
   // Stored ratios become px, and every one of them obeys its own limits. With
   // 0.9 asked for all three, the two stacked panes stop exactly where the middle
-  // pane's hard floor begins: 900 - 16 (gutters) - 120 = 764 for tree + changes.
+  // pane's reserve begins: 900 - 16 (gutters) - 150 = 734 for tree + changes.
   const stored = core.normalizePanes({ panes: { 'stack:tall': { tree: 0.9, changes: 0.9, diff: 0.9 } } })
   const geo = core.paneGeometry('stack', tall, stored)
-  assert.equal(geo.overrides.changes, 440, 'the changes pane stops where the middle pane begins')
-  assert.equal(geo.overrides.tree, 324, 'the tree gives way to the pane it shares the column with')
+  assert.equal(geo.overrides.changes, 460, 'the changes pane stops at its own maximum and leaves room for the history')
+  assert.equal(geo.overrides.tree, 274, 'the tree gives way to the pane it shares the column with')
   assert.equal(geo.overrides.diff, undefined, 'the stacked chrome no longer splits a diff pane out (v0.26.1)')
   assert.equal(geo.limits.diff, undefined, 'and it announces no diff divider')
-  assert.equal(tall.height - geo.overrides.tree - geo.overrides.changes - 2 * core.PANE_GUTTER_PX, core.PANE_MAIN_FLOOR_PX,
-    'the middle pane keeps exactly its hard floor when both stacked panes are maxed')
+  assert.equal(tall.height - geo.overrides.tree - geo.overrides.changes - 2 * core.PANE_GUTTER_PX, core.PANE_MAIN_MIN_H,
+    'the middle pane keeps its full reserve when both stacked panes are maxed')
 
   // Tiny stored ratios clamp UP to the minimums, never to 0.
   const tiny = core.paneGeometry('stack', tall, core.normalizePanes({ panes: { 'stack:tall': { tree: 0.001, changes: 0.001 } } }))
@@ -2745,6 +2745,8 @@ test('commit detail previews text and binary files inside the draggable window',
   assert.match(body, /E\('div', \{ className: 'dig-detail-layout' \}, fileList, preview\)/, 'the window has a file list beside the preview')
   assert.match(body, /E\('div', \{ className: 'dig-detail-dock' \}/, 'the bottom dock is always present')
   assert.match(body, /onKeyDown: \(event\) => \{ if \(event\.key === 'Enter' \|\| event\.key === ' '\)/, 'side rows are keyboard reachable')
+  assert.match(cssRule('.dig-detail-side .dig-row-file .dig-row-label'), /flex:0 1 auto;min-width:0/, 'the detail file name keeps its natural width before the directory')
+  assert.match(cssRule('.dig-detail-side .dig-row-file .dig-row-dir'), /flex:1 1 0;min-width:0;max-width:none/, 'the detail file directory absorbs the leftover width and can shrink to zero')
 })
 test('opened commit files accumulate in visit order, reopen without duplicates, and reset per commit', () => {
   assert.match(client, /const \[openedPaths, setOpenedPaths\] = useState\(\[\]\)/, 'the panel starts with an empty visited list')
