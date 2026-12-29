@@ -3,7 +3,13 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
-+## v0.46.2 — 2026-12-29
+## v0.46.3 — 2026-12-29
+
+**类型**:chore（修正 package 内 CHANGELOG 标题）
+
+- **文档**：修正 v0.46.2 条目在 CHANGELOG 中的标题多出一个 `+` 前缀的问题（仅文档，代码无变化）；`npm test` 210/210 通过。
+
+## v0.46.2 — 2026-12-29
 
 **类型**:perf（[PR #58](https://github.com/KannaKuron/dsh-ide-git/pull/58)：缩小沉浸模式的样式重算范围）
 
