@@ -3,6 +3,14 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.48.1 — 2026-12-30
+
+**类型**:perf（[PR #61](https://github.com/KannaKuron/dsh-ide-git/pull/61)：拖动分界线时减少分支树重复渲染）
+
+- **改动**：`src/client.js` 的 `BranchTree` 用 `React.memo` 包裹；Panel 的 `deleteBranchEntries` 改为 `useCallback(..., [])`（闭包只使用入参与 `setDialog`），作为 `onDeleteEntries` 传给树时引用稳定。展开分支多时，拖动面板分界线只更新几何布局，不再逐行协调整棵分支树。
+- **作者基准**（DSH 0.4.0-rc.2 Web、432 条展开分支，5 轮交替对照中位数）：rAF 间隔 P95 20.9→7.1ms（−66%），脚本执行时间 2271→689ms（−70%），超过 33.3ms 的间隔占比 1.03%→0%。
+- **验证**：合并后 `node --check src/client.js`、`npm test` 214/214 通过（0 fail / 0 skip），`node scripts/ssr-check.mjs` 4/4，CI smoke 通过；未做真机 UI 复测（仅渲染缓存优化，交互路径不变）。
+
 ## v0.48.0 — 2026-12-30
 
 **类型**:feat + fix（[PR #59](https://github.com/KannaKuron/dsh-ide-git/pull/59) by @BearBin1215；修复 [issue #60](https://github.com/KannaKuron/dsh-ide-git/issues/60) 与 [issue #56](https://github.com/KannaKuron/dsh-ide-git/issues/56)）
