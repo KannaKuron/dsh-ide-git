@@ -16096,7 +16096,7 @@ window.__ModuleLoader__.load({
         try {
           const data = await cardRequest(method, payload)
           props.onReload(repo)
-          props.onWrote(repo)
+          props.onWrote(repo, data?.pushError)
           return data
         } catch (caught) {
           setWriteError(caught instanceof Error ? caught.message : String(caught))
@@ -16881,14 +16881,17 @@ window.__ModuleLoader__.load({
         return () => window.removeEventListener('resize', measure)
       }, [repoRoot, columns, compact])
 
-      const guard = useCallback(async (work) => {
+      const guard = useCallback(async (work, preserveError = false) => {
         busyDepthRef.current += 1
         setBusy(true)
-        setError(null)
-        setErrorCode(null)
+        if (!preserveError) {
+          setError(null)
+          setErrorCode(null)
+        }
         try {
           return await work()
         } catch (caught) {
+          if (preserveError) return undefined
           const failure = caught instanceof Error ? caught : new Error(String(caught))
           setError(failure.message)
           setErrorCode(typeof failure.code === 'string' ? failure.code : null)
@@ -17184,7 +17187,7 @@ window.__ModuleLoader__.load({
                HEAD page: the next mount opens on HEAD and would otherwise be
                seeded with another branch's log. */
             if (browseRev === '') writePaintPage(repoRoot, { summary: summaryData, branches: branchesData, commits: page.commits, hasMore: page.hasMore })
-          })
+          }, opts?.preserveError === true)
         } finally {
           if (trace !== null) endTrace(trace)
           if (withFetch === true) setRefreshSpinning(false)
@@ -17305,10 +17308,12 @@ window.__ModuleLoader__.load({
            those failures too — otherwise the Changes list hides the conflict
            files the banner is asking the user to resolve. */
         if (result !== undefined || method === 'pull' || method === 'push') {
-          await refresh()
-          /* v0.21.2: the composer pill is a separate tree; without this it only
-             learned about an in-panel checkout/commit at the next 30s poll. The
-             panel's own watcher skips source 'panel' (refresh already ran). */
+          await refresh({ preserveError: result === undefined })
+          if (result?.pushError && activeBaseRef.current === base) {
+            setErrorCode(null)
+            setError(result.pushError)
+          }
+          // The composer watches panel updates separately.
           if (repoRoot !== null) notifyBranchSwitched(sessionId, repoRoot, 'panel')
         }
         return result
@@ -18963,7 +18968,7 @@ window.__ModuleLoader__.load({
             null,
             { id: 'pp-push', label: t('toolbar.push'), disabled: remoteReady !== true || blocked, reason, run: () => setDialog({ kind: 'push' }) },
             { id: 'pp-push-force', label: t('more.pushForce'), danger: true, disabled: remoteReady !== true || blocked, reason, run: () => setDialog({ kind: 'pushForce' }) },
-            { id: 'pp-push-to', label: t('more.pushTo'), disabled: remoteNames.length === 0 || blocked, reason, run: pickRemote((name) => { void run('push', { remote: name, confirm: true }) }) },
+            { id: 'pp-push-to', label: t('more.pushTo'), disabled: remoteNames.length === 0 || blocked, reason, run: pickRemote((remote) => setDialog({ kind: 'push', remote })) },
             null,
             { id: 'pp-fetch', label: t('toolbar.fetch'), disabled: remoteReady !== true, reason, run: () => { void run('fetch', { prune: true }) } },
             { id: 'pp-fetch-all', label: t('more.fetchAll'), disabled: remoteNames.length === 0, reason, run: () => { void run('fetch', { all: true, prune: true }) } },
@@ -18979,7 +18984,7 @@ window.__ModuleLoader__.load({
             { id: 'br-delete', label: t('action.delete'), danger: true, disabled: otherBranches.length === 0, reason, run: (ev) => pickBranchMenu(ev, 'delete') },
             { id: 'br-delete-remote', label: t('more.deleteRemoteBranch'), danger: true, disabled: remoteBranches.length === 0 || blocked, reason, run: (ev) => pickRemoteBranchMenu(ev) },
             null,
-            { id: 'br-publish', label: t('more.publish'), disabled: remoteReady !== true || tracked === true || blocked, reason, run: () => { void run('push', { setUpstream: true, confirm: true }) } },
+            { id: 'br-publish', label: t('more.publish'), disabled: remoteReady !== true || tracked === true || blocked, reason, run: () => setDialog({ kind: 'push' }) },
             /* Upstream management for the CURRENT branch (issue #18): same
                verbs as the branch-row menu, reachable without selecting a
                branch first. Submenu built inside run() like rm-remove. */
@@ -19350,9 +19355,10 @@ window.__ModuleLoader__.load({
           /* A write in a card can move the branch or HEAD of the repository the
              panel is bound to; keep that panel's header honest without pulling
              the overview back into a full refresh. */
-          onWrote: (repo) => {
+          onWrote: (repo, pushError) => {
+            if (pushError) { setErrorCode(null); setError(repo.path + ': ' + pushError) }
             if (repo.path !== repoRoot) return
-            void refresh()
+            void refresh({ preserveError: Boolean(pushError) })
             notifyBranchSwitched(sessionId, repo.path, 'panel')
           },
         }))
@@ -19758,9 +19764,11 @@ window.__ModuleLoader__.load({
           onConfirm: () => { setDialog(null); void run('checkout', { branch: dialog.hash }) },
         }))
       }
+      const pushRemote = remoteNames.includes('origin') ? 'origin' : remoteNames[0]
       if (dialog !== null && dialog.kind === 'push') {
-        const branch = summary === null ? '' : summary.branch
-        const target = summary === null || summary.upstream === null ? 'origin' : summary.upstream
+        const branch = summary?.branch ?? headBranch
+        const upstream = summary === null ? branches?.local.find((item) => item.name === branch)?.upstream : summary.upstream
+        const target = dialog.remote ?? upstream ?? pushRemote ?? '—'
         overlays.push(E(ConfirmDialog, {
           key: 'push', t: t,
           title: t('confirm.title'), text: fill(t('push.confirm'), { branch: branch, upstream: target }),
@@ -19768,24 +19776,26 @@ window.__ModuleLoader__.load({
           onCancel: () => setDialog(null),
           onConfirm: () => {
             setDialog(null)
-            void run('push', { confirm: true, setUpstream: summary !== null && summary.upstream === null })
+            void run('push', upstream == null
+              ? { confirm: true, setUpstream: true, remote: dialog.remote ?? pushRemote, branch }
+              : { confirm: true, remote: dialog.remote })
           },
         }))
       }
-      // Batch push of the picked local branches — one confirmation naming every
-      // branch, then a plain `git push origin name` per branch (each sets its
-      // own upstream when it does not track one yet).
+      // Confirm the destination once and stop at the first failed branch.
       if (dialog !== null && dialog.kind === 'pushMany') {
+        const names = dialog.items.map((item) => item.name).join(', ')
         overlays.push(E(ConfirmDialog, {
           key: 'pushMany', t: t,
-          title: t('confirm.title'), text: fill(t('push.confirmMany'), { n: dialog.items.length, names: dialog.items.map((item) => item.name).join(', ') }),
+          title: t('confirm.title'), text: fill(t('push.confirmMany'), { n: dialog.items.length, names: pushRemote ? names + ' → ' + pushRemote : names }),
           okLabel: t('confirm.ok'), cancelLabel: t('confirm.cancel'),
           onCancel: () => setDialog(null),
           onConfirm: () => {
             setDialog(null)
             void (async () => {
               for (const item of dialog.items) {
-                await run('push', { branch: item.name, confirm: true, setUpstream: item.upstream === null || item.upstream === undefined })
+                const result = await run('push', { remote: pushRemote, branch: item.name, confirm: true, setUpstream: item.upstream == null })
+                if (result === undefined) break
               }
             })()
           },

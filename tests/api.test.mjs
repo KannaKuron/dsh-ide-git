@@ -581,6 +581,55 @@ test('branches reports locals, remotes, tags and HEAD', async () => {
   assert.ok(Array.isArray(body.data.remotes))
 })
 
+test('first publish resolves the remote and branch, including branch-only batch pushes', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-ide-git-publish-'))
+  const local = join(root, 'local')
+  const at = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
+  const push = (options) => call('push', { cwd: local, confirm: true, ...options })
+  try {
+    at(root, 'init', '-q', '-b', 'main', local)
+    at(local, 'config', 'push.autoSetupRemote', 'false')
+    at(local, '-c', 'user.name=Check', '-c', 'user.email=check@example.com', 'commit', '-qm', 'base', '--allow-empty')
+    assert.match((await push({ setUpstream: true })).body.error.message, /no remote/)
+    for (const name of ['backup', 'origin']) {
+      const bare = join(root, name + '.git')
+      at(root, 'init', '-q', '--bare', bare)
+      at(local, 'remote', 'add', name, bare)
+    }
+    gitLog.length = 0
+    assert.equal((await push({ setUpstream: true })).status, 200)
+    assert.ok(gitLog.some(({ argv }) => argv === 'push --set-upstream origin main'))
+    assert.equal(at(local, 'rev-parse', '--abbrev-ref', '@{u}'), 'origin/main')
+    assert.equal(at(join(root, 'origin.git'), 'rev-parse', 'refs/heads/main'), at(local, 'rev-parse', 'HEAD'))
+    at(local, 'branch', 'topic')
+    assert.equal((await push({ branch: 'topic', setUpstream: true })).status, 200)
+    assert.equal((await push({ branch: 'topic' })).status, 200)
+    assert.equal(at(local, 'rev-parse', '--abbrev-ref', 'topic@{u}'), 'origin/topic')
+    assert.equal((await push({ remote: 'backup', branch: 'main', setUpstream: true })).status, 200)
+    assert.equal(at(local, 'rev-parse', '--abbrev-ref', '@{u}'), 'backup/main')
+    at(local, 'remote', 'remove', 'origin')
+    assert.equal((await push({ branch: 'topic', setUpstream: true })).status, 200)
+    assert.equal(at(local, 'rev-parse', '--abbrev-ref', 'topic@{u}'), 'backup/topic')
+    at(local, 'checkout', '-qb', 'publish')
+    const commitAndPush = (message) => call('commit', { cwd: local, message, paths: ['file'], push: true, confirm: true })
+    writeFileSync(join(local, 'file'), 'publish')
+    at(local, 'config', 'user.name', 'Check')
+    at(local, 'config', 'user.email', 'check@example.com')
+    assert.equal((await commitAndPush('publish')).body.data.pushed, true)
+    assert.equal(at(local, 'rev-parse', '--abbrev-ref', '@{u}'), 'backup/publish')
+    at(local, 'remote', 'remove', 'backup')
+    writeFileSync(join(local, 'file'), 'local only')
+    const partial = await commitAndPush('local only')
+    assert.equal(partial.body.data.pushed, false)
+    assert.match(partial.body.data.pushError, /no remote/)
+    assert.equal(at(local, 'log', '-1', '--format=%s'), 'local only')
+    at(local, 'checkout', '-q', '--detach')
+    assert.match((await push({ setUpstream: true })).body.error.message, /detached HEAD/)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 test('branches reports upstream ahead/behind from %(upstream:track) without rev-list', async () => {
   const at = (cwd, ...args) => execFileSync('git', [
     '-c', 'core.autocrlf=false',

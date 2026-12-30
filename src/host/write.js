@@ -198,6 +198,7 @@ async function commit(payload) {
   const cwd = cwdOf(payload)
   const root = await repoRootOf(cwd, payload)
   const message = requireMessage(payload.message)
+  if (payload.push === true && payload.confirm !== true) throw badRequest('pushing requires confirm: true')
   const paths = (payload.paths === undefined || payload.paths === null) ? [] : optionalPaths(payload, 'paths')
   if (paths.length > 0) await git(root, ['add', '-A', '--', ...paths])
   const args = ['commit', '-m', message]
@@ -208,10 +209,15 @@ async function commit(payload) {
   if (payload.push === true) {
     // Commit-and-push is one gesture in the panel, so the commit is published in
     // the same request. A failed push must not hide the commit that did land.
-    if (payload.confirm !== true) throw badRequest('pushing requires confirm: true')
-    const pushed = await runGit(root, ['push'])
-    result.pushed = pushed.code === 0
-    if (pushed.code !== 0) result.pushError = (pushed.stderr.trim() || pushed.stdout.trim() || 'push failed')
+    try {
+      const branch = await currentBranchOf(root)
+      const setUpstream = await upstreamOf(root, branch) === null
+      await push({ cwd: root, confirm: true, setUpstream })
+      result.pushed = true
+    } catch (error) {
+      result.pushed = false
+      result.pushError = 'Commit succeeded, push failed: ' + (error instanceof Error ? error.message : String(error))
+    }
   }
   return result
 }
@@ -603,8 +609,21 @@ async function push(payload) {
   const args = ['push']
   if (payload.setUpstream === true) args.push('--set-upstream')
   if (payload.force === true) args.push('--force-with-lease')
-  if (typeof payload.remote === 'string' && payload.remote.trim() !== '') args.push(requireRef(payload.remote, 'remote'))
-  if (typeof payload.branch === 'string' && payload.branch.trim() !== '') args.push(requireRef(payload.branch, 'branch'))
+  let remote = typeof payload.remote === 'string' ? payload.remote.trim() : ''
+  let branch = typeof payload.branch === 'string' ? payload.branch.trim() : ''
+  if (payload.setUpstream === true) {
+    if (!branch) branch = await currentBranchOf(root)
+    if (!branch || branch === 'HEAD') throw badRequest('cannot publish a detached HEAD; check out a branch first')
+  }
+  // A refspec without a repository would be interpreted as the remote.
+  if (branch && !remote) {
+    const names = (await git(root, ['remote'])).split('\n').map((line) => line.trim()).filter(Boolean)
+    if (!names.length) throw badRequest('no remote configured; add a remote first')
+    if (names.length > 1 && !names.includes('origin')) throw badRequest('multiple remotes; specify a push remote')
+    remote = names.includes('origin') ? 'origin' : names[0]
+  }
+  if (remote) args.push(requireRef(remote, 'remote'))
+  if (branch) args.push(requireRef(branch, 'branch'))
   let out
   try {
     out = await git(root, args, { timeoutMs: NETWORK_TIMEOUT_MS })

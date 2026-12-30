@@ -818,6 +818,50 @@ test('host half is an ESM cordis plugin with argv-only git calls', () => {
   assert.doesNotMatch(host, /from '(?!node:|\.\/)/, 'host half may only import node: builtins or its own relative modules')
 })
 
+test('publish and toolbar push share confirmation and send the displayed destination', () => {
+  assert.match(client, /id: 'br-publish'.*setDialog\(\{ kind: 'push' \}\)/)
+  assert.match(client, /spec.id === 'push'[\s\S]{0,600}setDialog\(\{ kind: 'push' \}\)/)
+  const start = client.indexOf('const pushRemote = remoteNames.includes(')
+  const body = client.slice(start, client.indexOf('\n      }', start) + 8)
+  const confirm = new Function('dialog', 'summary', 'remoteNames', 'run', `
+    const headBranch = 'main', branches = { local: [{ name: headBranch, upstream: null }] }
+    const overlays = [], ConfirmDialog = null, E = (_, props) => props
+    const setDialog = () => {}, t = key => key, fill = (_, fields) => fields
+    ${body}
+    return overlays[0]
+  `)
+  for (const remote of [undefined, 'backup']) {
+    let sent
+    const summary = remote ? null : { branch: 'main', upstream: null }
+    const ui = confirm({ kind: 'push', remote }, summary, ['backup', 'origin'],
+      (method, payload) => { sent = [method, payload] })
+    assert.equal(sent, undefined)
+    assert.equal(ui.text.upstream, remote ?? 'origin')
+    ui.onConfirm()
+    assert.deepEqual(sent, ['push', { branch: 'main', remote: ui.text.upstream, confirm: true, setUpstream: true }])
+  }
+})
+
+test('failed push keeps its banner and error code through the state refresh', async () => {
+  const start = client.indexOf('const guard = useCallback(')
+  const guardSource = client.slice(start, client.indexOf('}, [])', start) + 6)
+  const state = {}
+  const guard = new Function('state', `
+    const busyDepthRef = { current: 0 }, useCallback = fn => fn, setBusy = () => {}
+    const setError = value => { state.message = value }, setErrorCode = value => { state.code = value }
+    ${guardSource}
+    return guard
+  `)(state)
+  assert.match(client, /await refresh\(\{ preserveError: result === undefined \}\)/)
+  assert.ok(client.includes('}, opts?.preserveError === true)'))
+  await guard(() => { throw Object.assign(new Error('rejected'), { code: 'push-rejected' }) })
+  await guard(async () => {}, true)
+  await guard(() => { throw new Error('refresh failed') }, true)
+  assert.deepEqual(state, { message: 'rejected', code: 'push-rejected' })
+  await guard(async () => {})
+  assert.deepEqual(state, { message: null, code: null })
+})
+
 test('host half keeps the destructive-confirm guards', () => {
   for (const needle of [
     'push requires confirm: true',
