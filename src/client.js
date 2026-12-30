@@ -19932,7 +19932,7 @@ window.__ModuleLoader__.load({
       '.dig-rail-gap-x{flex:1;min-width:2px}',
       '.dig-rail-row{display:flex;align-items:center;gap:2px;padding:3px 6px;flex:none;overflow:hidden;border-bottom:1px solid var(--dsw-alias-border-l2)}',
       '.dig-rail-btn{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:none;border-radius:var(--dsw-radius-sm,8px);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer;padding:0;flex:none}',
-      '.dig-rail-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
+      '.dig-rail-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}',
       '.dig-rail-btn:disabled{opacity:.28;cursor:default}',
       '.dig-rail-btn-active{background:color-mix(in srgb, var(--dsw-alias-brand-primary) 20%, transparent)}',
       '.dig-rail-more,.dig-rail-settings{color:var(--dsw-alias-label-tertiary)}',
@@ -19943,6 +19943,9 @@ window.__ModuleLoader__.load({
       '.dig-tone-success{color:var(--dsw-alias-state-success-primary)}',
       '.dig-tone-warn{color:var(--dsw-alias-state-warn-primary,var(--dsw-alias-brand-primary))}',
       '.dig-tone-danger{color:var(--dsw-alias-state-error-primary)}',
+      /* Bright status hues need more contrast for small action glyphs. */
+      '.dig-rail-btn.dig-tone-success{color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 70%,var(--dsw-alias-label-primary))}',
+      '.dig-rail-btn.dig-tone-warn{color:color-mix(in srgb,var(--dsw-alias-state-warn-primary,var(--dsw-alias-brand-primary)) 70%,var(--dsw-alias-label-primary))}',
       '.dig-tone-violet{color:#b083f0}',
       '.dig-tone-cyan{color:#59b0d6}',
       '.dig-icon-btn-small{width:20px;height:20px;border-radius:var(--dsw-radius-xs,4px)}',
@@ -20323,9 +20326,12 @@ window.__ModuleLoader__.load({
       '.dig-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}',
       '.dig-btn:disabled{opacity:.45;cursor:default}',
       '.dig-btn-small{padding:2px 8px;font-size:11px}',
-      '.dig-btn-primary{margin-left:auto;background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary));border-color:transparent;color:var(--dsw-alias-label-primary-inverted,#fff)}',
+      '.dig-btn-primary{margin-left:auto;background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary));border-color:transparent;color:var(--dsw-alias-label-primary-foreground,var(--dsw-alias-label-primary-inverted,#fff))}',
       '.dig-btn-primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover,var(--dsw-alias-brand-primary))}',
-      '.dig-btn-danger{background:var(--dsw-alias-state-error-primary);border-color:transparent;color:var(--dsw-alias-label-primary-inverted,#fff)}',
+      '.dig-btn-danger{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 96%,var(--dsw-alias-label-primary));border-color:transparent;color:var(--dsw-alias-label-primary-foreground,var(--dsw-alias-label-primary-inverted,#fff))}',
+      /* Filled variants must override the neutral hover rule at the same
+         specificity; a translucent surface fill hides their foreground label. */
+      '.dig-btn-danger:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 88%,var(--dsw-alias-label-primary))}',
       /* Issue #43: the commit detail is a non-modal side drawer over the
          history list. The wrapper is pointer-transparent so the list behind it
          keeps its own clicks, scroll and filters; only the drawer takes input. */
