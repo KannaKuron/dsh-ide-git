@@ -13840,7 +13840,9 @@ window.__ModuleLoader__.load({
         entry.behind > 0 ? E('span', { className: 'dig-badge dig-badge-behind' }, '↓' + entry.behind) : null)
     }
 
-    function BranchTree(props) {
+    /* Pane geometry changes at pointer speed; unchanged branch data and
+       callbacks must not reconcile every expanded row on those frames. */
+    const BranchTree = memo(function BranchTree(props) {
       const t = props.t
       const [filter, setFilter] = useState('')
       const [collapsed, setCollapsed] = useState(() => treeSectionsOf(readTreeState()))
@@ -14172,7 +14174,7 @@ window.__ModuleLoader__.load({
           section('remote', t('branches.remote'), remotes, (entry) => Object.assign({}, entry, { remote: true }), true, 'remote', remoteNameOf),
           section('tags', t('branches.tags'), tags, (entry) => Object.assign({}, entry, { tag: true }))),
         E(MarqueeBox, { box: treeMarquee.box }))
-    }
+    })
 
     /* ============================== changes ============================== */
 
@@ -18110,7 +18112,7 @@ window.__ModuleLoader__.load({
       }
       /* Branch-tree Delete: group the picked refs by kind and hand them to ONE
          confirm dialog (head branches never get here — BranchTree filters). */
-      const deleteBranchEntries = (entries) => {
+      const deleteBranchEntries = useCallback((entries) => {
         const locals = []
         const remotes = []
         const tags = []
@@ -18127,7 +18129,7 @@ window.__ModuleLoader__.load({
         }
         if (locals.length === 0 && remotes.length === 0 && tags.length === 0) return
         setDialog({ kind: 'deleteRefs', locals: locals, remotes: remotes, tags: tags })
-      }
+      }, [])
       /* Batch local delete lives beside the single delete below so both take
          the same branch-unmerged second confirmation path. */
 
