@@ -9956,16 +9956,15 @@ window.__ModuleLoader__.load({
     }
 
     /* Total uncommitted line churn: the packed [path, additions, deletions,
-       binary] rows the host's stats method returns, summed over both the
-       worktree and the index passes. Untracked files have no line counts
-       (git cannot diff what it does not track) — they only ever move the
-       file counters above. */
+       binary] rows the host's stats method returns, summed over the worktree,
+       index and untracked passes. */
     function composerStatsLinesOf(pack) {
       let additions = 0
       let deletions = 0
       if (pack !== null && pack !== undefined && typeof pack === 'object') {
         for (const row of pack.unstaged === undefined || pack.unstaged === null ? [] : pack.unstaged) { additions += row[1]; deletions += row[2] }
         for (const row of pack.staged === undefined || pack.staged === null ? [] : pack.staged) { additions += row[1]; deletions += row[2] }
+        for (const row of pack.untracked === undefined || pack.untracked === null ? [] : pack.untracked) { additions += row[1]; deletions += row[2] }
       }
       return { additions: additions, deletions: deletions }
     }
@@ -15064,8 +15063,7 @@ window.__ModuleLoader__.load({
             props.openMenuAt(event, entries)
           },
         }, '+' + String(hidden + folded.length)) : null,
-        E('span', { className: 'dig-commit-subject', title: commit.subject }, commit.subject),
-        E('span', { className: 'dig-commit-fill' }))
+        E('span', { className: 'dig-commit-subject', title: commit.subject }, commit.subject))
     }, (prev, next) => prev.commit === next.commit && prev.row === next.row && prev.selected === next.selected && prev.t === next.t)
 
     function sinceThreshold(key) {
@@ -17047,10 +17045,11 @@ window.__ModuleLoader__.load({
         const changes = data.changes
         const staged = build(changes.staged, statsPayload.staged)
         const unstaged = build(changes.unstaged, statsPayload.unstaged)
-        if (staged === changes.staged && unstaged === changes.unstaged) return data
+        const untracked = build(changes.untracked, statsPayload.untracked)
+        if (staged === changes.staged && unstaged === changes.unstaged && untracked === changes.untracked) return data
         return Object.assign({}, data, {
           statsDeferred: false,
-          changes: Object.assign({}, changes, { staged: staged, unstaged: unstaged }),
+          changes: Object.assign({}, changes, { staged: staged, unstaged: unstaged, untracked: untracked }),
         })
       }
 
@@ -20226,10 +20225,13 @@ window.__ModuleLoader__.load({
       /* Absolute mode (#26): `YYYY/MM/DD HH:mm` is the widest shape, and a fixed
          width keeps every row's author/graph columns aligned. */
       '.dig-commit-date[data-format="absolute"]{width:116px}',
-      '.dig-commit-author{color:var(--dsw-alias-label-secondary);flex:0 1 auto;width:96px;min-width:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}',
-      '.dig-commit-subject{flex:1 1 140px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}',
-      '.dig-commit-fill{flex:1 1 0;min-width:0}',
-      '.dig-ref{font-size:10px;padding:0 5px;border-radius:999px;corner-shape:round;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);flex:none;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}',
+      /* The date and author columns are fixed width on every row so the graph
+         starts at the same x across rows; the subject absorbs the remaining
+         space with a readable floor (long ref badges yield first) and only
+         ellipsises when its text genuinely does not fit. */
+      '.dig-commit-author{color:var(--dsw-alias-label-secondary);flex:none;width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}',
+      '.dig-commit-subject{flex:1 1 0;min-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}',
+      '.dig-ref{font-size:10px;padding:0 5px;border-radius:999px;corner-shape:round;background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary);flex:0 1 auto;min-width:0;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}',
       '.dig-ref-head{color:var(--dsw-alias-state-success-primary)}',
       '.dig-ref-local{color:var(--dsw-alias-brand-primary)}',
       '.dig-ref-remote{color:#b083f0}',

@@ -2388,8 +2388,9 @@ test('the composer badge splits files added/deleted and lazily sums uncommitted 
   assert.deepEqual(split({ changes: { staged: [entry('A', 'D')], unstaged: [], untracked: [], conflicted: [] } }), { added: 1, deleted: 0 })
 
   const linesOf = sliceOf('composerStatsLinesOf')
-  const pack = { unstaged: [['a', 1, 2, false], ['b', 0, 3, true]], staged: [['c', 10, 0, false]] }
-  assert.deepEqual(linesOf(pack), { additions: 11, deletions: 5 }, 'both passes sum; binary rows carry zeros and add nothing')
+  const pack = { unstaged: [['a', 1, 2, false], ['b', 0, 3, true]], staged: [['c', 10, 0, false]], untracked: [['u', 4, 0, false]] }
+  assert.deepEqual(linesOf(pack), { additions: 15, deletions: 5 }, 'all three passes sum; binary rows carry zeros and add nothing')
+  assert.deepEqual(linesOf({ unstaged: [['a', 1, 2, false]], staged: [] }), { additions: 1, deletions: 2 }, 'a host without untracked rows still sums')
   assert.deepEqual(linesOf(null), { additions: 0, deletions: 0 })
 
   const fingerprint = sliceOf('composerFingerprintOf')
@@ -2427,6 +2428,46 @@ test('the composer badge splits files added/deleted and lazily sums uncommitted 
   // 21 gates carry both new keys (the key-set equality test pins the rest).
   assert.equal((client.match(/'composer\.fileHint':/g) || []).length, 21)
   assert.equal((client.match(/'composer\.linesHint':/g) || []).length, 21)
+})
+
+test('untracked stats merge into deferred changelists and line badges (issue #56)', () => {
+  const start = client.indexOf('const applyStats = (data, statsPayload) => {')
+  const end = client.indexOf('const loadSummary', start)
+  assert.ok(start >= 0 && end > start, 'the phase-two merge helper must have stable markers')
+  const applyStats = new Function(client.slice(start, end) + '; return applyStats')()
+  const row = { path: 'note.txt', index: '?', worktree: '?', additions: 0, deletions: 0, binary: false }
+  const data = { statsDeferred: true, changes: { staged: [], unstaged: [], untracked: [row], conflicted: [], ignored: [], ignoredTruncated: false } }
+  const merged = applyStats(data, { staged: [], unstaged: [], untracked: [['note.txt', 4, 0, false]] })
+  assert.equal(merged.statsDeferred, false)
+  assert.equal(merged.changes.untracked[0].additions, 4)
+  assert.equal(merged.changes.untracked[0].deletions, 0)
+  assert.notEqual(merged.changes.untracked, data.changes.untracked, 'the merged group is a fresh array for memoised rows')
+  assert.equal(data.changes.untracked[0].additions, 0, 'the merge is immutable')
+  const legacy = applyStats(data, { staged: [], unstaged: [] })
+  assert.equal(legacy.changes.untracked[0].additions, 0, 'a host without untracked rows leaves file-count-only stats')
+  assert.match(client, /const untracked = build\(changes\.untracked, statsPayload\.untracked\)/)
+  assert.match(client, /for \(const row of pack\.untracked === undefined/, 'the line badge sums the untracked pass')
+})
+
+test('history rows keep graph lanes aligned and give the subject all remaining width (issue #60)', () => {
+  const author = cssRule('.dig-commit-author')
+  assert.match(author, /flex:none/, 'the author column never shrinks per row')
+  assert.match(author, /width:96px/, 'the author column keeps its fixed width')
+  assert.doesNotMatch(author, /flex:0 1 auto|min-width:52px/, 'no per-row shrinking before the graph column')
+  const subject = cssRule('.dig-commit-subject')
+  assert.match(subject, /flex:1 1 0/)
+  assert.match(subject, /min-width:60px/, 'the subject keeps a readable floor instead of being squeezed to zero by long badges')
+  assert.doesNotMatch(subject, /140px/, 'the subject is not held to a large basis that fights the row')
+  const badge = cssRule('.dig-ref')
+  assert.match(badge, /flex:0 1 auto/, 'long ref badges yield width before the subject disappears')
+  assert.match(badge, /min-width:0/)
+  assert.match(cssRule('.dig-commit-date'), /flex:none/, 'the date column is fixed too')
+  assert.match(cssRule('.dig-commit-date[data-format="absolute"]'), /width:116px/)
+  assert.match(cssRule('.dig-graph'), /flex:none/, 'the graph never stretches')
+  assert.equal(client.includes('dig-commit-fill'), false, 'no trailing spacer competes with the subject for free space')
+  const row = client.slice(client.indexOf('const CommitRow = memo('), client.indexOf('function sinceThreshold'))
+  assert.match(row, /dig-commit-date[\s\S]*dig-commit-author[\s\S]*E\(GraphCell[\s\S]*dig-commit-subject/, 'column order stays date → author → graph → refs → subject')
+  assert.doesNotMatch(row, /dig-commit-fill/)
 })
 
 test('the composer change counters open the Git panel on the working-tree diff', () => {

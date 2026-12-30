@@ -3,6 +3,22 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.48.0 — 2026-12-30
+
+**类型**:feat + fix（[PR #59](https://github.com/KannaKuron/dsh-ide-git/pull/59) by @BearBin1215；修复 [issue #60](https://github.com/KannaKuron/dsh-ide-git/issues/60) 与 [issue #56](https://github.com/KannaKuron/dsh-ide-git/issues/56)）
+
+- **PR #59（已合并于 `2eba4e9`，作者 @BearBin1215，`src/client.js` +9/−3）**：删除分支 / 标签等确认框的危险按钮悬浮时，通用 `.dig-btn:hover` 的半透明底色覆盖了实心危险底色，导致白色标签难以辨认；现在危险 / 主按钮使用前景色 token 与不透明的危险色混合，并补上危险按钮悬浮底色，同时提高亮色调动作条状态图标（success / warn）的对比度。
+- **Issue #60 根因与修复**：PR #55 把 `.dig-commit-author` 改成 `flex:0 1 auto;width:96px;min-width:52px`，带长分支徽标的行会单独把作者列压到 52px，图谱起点逐行漂移；同时 `.dig-commit-subject{flex:1 1 140px}` 与尾部 `.dig-commit-fill{flex:1 1 0}` 都扩张，剩余空间被二者平分，标题截断时右侧仍留空白。现在作者列固定 `flex:none;width:96px`（日期列同样固定），删除 `.dig-commit-fill` 元素与样式；标题改为 `flex:1 1 0;min-width:60px` 吸收全部剩余宽度，长分支徽标改为 `flex:0 1 auto;min-width:0` 在窄行先让步，保持标题至少 60px 可见，只有文本真正放不下时才省略。
+- **Issue #56 实现**：宿主 `src/host/git.js` 新增 `untrackedStatsOf()`（并导出 `UNTRACKED_STATS_LIMITS`），直接读取工作区文件统计未跟踪文件的新增行（`deletions: 0`），用 git 的二进制启发式（前 8000 字节含 NUL 记 `binary: true`、0 行）；跳过符号链接、非普通文件、子模块 / 目录与超过上限的路径；上限为 1000 个文件、单文件 1 MiB、单次合计 8 MiB（并发 16），单文件读取失败静默跳过、不报错。`src/host/read.js` 的完整 `summary` 与 `stats` 都输出未跟踪统计，`stats` 新增 `untracked` 组；`src/client.js` 的 `applyStats` 合并 `untracked`、`composerStatsLinesOf` 汇总 `unstaged` / `staged` / `untracked` 三组，旧宿主缺少 `untracked` 字段时保持兼容。同一文件暂存前后新增行数一致（未跟踪 +4 → 已暂存 +4）。
+- **文档与版本**：`README.md` / `README_EN.md` 同步提交列表对齐 / 标题宽度与未跟踪行数统计口径；`AGENTS.md` 增补不变量 26（统计口径与上限）；`package.json`、`dsh.plugin.json` 版本升至 0.48.0（仓库无 `package-lock.json`）。
+- **测试**：`npm test` **214/214** 通过（0 fail / 0 skip；新增 4 项回归）；`node scripts/ssr-check.mjs` 4/4；`node --check src/client.js` / `src/index.js` / `src/host/git.js` / `src/host/read.js` / `scripts/layout-probe.mjs` 与 `git diff --check` 通过。`tests/api.test.mjs` 新增未跟踪统计集成用例（无尾换行、空文件、中文空格 / 制表 / 换行路径、二进制、超过 1 MiB 文件、嵌套目录与嵌套仓库、符号链接 / 悬空链接 / 不可读文件（POSIX）、`stats: false` 延迟、暂存迁移）与 `untrackedStatsOf` 上限单元用例；`tests/smoke.mjs` 新增提交行 CSS / 列序回归与客户端 `applyStats`、三组行数汇总断言；`scripts/layout-probe.mjs` 每档宽度断言所有提交行图谱起点一致、作者列宽一致、无 `.dig-commit-fill`、可见标题右侧无空白，并把 744px / 446px 加入宽度扫描。
+- **真机验证（macOS，隔离 `DSH_HOME=/private/tmp/dsh-048-ide-git-home`，发布版 CLI `@deepseek-ai/dsh@0.4.1-alpha.1` Web，127.0.0.1:39617，本地 `npm pack` 的 dsh-ide-git 0.48.0 安装；最终 `src/client.js` 同步到实例 `node_modules` 副本（与提交树逐字节一致）后复跑探针；未安装 dsh-better-sidebar）**：
+  - `layout-probe` 全过：演示仓库扩展为 16 条分支（含多条超长分支名）、18 条提交（含超长标题）、11 个变更行；13 档视口 1600→380px（含 744 / 446）布局稳定且 0 pageerror；每档 `graphSpread=0`、作者列宽恒为 96px（`authorSpread=0`）、可见标题右侧空白 `subjectGapMax=0`、无 `.dig-commit-fill`。744px 下超长标题被省略时标题宽 282px 且右缘贴齐行尾（gap 0）；446px 下带长分支徽标的行标题保持最小 60px、右缘 gap 0（长徽标先收窄）。
+  - `conversation-probe` 全过：`conversation.view` Git 标签渲染真实仓库数据、沉浸布局 ancestors=4 / seat 924px / gap=0、打开提交详情保持 columns、`/remote` 回退发出 31 次请求、0 未捕获错误；settings surface 不可达的两项开关按探针规则跳过。
+  - Issue #56 隔离实例 API 验证（`/api/dsh-ide-git/summary` 与 `/stats` 针对演示仓库）：`summary(stats:false)` 返回 `statsDeferred:true` 且未跟踪行数为 0；完整 `summary` 与 `stats` 对 `untracked-lines.txt` 返回 `[path, 4, 0, false]`；`untracked-binary.bin` 为 `binary:true, additions:0`；`untracked-empty.txt` 为 0；1.5 MB 的 `untracked-huge.txt`（超过单文件 1 MiB）跳过且 `additions:0, binary:false`；`untracked-link.txt` 符号链接跳过；经插件 `stage` 接口暂存后该行进入 `staged`（`additions:4`）且从未跟踪消失，`unstage` 后恢复为未跟踪，全程无报错。
+- **验证限制**：仅在 macOS 上验证 0.4.1-alpha.1 发布版 Web 隔离实例；Windows / Linux 未实机运行（路径拼接使用 `node:path`，POSIX 符号链接与权限用例在 Windows 按平台跳过）；桌面端 Electron、0.2.2 / 0.3.0 旧代宿主、dsh-better-sidebar 底座通道与真实远程 P2P 未重新验证；未在 UI 中逐键点击暂存 / 取消暂存（通过实例 API 验证，客户端合并逻辑由单元测试覆盖）；446px 下同一行有 3 个以上长分支徽标时徽标会被压缩到省略、标题停留在 60px 下限。
+
+
 ## v0.47.0 — 2026-12-30
 
 **类型**:chore（适配 dsh 0.4.1-alpha.1：契约复核零代码改动、文档基线更新）

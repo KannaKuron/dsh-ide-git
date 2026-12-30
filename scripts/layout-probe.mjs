@@ -239,6 +239,63 @@ async function headerOverflow() {
   })
 }
 
+/**
+ * History rows (issue #60): every row must start its graph column at the same
+ * x and keep the author column the same width, and the subject must take all
+ * the space left over (no trailing spacer splitting the remainder, leaving
+ * blank space beside an ellipsised title).
+ */
+async function commitRowLayout() {
+  return page.evaluate(() => {
+    const root = Array.from(document.querySelectorAll('.dig-root'))
+      .find((node) => node.getBoundingClientRect().width > 0)
+    if (root === undefined) return null
+    const rows = Array.from(root.querySelectorAll('.dig-commit'))
+    if (rows.length === 0) return null
+    const samples = []
+    for (const row of rows) {
+      const box = row.getBoundingClientRect()
+      const graph = row.querySelector('.dig-graph')
+      const author = row.querySelector('.dig-commit-author')
+      const subject = row.querySelector('.dig-commit-subject')
+      if (graph === null || author === null || subject === null) continue
+      const graphBox = graph.getBoundingClientRect()
+      const authorBox = author.getBoundingClientRect()
+      const subjectBox = subject.getBoundingClientRect()
+      const paddingRight = parseFloat(getComputedStyle(row).paddingRight) || 0
+      const subjectWidth = subjectBox.width
+      samples.push({
+        graphLeft: graphBox.left - box.left,
+        authorWidth: authorBox.width,
+        subjectWidth: subjectWidth,
+        // A zero-width subject means the fixed columns already fill the row;
+        // only a visible subject with leftover space is a layout failure.
+        subjectGap: subjectWidth <= 2 ? 0 : box.right - paddingRight - subjectBox.right,
+        subjectClipped: subject.scrollWidth > subject.clientWidth + 1,
+        fill: row.querySelector('.dig-commit-fill') !== null,
+      })
+    }
+    if (samples.length === 0) return null
+    const spread = (pick) => {
+      const values = samples.map(pick)
+      return { min: Math.min(...values), max: Math.max(...values) }
+    }
+    const graph = spread((row) => row.graphLeft)
+    const author = spread((row) => row.authorWidth)
+    return {
+      count: samples.length,
+      graphLeft: Math.round(graph.min),
+      graphSpread: Math.round((graph.max - graph.min) * 10) / 10,
+      authorWidth: Math.round(author.min),
+      authorSpread: Math.round((author.max - author.min) * 10) / 10,
+      subjectGap: Math.round(Math.max(...samples.map((row) => row.subjectGap))),
+      subjectWidth: Math.round(Math.min(...samples.map((row) => row.subjectWidth))),
+      clipped: samples.filter((row) => row.subjectClipped).length,
+      fill: samples.some((row) => row.fill),
+    }
+  })
+}
+
 async function chromeOf() {
   // Only the visible root counts: a folded workbench keeps its DOM node around,
   // so a page-wide class lookup mixes two chromes together.
@@ -259,7 +316,9 @@ async function chromeOf() {
 
 /* Width decides the chrome (invariant 7), so the sweep drives width: the panel
    lives in the right-sidebar dock, and its pane tracks the window. */
-const WIDTHS = [1600, 1440, 1280, 1120, 980, 860, 760, 660, 560, 460, 380]
+/* 744 and 446 are the panel widths from issue #60: one long branch badge must
+   keep the graph column aligned, and the subject must reach the right edge. */
+const WIDTHS = [1600, 1440, 1280, 1120, 980, 860, 760, 744, 660, 560, 460, 446, 380]
 const rows = []
 
 try {
@@ -315,6 +374,29 @@ try {
     if (head !== null && (head.bleed > 1 || (head.lastIcon !== null && head.lastIcon > head.parentRight + 1))) {
       log('FAILED: the changes header clips its toolbar (panel ' + state.width + 'px wide)')
       process.exitCode = 1
+    }
+    const history = await commitRowLayout()
+    if (history !== null) {
+      log('  history rows=' + history.count + ' graphLeft=' + history.graphLeft + ' graphSpread=' + history.graphSpread
+        + ' author=' + history.authorWidth + ' authorSpread=' + history.authorSpread
+        + ' subjectWidthMin=' + history.subjectWidth + ' subjectGapMax=' + history.subjectGap
+        + ' clipped=' + history.clipped + ' fill=' + history.fill)
+      if (history.graphSpread > 1.5) {
+        log('FAILED: graph lanes drift horizontally across commit rows (spread ' + history.graphSpread + 'px at panel ' + state.width + 'px)')
+        process.exitCode = 1
+      }
+      if (history.authorSpread > 1.5) {
+        log('FAILED: the author column changes width between commit rows (spread ' + history.authorSpread + 'px at panel ' + state.width + 'px)')
+        process.exitCode = 1
+      }
+      if (history.fill === true) {
+        log('FAILED: a trailing .dig-commit-fill still competes with the subject for free space')
+        process.exitCode = 1
+      }
+      if (history.subjectGap > 1.5) {
+        log('FAILED: the commit subject leaves ' + history.subjectGap + 'px of blank space to its right (panel ' + state.width + 'px)')
+        process.exitCode = 1
+      }
     }
   }
 

@@ -8,13 +8,13 @@
  */
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, rmSync, existsSync, chmodSync, realpathSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, rmSync, existsSync, chmodSync, realpathSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import { apply, repoScanCache, REPOS_CACHE_TTL_MS } from '../src/index.js'
-import { gitLog, parsePorcelain } from '../src/host/git.js'
+import { gitLog, parsePorcelain, untrackedStatsOf, UNTRACKED_STATS_LIMITS } from '../src/host/git.js'
 
 let repo = ''
 let route = null
@@ -111,6 +111,9 @@ test('summary classifies staged / unstaged / untracked with diffstats', async ()
   assert.deepEqual(unstaged, ['a.txt'])
   assert.equal(body.data.changes.unstaged[0].additions, 1)
   assert.deepEqual(body.data.changes.untracked.map((file) => file.path), ['untracked.txt'])
+  assert.equal(body.data.changes.untracked[0].additions, 1)
+  assert.equal(body.data.changes.untracked[0].deletions, 0)
+  assert.equal(body.data.changes.untracked[0].binary, false)
   assert.ok(Array.isArray(body.data.worktrees))
   assert.equal(body.data.worktrees.length, 1)
   // v0.18.7: HEAD hash — the client's poll diffs it to notice OUTSIDE
@@ -131,6 +134,7 @@ test('summary with stats: false defers the diffstats, stats delivers phase two (
   const full = await call('summary', { cwd: repo })
   assert.equal(full.body.data.statsDeferred, false)
   assert.equal(full.body.data.changes.unstaged[0].additions, 1)
+  assert.equal(full.body.data.changes.untracked[0].additions, 1)
 
   const second = await call('stats', { cwd: repo })
   assert.equal(second.status, 200)
@@ -143,6 +147,120 @@ test('summary with stats: false defers the diffstats, stats delivers phase two (
   const staged = second.body.data.staged.filter((row) => row[0] === 'staged.txt')
   assert.equal(staged.length, 1)
   assert.equal(staged[0][1], 1)
+  const untracked = second.body.data.untracked.filter((row) => row[0] === 'untracked.txt')
+  assert.equal(untracked.length, 1)
+  assert.deepEqual(untracked[0], ['untracked.txt', 1, 0, false])
+})
+
+test('untracked files report added lines before and after staging (issue #56)', async () => {
+  await withChangesFixture(async (root, run) => {
+    writeFileSync(join(root, 'lines.txt'), 'a\nb\nc')
+    writeFileSync(join(root, 'empty.txt'), '')
+    writeFileSync(join(root, 'nul.bin'), Buffer.from([0x61, 0x00, 0x62, 0x0a]))
+    writeFileSync(join(root, 'big.txt'), 'x\n'.repeat(1024 * 1024 / 2 + 8))
+    writeFileSync(join(root, '带 空格.txt'), 'one\ntwo\n')
+    mkdirSync(join(root, 'nested'))
+    writeFileSync(join(root, 'nested', 'deep.txt'), 'd\n')
+    mkdirSync(join(root, 'nested-repo'))
+    execFileSync('git', ['init', '-q'], { cwd: join(root, 'nested-repo'), encoding: 'utf8' })
+    writeFileSync(join(root, 'nested-repo', 'inner.txt'), 'in\n')
+    if (process.platform !== 'win32') {
+      symlinkSync('lines.txt', join(root, 'link.txt'))
+      symlinkSync('missing-target.txt', join(root, 'dangling.txt'))
+      writeFileSync(join(root, 'odd\tname\n.txt'), 'o\n')
+    }
+    if (process.platform !== 'win32' && typeof process.getuid === 'function' && process.getuid() !== 0) {
+      writeFileSync(join(root, 'locked.txt'), 'secret\n')
+      chmodSync(join(root, 'locked.txt'), 0o000)
+    }
+
+    const full = await call('summary', { cwd: root })
+    assert.equal(full.status, 200)
+    const untracked = new Map(full.body.data.changes.untracked.map((row) => [row.path, row]))
+    const expectAdd = (file, additions, binary = false) => {
+      const row = untracked.get(file)
+      assert.ok(row !== undefined, 'untracked row missing: ' + file)
+      assert.equal(row.additions, additions, 'additions for ' + file)
+      assert.equal(row.deletions, 0, 'deletions for ' + file)
+      assert.equal(row.binary, binary, 'binary flag for ' + file)
+    }
+    expectAdd('lines.txt', 3)
+    expectAdd('empty.txt', 0)
+    expectAdd('nul.bin', 0, true)
+    expectAdd('big.txt', 0)
+    expectAdd('带 空格.txt', 2)
+    expectAdd('nested/deep.txt', 1)
+    if (process.platform !== 'win32') {
+      expectAdd('link.txt', 0)
+      expectAdd('dangling.txt', 0)
+      expectAdd('odd\tname\n.txt', 1)
+      if (untracked.has('locked.txt') === true) expectAdd('locked.txt', 0)
+    }
+    assert.ok(untracked.has('nested-repo/'), 'a nested repository is reported as an untracked directory')
+    expectAdd('nested-repo/', 0)
+
+    const deferred = await call('summary', { cwd: root, stats: false })
+    assert.equal(deferred.status, 200)
+    assert.equal(deferred.body.data.changes.untracked.find((row) => row.path === 'lines.txt').additions, 0)
+
+    const stats = await call('stats', { cwd: root })
+    assert.equal(stats.status, 200)
+    const rows = new Map(stats.body.data.untracked.map((row) => [row[0], row]))
+    assert.deepEqual(rows.get('lines.txt'), ['lines.txt', 3, 0, false])
+    assert.deepEqual(rows.get('nul.bin'), ['nul.bin', 0, 0, true])
+    assert.deepEqual(rows.get('带 空格.txt'), ['带 空格.txt', 2, 0, false])
+    assert.equal(rows.has('big.txt'), false)
+    if (process.platform !== 'win32') {
+      assert.equal(rows.has('link.txt'), false)
+      assert.deepEqual(rows.get('odd\tname\n.txt'), ['odd\tname\n.txt', 1, 0, false])
+      assert.equal(rows.has('dangling.txt'), false)
+    }
+
+    run('add', '--', 'lines.txt')
+    const staged = await call('summary', { cwd: root })
+    const stagedRow = staged.body.data.changes.staged.find((row) => row.path === 'lines.txt')
+    assert.equal(stagedRow.additions, 3)
+    assert.equal(stagedRow.deletions, 0)
+    assert.equal(staged.body.data.changes.untracked.some((row) => row.path === 'lines.txt'), false)
+    const stagedStats = await call('stats', { cwd: root })
+    assert.deepEqual(stagedStats.body.data.staged.find((row) => row[0] === 'lines.txt'), ['lines.txt', 3, 0, false])
+    assert.equal(stagedStats.body.data.untracked.some((row) => row[0] === 'lines.txt'), false)
+
+    run('commit', '-q', '-m', 'add lines')
+    const cleanStats = await call('stats', { cwd: root })
+    assert.equal(cleanStats.body.data.staged.some((row) => row[0] === 'lines.txt'), false)
+    assert.equal(cleanStats.body.data.untracked.some((row) => row[0] === 'lines.txt'), false)
+  })
+})
+
+test('untracked stats enforce file, per-file and total byte limits and skip non-regular paths (issue #56)', async () => {
+  assert.equal(UNTRACKED_STATS_LIMITS.files, 1000)
+  assert.equal(UNTRACKED_STATS_LIMITS.fileBytes, 1024 * 1024)
+  assert.equal(UNTRACKED_STATS_LIMITS.totalBytes, 8 * 1024 * 1024)
+  const root = mkdtempSync(join(tmpdir(), 'dig-untracked-stats-'))
+  try {
+    writeFileSync(join(root, 'a.txt'), 'a\nb\n')
+    writeFileSync(join(root, 'b.txt'), 'c\n')
+    writeFileSync(join(root, 'c.txt'), 'd\n')
+    writeFileSync(join(root, 'six.txt'), '12345\n')
+    mkdirSync(join(root, 'dir'))
+    if (process.platform !== 'win32') symlinkSync('a.txt', join(root, 'link.txt'))
+    const paths = ['a.txt', 'b.txt', 'c.txt', 'six.txt', 'dir', 'link.txt', '../escape.txt']
+    const base = { files: 10, fileBytes: 1024, totalBytes: 1024, concurrency: 1 }
+    const all = await untrackedStatsOf(root, paths, base)
+    assert.deepEqual([...all.keys()].sort(), ['a.txt', 'b.txt', 'c.txt', 'six.txt'])
+    assert.deepEqual(all.get('a.txt'), { additions: 2, deletions: 0, binary: false })
+    assert.deepEqual(all.get('six.txt'), { additions: 1, deletions: 0, binary: false })
+    const limitedFiles = await untrackedStatsOf(root, ['a.txt', 'b.txt', 'c.txt'], Object.assign({}, base, { files: 2 }))
+    assert.deepEqual([...limitedFiles.keys()].sort(), ['a.txt', 'b.txt'])
+    const limitedFileBytes = await untrackedStatsOf(root, ['a.txt', 'six.txt'], Object.assign({}, base, { fileBytes: 4 }))
+    assert.deepEqual([...limitedFileBytes.keys()], ['a.txt'])
+    const limitedTotal = await untrackedStatsOf(root, ['a.txt', 'b.txt', 'c.txt'], Object.assign({}, base, { totalBytes: 6 }))
+    assert.deepEqual([...limitedTotal.keys()], ['a.txt', 'b.txt'])
+    assert.deepEqual([...await untrackedStatsOf(root, [])], [])
+  } finally {
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+  }
 })
 
 // Each changes fixture owns its index and line-ending policy. These tests run

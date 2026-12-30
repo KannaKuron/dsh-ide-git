@@ -6,7 +6,7 @@ import { PanelError, badRequest, cwdOf, requireRef, requireRelativePath, clampIn
 
 import {
 
-  git, runGit, repoRootOf, parseLog, LOG_FORMAT, decorate, parsePorcelain, classify, numstatOf,
+  git, runGit, repoRootOf, parseLog, LOG_FORMAT, decorate, parsePorcelain, classify, numstatOf, untrackedStatsOf,
 
   ignoredEntriesOf, stashCountOf, worktreesOf, currentBranchOf, upstreamOf,
 
@@ -56,6 +56,9 @@ async function summary(payload) {
     originNameOf(root),
   ])
   const groups = classify(parsePorcelain(statusOut))
+  const untrackedStat = deferStats
+    ? new Map()
+    : await untrackedStatsOf(root, groups.untracked.map((entry) => entry.path)).catch(() => new Map())
   const headTag = branchInfo.detached && head
     ? await git(root, ['describe', '--tags', '--exact-match', head]).then((out) => out.trim()).catch(() => '')
     : ''
@@ -75,7 +78,7 @@ async function summary(payload) {
     changes: {
       staged: decorate(groups.staged, stagedStat),
       unstaged: decorate(groups.unstaged, unstagedStat),
-      untracked: decorate(groups.untracked, new Map()),
+      untracked: decorate(groups.untracked, untrackedStat),
       conflicted: decorate(groups.conflicted, new Map()),
       ignored: ignored.entries,
       ignoredTruncated: ignored.truncated,
@@ -111,21 +114,26 @@ async function changes(payload) {
 }
 
 /* The second phase of the two-phase changes (issue #11): the two numstat
-   passes, concurrent, packed as [path, additions, deletions, binary] rows so
-   they survive JSON. Paths are post-rename paths — exactly what `summary`
-   decorates its entries with. Read-only: deliberately not in WRITE_METHODS. */
+   passes plus the untracked line counts, concurrent, packed as
+   [path, additions, deletions, binary] rows so they survive JSON. Paths are
+   post-rename paths — exactly what `summary` decorates its entries with.
+   Untracked counting failures degrade to empty rows, never an error.
+   Read-only: deliberately not in WRITE_METHODS. */
 async function stats(payload) {
   const root = await repoRootOf(cwdOf(payload), payload)
-  const [unstaged, staged] = await Promise.all([
+  const [unstaged, staged, statusOut] = await Promise.all([
     numstatOf(root, []),
     numstatOf(root, ['--cached']),
+    git(root, ['status', '--porcelain=v1', '-z', '--untracked-files=all']).catch(() => ''),
   ])
+  const untrackedPaths = classify(parsePorcelain(statusOut)).untracked.map((entry) => entry.path)
+  const untracked = await untrackedStatsOf(root, untrackedPaths).catch(() => new Map())
   const pack = (map) => {
     const rows = []
     for (const [path, stat] of map) rows.push([path, stat.additions, stat.deletions, stat.binary === true])
     return rows
   }
-  return { unstaged: pack(unstaged), staged: pack(staged) }
+  return { unstaged: pack(unstaged), staged: pack(staged), untracked: pack(untracked) }
 }
 
 /* `%(upstream:track)` is '', '[ahead N]', '[behind N]', '[ahead N, behind M]'

@@ -8,7 +8,9 @@
 
 import { spawn } from 'node:child_process'
 
-import { realpathSync } from 'node:fs'
+import { constants as fsConstants, realpathSync } from 'node:fs'
+
+import { lstat, open } from 'node:fs/promises'
 
 import path from 'node:path'
 
@@ -330,6 +332,92 @@ async function numstatOf(root, args) {
   return map
 }
 
+/* Untracked files have no index entry, so `git diff --numstat` never reports
+   them. Count their added lines by reading the working-tree file directly
+   instead of spawning one `git diff --no-index` per path. Binary detection
+   follows git's heuristic (NUL in the first 8000 bytes) and stops on the first
+   matching chunk. The budgets below keep huge or numerous untracked files from
+   stalling a status refresh: a path past any limit is simply skipped and keeps
+   no line statistics. */
+const UNTRACKED_STATS_LIMITS = {
+  files: 1000,
+  fileBytes: 1024 * 1024,
+  totalBytes: 8 * 1024 * 1024,
+  concurrency: 16,
+}
+const UNTRACKED_BINARY_PROBE = 8000
+const UNTRACKED_READ_CHUNK = 64 * 1024
+
+async function readUntrackedStat(absolute, maxBytes) {
+  const flags = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW || 0)
+  let handle
+  try { handle = await open(absolute, flags) } catch (error) { return null }
+  try {
+    const opened = await handle.stat()
+    if (opened.isFile() !== true || opened.size > maxBytes) return null
+    const buffer = Buffer.allocUnsafe(UNTRACKED_READ_CHUNK)
+    let total = 0
+    let additions = 0
+    let lastByte = -1
+    while (true) {
+      const { bytesRead } = await handle.read(buffer, 0, buffer.length, null)
+      if (bytesRead === 0) break
+      const offset = total
+      total += bytesRead
+      if (total > maxBytes) return null
+      const chunk = buffer.subarray(0, bytesRead)
+      if (offset < UNTRACKED_BINARY_PROBE) {
+        const probe = chunk.subarray(0, Math.min(bytesRead, UNTRACKED_BINARY_PROBE - offset))
+        if (probe.includes(0)) return { additions: 0, deletions: 0, binary: true }
+      }
+      for (let index = 0; index < bytesRead; index += 1) {
+        if (chunk[index] === 10) additions += 1
+      }
+      lastByte = chunk[bytesRead - 1]
+    }
+    if (lastByte !== -1 && lastByte !== 10) additions += 1
+    return { additions, deletions: 0, binary: false }
+  } catch (error) {
+    return null
+  } finally {
+    await handle.close().catch(() => {})
+  }
+}
+
+/** Map(untracked path -> { additions, deletions, binary }) for the listed
+ *  repo-relative paths. Unreadable, non-regular, symlinked or over-budget
+ *  paths are skipped; this never throws for an individual file. */
+async function untrackedStatsOf(root, paths, limits = UNTRACKED_STATS_LIMITS) {
+  const map = new Map()
+  if (Array.isArray(paths) !== true || paths.length === 0) return map
+  const list = paths.slice(0, limits.files)
+  let cursor = 0
+  let usedBytes = 0
+  const worker = async () => {
+    while (true) {
+      const index = cursor
+      cursor += 1
+      if (index >= list.length) return
+      const rel = list[index]
+      try {
+        if (typeof rel !== 'string' || rel === '' || path.isAbsolute(rel) === true) continue
+        const absolute = path.resolve(root, rel)
+        if (absolute === root || absolute.startsWith(root + path.sep) !== true) continue
+        const info = await lstat(absolute)
+        if (info.isFile() !== true || info.isSymbolicLink() === true) continue
+        if (info.size > limits.fileBytes || info.size > limits.totalBytes - usedBytes) continue
+        usedBytes += info.size
+        const stat = await readUntrackedStat(absolute, limits.fileBytes)
+        if (stat !== null) map.set(rel, stat)
+      } catch (error) { void error }
+    }
+  }
+  const workers = []
+  for (let index = 0; index < Math.min(limits.concurrency, list.length); index += 1) workers.push(worker())
+  await Promise.all(workers)
+  return map
+}
+
 function decorate(entries, numstat) {
   return entries.map((entry) => {
     const stat = numstat.get(entry.path)
@@ -471,7 +559,7 @@ export {
 
   repoRootOf, currentBranchOf, upstreamOf, aheadBehindOf,
 
-  parsePorcelain, classify, ignoredEntriesOf, numstatOf, decorate,
+  parsePorcelain, classify, ignoredEntriesOf, numstatOf, untrackedStatsOf, UNTRACKED_STATS_LIMITS, decorate,
 
   parseLog, LOG_FORMAT, stashCountOf, sameDirectory, worktreesOf,
 

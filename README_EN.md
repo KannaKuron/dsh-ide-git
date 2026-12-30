@@ -101,7 +101,7 @@ Open it:
 
 ### Commits, diffs and references
 
-- **Commit list**: IDEA column order: date → author → graph → refs → subject. Dates are relative by default and can be absolute in settings.
+- **Commit list**: IDEA column order: date → author → graph → refs → subject. Dates are relative by default and can be absolute in settings. The date and author columns have fixed widths so every row's graph starts at the same x; the subject takes all remaining width and only ellipsises when it truly does not fit.
 - **Commit details**: clicking a commit row only selects it; double-click it or right-click → View changed files to open a centered draggable window. The left side lists changed files with +/− and the right side previews the selected file. The bottom dock only lists files opened from the left, accumulating in first-opened order; it has no clickable controls until a file is opened. Clicking a dock tab switches back to that file, reopening a file adds no duplicate, and closing and reopening or switching commits clears the tabs. The window has no backdrop and does not lock the interface underneath: you can keep interacting or typing while it stays open. Clicking outside does not close it; drag the title bar to move it and use `Esc`, `Ctrl+W` (macOS `Cmd+W`), or the close button to dismiss it; reopening returns it to the center. The history list stays mounted, so filters, sort order and scroll position survive closing the window.
 - **Commit file previews**: text files show a line-level diff (line numbers, hunk highlights, red/green backgrounds). Images (PNG / JPEG / GIF / WebP / BMP / ICO / AVIF / SVG), PDFs, audio (MP3 / WAV / OGG / M4A / FLAC / AAC) and video (MP4 / WebM / OGV / MOV) preview inline from the file blob stored in that commit. Other binary files show a type notice; previews over 4 MiB report that the file is too large.
 - **Commit context menu**: view changed files, copy revision, checkout this revision (confirm), new branch here, new tag, cherry-pick, revert commit, reset here (keep / discard changes), send to chat.
@@ -111,7 +111,7 @@ Open it:
 
 ### Changes, staging and commits
 
-- **Changes list**: conflicted / staged / changes / untracked, with stage, unstage, and discard inline; group headers stage or unstage all; click a row for its diff.
+- **Changes list**: conflicted / staged / changes / untracked, with stage, unstage, and discard inline; group headers stage or unstage all; click a row for its diff. Untracked text files also count their added lines (zero deletions): the host reads working-tree files directly and uses git's binary heuristic (NUL in the first 8000 bytes); symlinks, non-regular files, submodules and over-cap files count as files only, with no line count (1 MiB per file, 8 MiB total per read, at most 1000 untracked files). A read failure falls back to file counts and never breaks the list or refresh.
 - **Folder actions**: right-click a folder header to stage / unstage / discard / copy the path; add untracked content to `.gitignore` (conflicted files are excluded from bulk discard).
 - **Commit box**: multi-line message, `Ctrl+Enter` (macOS `Cmd+Enter`) to commit, or commit and push; `--amend` amends the last commit. AI commit message can use a selected model; the model picker shows a badge.
 - **File context menu**: show diff, open file in right sidebar, stage / unstage, discard, copy path, send to chat; untracked files can be added to `.gitignore`. File rows in commit details can preview in the current window, open in the right sidebar, copy the path, or send to chat.
