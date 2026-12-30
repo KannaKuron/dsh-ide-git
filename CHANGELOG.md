@@ -3,6 +3,18 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.47.0 — 2026-12-30
+
+**类型**:chore（适配 dsh 0.4.1-alpha.1：契约复核零代码改动、文档基线更新）
+
+- **适配事实**：以 dsh 0.4.1-alpha.1（`origin/master` `c66d095128`）为宿主复核本插件 v0.46.3。`engines.dsh`、`@deepseek-ai/dsh` peerDependency 与 `dsh.plugin.json` 的 `engines.dsh` 保持 `>=0.2.2-rc.1`；`src/` 无改动。
+- **契约复核**：`ui-deliverables` 的 `FileDiff.tsx` / `FileDiff.module.css` / 客户端入口导出自 `0.4.0-rc.1` 未变，仍未 re-export `FileDiff` / `hunkRows` / `splitRows` / `renderedHunks`，LineDiff 保留；`ui-primitives` 仅新增 `DisclosureAccessoryProvider`、`PermissionIconAutoReviewOff*` 与 `RiskConfirmationRemember` 类型，插件使用的 `FileTypeIcon` / `Menu` / `PathLabel` / `Tooltip` / `languageForPath` / `useCodeHighlighter` 仍在入口；`ui-sidebar-right` 仅 CSS 与内部拆分判断调整，`sidebarRightTabs` / `sidebarRight` / `sidebar.right.pane.tab` 契约未变；`ui-conversation` 的 `conversation.view` 槽位与 `input` hub 引用 API 未变；`connection.fetch.register`、`webServer.register`、`configForms`、`modelDirectories`、`workspaces.list/environments` 读取面均未变。
+- **升级指引逐项评估**：`cordis-fiber-liveness` / `cordis-fiber-signal` / `cordis-fiber-error` / `cordis-bail-result`：插件只调用 `nativeFiber.dispose()`（已用 `Promise.resolve(...).catch` 收口），不使用 `fiber.uid` / `fiber.state` / `assertLive` / `assertActive` / `fiber.signal` / `isBailed`，`slash/input-insert-text` 仅作为 bail 调用方且监听器返回 `true | undefined`；`session-modes`、`sidebar-text-preview`、`inbox-admitting-projection`、`workspace-installation-directory`、`file-creation-mode`、`browser-binary-results`、`local-shell-providers`、`auto-review-response-review`、`deepseek-credential-sources`、`agent-preset-select`、`cua-preset-tools`、`schedule-cleanup`、`pi-ai-1-12-model-catalog`：插件不引用对应 API / 预设 / 槽位（不实现 `IWorkspaces`、不调用 `ctx.fs.writeText/writeBytes` / `ctx.shell` / `workspaceFiles` Remote 二进制 / `deepseekAccount` / 自动权限审查 / Schedule 清理，不读 `pendingSubmissions`、不渲染 `conversation.chat.flow`、不引用预设），无需改动。
+- **官方能力评估**：官方仍未把行号 diff（`FileDiff` / `hunkRows` / `splitRows` / `renderedHunks`）开放到 `ui-primitives` 或 `ui-deliverables` 入口；新增的 `DisclosureAccessoryProvider` 仅服务 `DisclosureRow`，本插件不使用该组件，无新增可复用 UI 能力可切换。
+- **文档与版本**：`AGENTS.md` / `README.md` / `README_EN.md` 的 0.4 代验证基线更新为 0.4.1-alpha.1，并记录契约复核与指引审计结论；`package.json`、`dsh.plugin.json` 版本升至 0.47.0（仓库无 `package-lock.json`）。
+- **测试**：`npm test` **210/210** 通过（0 fail / 0 skip）；`node scripts/ssr-check.mjs` 4/4 通过。
+- **真机验证（macOS，隔离 `DSH_HOME=/tmp/dsh-041-ide-git-home`，发布版 CLI `@deepseek-ai/dsh@0.4.1-alpha.1` Web，127.0.0.1:39513，本地 `npm pack` 的 dsh-ide-git 包（初测用与源码等价的 0.46.3 包，最终 0.47.0 包复跑 `layout-probe` 与 `conversation-probe` 全过）；未安装 dsh-better-sidebar）**：`layout-probe` 全过——绑定 `demo-repo`（origin 名 `demo-repo-origin`）、11 条分支、20 条提交、7 个变更行，11 档视口 1600→380px 布局稳定（380px 为 compact），changes 头部无溢出，0 pageerror；`conversation-probe` 全过——`conversation.view` Git 标签渲染真实仓库数据、沉浸布局 ancestors=4 / seat 924px / gap=0、打开提交详情保持 columns、`/remote` 回退发出 31 次请求、0 未捕获错误（settings surface 不可达的两项开关按探针规则跳过）；`settings-card-probe` 全过——17 个动作开关与宿主行 Config / profile patch 一致、刷新与快速连点 / 55ms 并发写入均保持、0 pageerror；`dock-probe`（native）全过——原生右侧栏浮动 / 收回停靠 / 分屏 / 全屏、窄栏 190px compact 与 tree 折叠恢复均正常、0 pageerror（该探针前若刚跑过 `settings-card-probe`，需先重置被其翻转的动作条配置）。
+- **验证限制**：本轮只对 0.4.1-alpha.1 发布版 Web 启动隔离实例并安装本地 tarball；`dsh-better-sidebar` 可选底座通道未在 0.4.1-alpha.1 上单独安装验证（原生右侧栏与 `conversation.view` 通道已真机验证）；桌面端 Electron 与 0.2.2 / 0.3.0 旧代宿主未重新起实例回验；未做真实远程 P2P 与壁纸插件联动验证。
 ## v0.46.3 — 2026-12-29
 
 **类型**:chore（修正 package 内 CHANGELOG 标题）
