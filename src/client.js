@@ -12102,15 +12102,14 @@ window.__ModuleLoader__.load({
        trailing slash an `ls-files --directory` row carries) ask for the
        folder kind explicitly, since their basename is empty. A host without
        the seed module returns null and the row keeps its status letter as the
-       only leading mark. Sizing follows the status letter's box (14px, the
-       .dig-row line height). */
+       only leading mark. Use the native 16px glyph grid. */
     function FileTypeGlyph(props) {
       if (UIPrimitives === null || typeof UIPrimitives.FileTypeIcon !== 'function') return null
       const path = typeof props.path === 'string' ? props.path : ''
       if (path === '') return null
       return E(UIPrimitives.FileTypeIcon, path.slice(-1) === '/'
-        ? { kind: 'folder', size: 14, className: 'dig-file-icon' }
-        : { path: path, size: 14, className: 'dig-file-icon' })
+        ? { kind: 'folder', size: 16, className: 'dig-file-icon' }
+        : { path: path, size: 16, className: 'dig-file-icon' })
     }
 
     /* ============================== ui kit ============================== */
@@ -12140,8 +12139,8 @@ window.__ModuleLoader__.load({
       chevron: ['M5 6.5 8 9.5l3-3'],
       close: ['M4 4l8 8', 'M12 4l-8 8'],
       star: ['M8 2.2l1.8 3.8 4 .5-2.9 2.7.8 4-3.7-2.1-3.7 2.1.8-4L2.2 6.5l4-.5z'],
-      folder: ['M2 4.5h4l1.2 1.5H14v6.5H2z'],
-      file: ['M4 2h5l3 3v9H4z', 'M9 2v3h3'],
+      folder: ['M1.5 3.5h5l2 2h6v7h-13z'],
+      file: ['M3.5 1.5h6l3 3v10h-9z', 'M9.5 1.5v3h3'],
       /* diff follows the codicon-diff anatomy: a document whose right half
          carries a + above a −, so it reads as "what changed" and not just
          "a file". newBranch is the branch glyph with a small + at the new
@@ -12187,15 +12186,52 @@ window.__ModuleLoader__.load({
     }
 
     function Icon(props) {
-      const size = props.size === undefined ? 14 : props.size
-      const shape = ICONS[props.name] === undefined ? ICONS.commit : ICONS[props.name]
-      const weight = props.name === 'more' ? 2.6 : props.name === 'grip' ? 1.6 : 1.4
+    // Rail and tree glyphs share a 20-unit grid (16 CSS px at 125% = 20 device px).
+    // Keep fractional stroke coverage identical for straight and curved paths.
+    const PANEL_GLYPHS = {
+      grid: ['M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z'],
+      recent: ['M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Z', 'M10 5v5h4'],
+      // Center the artwork at (10,10). Keep rectangular outlines slightly
+      // shorter than the round or open glyphs so they don't dominate the rail.
+      folder: ['M2 3h6l2 3h8v11H2z'],
+      refresh: ['M18 10a8 8 0 1 1-2.35-5.65L17 6', 'M17 2v5h-5'],
+      branch: ['M7 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0', 'M5 7v6q0 4 4 4h2M15 7v3q0 4-4 4'],
+      branchCreate: ['M6 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M16 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0', 'M4 6v8q0 4 4 4h1M14 6v2', 'M15 12v6M12 15h6'],
+      checkout: ['M2 10h11M18 2v16', 'M8 5l5 5-5 5'],
+      trash: ['M2 5h16M7 5V2h6v3M5 5v13h10V5M10 9v5'],
+      compare: ['M2 6h16M2 14h16', 'M6 2 2 6l4 4M14 10l4 4-4 4'],
+      diff: ['M3 2h9l5 5v11H3z', 'M12 2v5h5M6 10h6M9 7v6M6 15h6'],
+      stash: ['M2 3h16v5H2zM4 8v9h12V8M8 12h4'],
+      tag: ['M2 10l8-8h8v8l-8 8z', { d: 'M14 6h.01', w: 3 }],
+      star: ['M10 2l2.5 5 5.5 1-4 4 1 6-5-3-5 3 1-6-4-4 5.5-1z'],
+      fetch: ['M10 2v3M10 9v4M2 18h16', 'M4 8l6 6 6-6'],
+      pull: ['M10 2v12M2 18h16', 'M4 8l6 6 6-6'],
+      push: ['M10 2v12M2 18h16', 'M4 8l6-6 6 6'],
+      float: ['M2 7v11h11v-5', 'M7 13 18 2M12 2h6v6'],
+      dock: ['M2 3h16v14H2z', 'M10 6v7M6 9l4 4 4-4'],
+      split: ['M2 3h16v14H2zM10 3v14'],
+      expand: ['M3 3l7 7 7-7M2 17h16'],
+      collapse: ['M3 17l7-7 7 7M2 3h16'],
+    }
+
+      // Even boxes center on whole pixels in the 20/24/28px controls. Small
+      // disclosure marks keep their compact footprint but not a hairline stroke.
+      const requested = props.size === undefined ? 16 : props.size
+      const panel = (props.panel === true || props.name === 'grid') && PANEL_GLYPHS[props.name]
+      const size = panel ? 16 : requested <= 12 ? 12 : requested < 16 ? 16 : requested
+      const compactFolder = props.name === 'folder' && size === 12
+      const shape = panel || (compactFolder ? ['M1.5 2.5h3l2 2h4v5h-9z'] : ICONS[props.name] || ICONS.commit)
+      // DSH Medium is 1.3 CSS px. The panel's 20-unit grid renders at 16px.
+      const weight = panel ? 1.3 * 20 / size : props.name === 'more' ? 2 : 1.3
       /* A shape entry is either a plain `d` string or { d, w, dash } for
          per-path overrides — fetch's broken stem needs a real stroke-dasharray
          (hand-drawn gaps were being re-filled by the round line caps at 15px),
          and its ground rail carries a heavier stroke like the VS Code original. */
       return E('svg', {
-        className: 'dig-icon', width: size, height: size, viewBox: '0 0 16 16',
+        className: 'dig-icon', width: size, height: size,
+        viewBox: panel ? '0 0 20 20' : compactFolder ? '0 0 12 12' : '0 0 16 16',
+        shapeRendering: 'geometricPrecision',
+        style: { display: 'block', flex: 'none' },
         fill: 'none', stroke: 'currentColor', strokeWidth: weight,
         strokeLinecap: 'round', strokeLinejoin: 'round',
       }, shape.map((entry, index) => {
@@ -12203,6 +12239,7 @@ window.__ModuleLoader__.load({
         return E('path', {
           key: index, d: path.d,
           strokeWidth: path.w === undefined ? undefined : path.w,
+          vectorEffect: size < 16 ? 'non-scaling-stroke' : undefined,
           strokeDasharray: path.dash === undefined ? undefined : path.dash,
         })
       }))
@@ -13724,7 +13761,7 @@ window.__ModuleLoader__.load({
          shows once the scan came back empty. */
       if (props.loading === true) {
         return E('span', { className: 'dig-repo-static' },
-          E(Icon, { name: 'folder', size: 12 }),
+          E(Icon, { name: 'folder', size: 16, panel: true }),
           E('span', { className: 'dig-repo-name' }, t('status.loading')))
       }
       /* A single repository still opens the switcher: its menu now carries
@@ -13733,7 +13770,7 @@ window.__ModuleLoader__.load({
       if (props.repos.length === 0) {
         const only = null
         return E('span', { className: 'dig-repo-static', title: only === null ? '' : only.path },
-          E(Icon, { name: 'folder', size: 12 }),
+          E(Icon, { name: 'folder', size: 16, panel: true }),
           E('span', { className: 'dig-repo-name' }, only === null ? t('repo.empty') : only.name))
       }
       /* The switcher is a button over a panel-internal menu, not a native
@@ -13742,7 +13779,7 @@ window.__ModuleLoader__.load({
       let current = null
       for (const repo of props.repos) { if (repo.path === props.value) { current = repo; break } }
       return E('span', { className: 'dig-select-wrap', title: current === null ? t('repo.switch') : current.path },
-        E(Icon, { name: 'folder', size: 12 }),
+        E(Icon, { name: 'folder', size: 16, panel: true }),
         E('button', {
           type: 'button',
           className: 'dig-select dig-select-btn dig-select-repo',
@@ -13824,7 +13861,7 @@ window.__ModuleLoader__.load({
         onDoubleClick: () => { if (props.onBrowse !== undefined) props.onBrowse(entry) },
         onContextMenu: (event) => { event.preventDefault(); props.onMenu(event, entry) },
       },
-        E('span', { className: 'dig-row-icon dig-tone-' + tone + (starred === true ? ' dig-star-filled' : '') }, E(Icon, { name: glyph, size: 12 })),
+        E('span', { className: 'dig-row-icon dig-tone-' + tone + (starred === true ? ' dig-star-filled' : '') }, E(Icon, { name: glyph, size: 12, panel: true })),
         E('span', { className: 'dig-row-label' }, props.label === undefined ? entry.name : props.label),
         // The inline "→ upstream" target was removed (v0.21.2): it ate the
         // label's width so long branch names truncated early, and the binding
@@ -13835,7 +13872,7 @@ window.__ModuleLoader__.load({
         entry.worktree === null || entry.worktree === undefined ? null : E('span', {
           className: 'dig-badge dig-badge-muted dig-badge-worktree',
           title: t('branches.worktree') + ': ' + entry.worktree,
-        }, E(Icon, { name: 'folder', size: 10 })),
+        }, E(Icon, { name: 'folder', size: 10, panel: true })),
         entry.ahead > 0 ? E('span', { className: 'dig-badge dig-badge-ahead' }, '↑' + entry.ahead) : null,
         entry.behind > 0 ? E('span', { className: 'dig-badge dig-badge-behind' }, '↓' + entry.behind) : null)
     }
@@ -14569,7 +14606,7 @@ window.__ModuleLoader__.load({
           onContextMenu: (event) => { event.preventDefault(); props.onFolderMenu(event, row.dir, row.group) },
         },
           E('span', { className: 'dig-chevron' + (row.open ? ' dig-chevron-open' : '') }, E(Icon, { name: 'chevron', size: 10 })),
-          E('span', { className: 'dig-row-icon dig-tone-accent' }, E(Icon, { name: 'folder', size: 10 })),
+          E('span', { className: 'dig-row-icon dig-tone-accent' }, E(Icon, { name: 'folder', size: 10, panel: true })),
           E('span', { className: 'dig-folder-name' }, row.label === null ? t('changes.rootDir') : row.label),
           E('span', { className: 'dig-count' }, String(row.count)))
       }
@@ -18660,7 +18697,7 @@ window.__ModuleLoader__.load({
         'data-view-mode': allMode === true ? 'all' : 'repo',
         onClick: toggleViewMode,
       },
-        E(Icon, { name: 'grid', size: 13 }),
+        E(Icon, { name: 'grid', size: 16, panel: true }),
         E('span', { className: 'dig-viewmode-label' }, t(allMode === true ? 'all.back' : 'all.show')))
 
       const repoTopBar = E('div', { className: 'dig-topbar' },
@@ -18671,7 +18708,7 @@ window.__ModuleLoader__.load({
           onOpenMenu: openRepoMenu,
         }),
         branches === null || (branches.local.length === 0 && branches.branch !== 'HEAD') ? null : E('span', { className: 'dig-select-wrap', title: checkoutLabel(summary, branches.branch) },
-          E(Icon, { name: 'branch', size: 12 }),
+          E(Icon, { name: 'branch', size: 16, panel: true }),
           E('button', {
             type: 'button',
             className: 'dig-select dig-select-btn dig-select-branch',
@@ -18688,7 +18725,7 @@ window.__ModuleLoader__.load({
           type: 'button', className: 'dig-icon-btn dig-icon-btn-small',
           title: t('undo.menu'),
           onClick: (event) => { void openUndoMenu(event) },
-        }, E(Icon, { name: 'recent', size: 13 })),
+        }, E(Icon, { name: 'recent', size: 16, panel: true })),
         E('span', { className: 'dig-topbar-spacer' }),
         busy ? E('span', { className: 'dig-busy' }, t('status.busy')) : null)
 
@@ -19263,7 +19300,7 @@ window.__ModuleLoader__.load({
           title: action.disabled === true ? action.label + ' · ' + reason : action.label,
           disabled: action.disabled === true,
           onClick: action.run,
-        }, E(Icon, { name: action.icon, size: 18 })))
+        }, E(Icon, { name: action.icon, size: 18, panel: true })))
         if (overflow === true) {
           children.push(E('button', {
             key: 'more',
@@ -20196,7 +20233,7 @@ window.__ModuleLoader__.load({
       '.dig-row-remote .dig-row-label{color:var(--dsw-alias-label-secondary);font-weight:500}',
       '.dig-row-tag .dig-row-label{color:var(--dsw-alias-state-warn-primary,var(--dsw-alias-brand-primary));font-weight:500}',
       '.dig-row-head .dig-row-label{font-weight:600}',
-      '.dig-row-icon{display:inline-flex;flex:none;opacity:.9}',
+      '.dig-row-icon{display:inline-flex;flex:none}',
       '.dig-row-label{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;font-weight:600}',
       // Inline tracking target (issue #18): flex:none so it never starves the
       // label, capped and ellipsised so a long origin/… cannot push the badges.
@@ -20383,7 +20420,7 @@ window.__ModuleLoader__.load({
       '.dig-diff-card{margin:4px 6px 8px;font-size:calc(12px + var(--dsh-code-font-delta, 0px))}',
       /* File-type glyphs lead every change row (v0.14); a transparent-theme
          host still tints them through the component's own category colors. */
-      '.dig-file-icon{flex:none;opacity:.95}',
+      '.dig-file-icon{display:block;flex:none}',
       '.dig-overlay{position:absolute;inset:0;padding:8px;box-sizing:border-box;background:var(--dsw-alias-bg-mask-1,rgba(0,0,0,.42));-webkit-backdrop-filter:var(--dsw-mask-blur,none);backdrop-filter:var(--dsw-mask-blur,none);display:flex;align-items:center;justify-content:center;z-index:60}',
       '.dig-dialog{box-sizing:border-box;min-width:min(240px,100%);max-width:min(420px,94%);max-height:100%;overflow:auto;background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1));border:0;border-radius:var(--dsw-radius-panel,28px);padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--dsw-elevation-prominent,0 12px 32px rgba(0,0,0,.35))}',
       /* Git-output drawer (VS Code showOutput): panel-internal absolute bottom
@@ -20517,7 +20554,7 @@ window.__ModuleLoader__.load({
       '.dig-lf-label{color:var(--dsw-alias-label-tertiary)}',
       '.dig-lf-tools{display:inline-flex;flex:none;gap:2px;align-items:center;margin-left:auto}',
       '.dig-lf-tool{display:inline-flex;flex:none;align-items:center;justify-content:center;width:28px;height:28px;padding:6px;border:0;border-radius:var(--dsw-radius-sm,8px);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}',
-      '.dig-lf-tool svg{width:15px;height:15px}',
+      '.dig-lf-tool svg{width:16px;height:16px}',
       '.dig-lf-tool:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}',
       '.dig-lf-tool[aria-pressed=true] .dig-lf-compareIcon{transform:rotate(90deg)}',
       /* ---- composer git status pill (input-bar, issue: status beside the

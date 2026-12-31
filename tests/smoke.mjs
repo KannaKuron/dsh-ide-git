@@ -635,6 +635,38 @@ test('plugin API calls fall back to the remote pairing proxy on auth rejection (
 })
 
 /** One rule out of the client half's injected stylesheet, by exact selector. */
+test('compact icons keep a visible stroke and toolbar icons use the native grid', () => {
+  const code = client.slice(client.indexOf('const ICONS = {'), client.indexOf('/* Menus are laid out INSIDE'))
+  const icon = new Function('E', code + ';return Icon')((tag, props, children) => ({ tag, props, children }))
+  for (const size of [9, 10, 11, 12]) {
+    const glyph = icon({ name: 'chevron', size })
+    assert.equal(glyph.props.width, 12)
+    assert.equal(glyph.children[0].props.vectorEffect, 'non-scaling-stroke')
+  }
+  assert.equal(icon({ name: 'folder', size: 10 }).props.viewBox, '0 0 12 12')
+  const rail = icon({ name: 'push', size: 18, panel: true })
+  assert.equal(rail.props.width, 16)
+  assert.equal(rail.props.viewBox, '0 0 20 20')
+  assert.equal(rail.props.strokeWidth * rail.props.width / 20, 1.3)
+  assert.equal(icon({ name: 'file', size: 16 }).props.strokeWidth, 1.3)
+  for (const name of ['grid', 'recent', 'trash', 'stash', 'push', 'pull', 'compare', 'branch', 'folder', 'star', 'branchCreate', 'checkout', 'fetch', 'refresh', 'diff', 'float', 'dock', 'split', 'expand', 'collapse']) {
+    const glyph = icon({ name, size: 18, panel: true })
+    assert.equal(glyph.props.viewBox, '0 0 20 20', name)
+    assert.equal(glyph.props.width, 16, name)
+    assert.equal(glyph.props.shapeRendering, 'geometricPrecision')
+    for (const path of glyph.children) {
+      assert.equal(path.props.shapeRendering, undefined, name)
+      assert.equal((path.props.strokeWidth ?? glyph.props.strokeWidth) * glyph.props.width / 20, 1.3, name)
+    }
+  }
+  assert.equal(icon({ name: 'branch', size: 12, panel: true }).props.width, 16)
+  for (const size of [13, 14, 15, 16, 18, 30]) {
+    const glyph = icon({ name: 'file', size })
+    assert.equal(glyph.props.width, Math.max(size, 16))
+    assert.equal(glyph.props.height, glyph.props.width)
+  }
+})
+
 function cssRule(selector) {
   let start = client.indexOf("'" + selector + '{')
   let quote = "'"
