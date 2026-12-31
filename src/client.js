@@ -12207,7 +12207,7 @@ window.__ModuleLoader__.load({
       fetch: ['M10 2v3M10 9v4M2 18h16', 'M4 8l6 6 6-6'],
       pull: ['M10 2v12M2 18h16', 'M4 8l6 6 6-6'],
       push: ['M10 2v12M2 18h16', 'M4 8l6-6 6 6'],
-      float: ['M2 7v11h11v-5', 'M7 13 18 2M12 2h6v6'],
+      float: ['M7 6H2v12h12v-5', 'M8 12 17 3M11.5 3H17v5.5'],
       dock: ['M2 3h16v14H2z', 'M10 6v7M6 9l4 4 4-4'],
       split: ['M2 3h16v14H2zM10 3v14'],
       expand: ['M3 3l7 7 7-7M2 17h16'],
