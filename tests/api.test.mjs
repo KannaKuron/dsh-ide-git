@@ -2127,41 +2127,31 @@ test('REPOS_CACHE_TTL_MS stays the documented 15-second window', () => {
 })
 
 test('concurrent cold scans share one walk instead of scanning the workspace twice (issue #33)', async () => {
-  /* A counting git: every invocation appends one byte to a tally file, so the
-     assertion is about real child processes rather than an internal counter.
-     The tiny sleep keeps a scan in flight long enough for the second caller to
-     arrive while it runs — that overlap is exactly what the in-flight map is
-     there for. */
-  const bin = join(tmpdir(), 'dsh-ide-git-count-' + String(process.pid) + '.sh')
-  const tally = join(tmpdir(), 'dsh-ide-git-tally-' + String(process.pid) + '.txt')
-  writeFileSync(bin, '#!/bin/sh\nprintf x >> "' + tally + '"\nsleep 0.03\nexec git "$@"\n')
-  chmodSync(bin, 0o755)
-  const calls = () => (existsSync(tally) ? readFileSync(tally, 'utf8').length : 0)
-  process.env.DSH_IDE_GIT_BIN = bin
-  try {
-    repoScanCache.delete(repo)
-    if (existsSync(tally)) rmSync(tally)
-    const solo = await call('repos', { cwd: repo })
-    assert.equal(solo.body.ok, true)
-    const onePass = calls()
-    assert.ok(onePass > 0, 'the scan really ran git')
+  /* Count real git child processes through the host's own runGit ring buffer
+     (gitLog.push runs on child close, BEFORE runGit resolves — so once both
+     calls settle every spawned git of those scans is recorded). This is
+     platform-neutral: the previous /bin/sh wrapper script could not be exec'd
+     by CreateProcess on Windows (spawn EFTYPE -> git-missing). Two calls fired
+     in the same tick both enter repos() before the first git child can exit,
+     which deterministically exercises the in-flight coalescing window. */
+  repoScanCache.delete(repo)
+  gitLog.length = 0
+  const solo = await call('repos', { cwd: repo })
+  assert.equal(solo.body.ok, true)
+  const onePass = gitLog.length
+  assert.ok(onePass > 0, 'the scan really spawned git children')
 
-    repoScanCache.delete(repo)
-    if (existsSync(tally)) rmSync(tally)
-    const [first, second] = await Promise.all([call('repos', { cwd: repo }), call('repos', { cwd: repo })])
-    assert.equal(first.body.ok, true)
-    assert.equal(second.body.ok, true)
-    assert.deepEqual(second.body.data.repos, first.body.data.repos, 'both callers get the same answer')
-    /* Either the second request joined the running scan, or it arrived after it
-       finished and hit the fresh cache — both are one pass. Without the
-       in-flight map the overlapping case costs two. */
-    assert.ok(calls() <= onePass, 'a concurrent scan reuses the running one instead of walking twice')
-  } finally {
-    delete process.env.DSH_IDE_GIT_BIN
-    repoScanCache.delete(repo)
-    if (existsSync(bin)) rmSync(bin)
-    if (existsSync(tally)) rmSync(tally)
-  }
+  repoScanCache.delete(repo)
+  gitLog.length = 0
+  const [first, second] = await Promise.all([call('repos', { cwd: repo }), call('repos', { cwd: repo })])
+  const concurrentSpawns = gitLog.length
+  assert.equal(first.body.ok, true)
+  assert.equal(second.body.ok, true)
+  assert.deepEqual(second.body.data.repos, first.body.data.repos, 'both callers get the same answer')
+  assert.ok(concurrentSpawns > 0, 'the concurrent scan really spawned git children')
+  assert.ok(concurrentSpawns <= onePass,
+    'a concurrent scan reuses the running walk instead of walking twice (' + concurrentSpawns + ' vs ' + onePass + ')')
+  repoScanCache.delete(repo)
 })
 
 test('diagnostics names live git children and never leaks their argv (load trace)', async () => {

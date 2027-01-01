@@ -831,7 +831,9 @@ test('client half has three doors: better-sidebar, native right sidebar, convers
   assert.doesNotMatch(client, /NATIVE_PREVIEW_ID,\n\s*kind: NATIVE_PREVIEW_KIND,\n\s*title: \(\) => t\('preview\.title'\),\n\s*keepMounted: true,\n\s*guide:/,
     'the preview tab carries no guide entry (it is not a start-page destination)')
   const slotSeats = client.match(/slots\.register\(/g) || []
-  assert.equal(slotSeats.length, 6, 'six keyed-slot seats: native pane, preview pane, native chip title, preview chip title, settings card, conversation view')
+  assert.equal(slotSeats.length, 7, 'seven slot seats: native pane, preview pane, native chip title, preview chip title, settings card, conversation view, plus the shell.overlay list seat')
+  assert.match(client, /slots\.inject\('shell\.overlay', \(\) => slots\.register\(\s*\{ name: 'shell\.overlay', id: 'dsh-ide-git:notices' \}/,
+    'the notice host rides DSH\'s frame-wide shell.overlay list slot (not a panel-anchored box)')
 })
 
 test('host half is an ESM cordis plugin with argv-only git calls', () => {
@@ -874,25 +876,139 @@ test('publish and toolbar push share confirmation and send the displayed destina
   }
 })
 
-test('failed push keeps its banner and error code through the state refresh', async () => {
-  const start = client.indexOf('const guard = useCallback(')
-  const guardSource = client.slice(start, client.indexOf('}, [])', start) + 6)
-  const state = {}
-  const guard = new Function('state', `
-    const busyDepthRef = { current: 0 }, useCallback = fn => fn, setBusy = () => {}
-    const setError = value => { state.message = value }, setErrorCode = value => { state.code = value }
-    ${guardSource}
-    return guard
-  `)(state)
+test('failed push and pull report DSH-native notices instead of inline banners and survive refresh', async () => {
+  const reportStart = client.indexOf('      const reportFailure = useCallback(')
+  const guardStart = client.indexOf('      const guard = useCallback(', reportStart)
+  const guardEnd = client.indexOf('/* ---- load trace', guardStart)
+  assert.ok(reportStart >= 0 && guardStart > reportStart && guardEnd > guardStart, 'reportFailure + guard block found')
+  const block = client.slice(reportStart, guardEnd)
+  const notices = []
+  let busy = false
+  let syncs = 0
+  const t = (key) => ({ 'more.sync': 'Sync', 'error.pushRejected': 'HINT pushRejected', 'error.pullDiverged': 'HINT diverged' }[key] || key)
+  const { reportFailure, guard, syncAfterFailureRef } = new Function(
+    'pushNativeNotice', 'useCallback', 't', 'syncAfterFailureRef', 'busyDepthRef', 'setBusy',
+    block + '\nreturn { reportFailure, guard, syncAfterFailureRef }',
+  )(
+    (notice) => { notices.push(notice); return notices.length },
+    (fn) => fn, t, { current: () => { syncs += 1 } }, { current: 0 }, (value) => { busy = value },
+  )
+
+  // A failed push keeps its error code through the follow-up state refresh:
+  // the refresh (preserveError=true) must not clear or overwrite the notice.
   assert.match(client, /await refresh\(\{ preserveError: result === undefined \}\)/)
   assert.ok(client.includes('}, opts?.preserveError === true)'))
   await guard(() => { throw Object.assign(new Error('rejected'), { code: 'push-rejected' }) })
-  await guard(async () => {}, true)
-  await guard(() => { throw new Error('refresh failed') }, true)
-  assert.deepEqual(state, { message: 'rejected', code: 'push-rejected' })
-  await guard(async () => {})
-  assert.deepEqual(state, { message: null, code: null })
+  assert.equal(notices.length, 1)
+  assert.equal(notices[0].level, 'error')
+  assert.equal(notices[0].text, 'HINT pushRejected', 'named failure leads with the actionable sentence')
+  assert.equal(notices[0].actions.length, 1)
+  assert.equal(notices[0].actions[0].label, 'Sync')
+  await guard(async () => { throw new Error('refresh failed') }, true)
+  assert.equal(notices.length, 1, 'post-failure refresh with preserveError pushes no second toast')
+  assert.equal(busy, false, 'busy badge released')
+
+  // Clicking the native toast's Sync action runs pull-merge then push.
+  notices[0].actions[0].onClick()
+  assert.equal(syncs, 1, 'toast Sync action calls the live sync callback through the ref')
+
+  // Non-named failures use the raw git/host message; pull-dirty gets its hint without Sync.
+  await guard(() => { throw new Error('Could not resolve host: github.invalid') })
+  assert.equal(notices[1].text, 'Could not resolve host: github.invalid')
+  assert.equal(notices[1].actions.length, 0)
+  await guard(() => { throw Object.assign(new Error('local changes would be overwritten'), { code: 'pull-dirty' }) })
+  assert.equal(notices[2].text, 'error.pullDirty')
+  assert.equal(notices[2].actions.length, 0)
+  reportFailure(undefined, null)
+  assert.equal(notices[3].text, '', 'nullish message coerced to empty string instead of "undefined"')
+
+  // Success never emits an error notice, and no panel/composer/inline banner remains.
+  const beforeSuccess = notices.length
+  await guard(async () => 'ok')
+  assert.equal(notices.length, beforeSuccess)
+  assert.doesNotMatch(client, /setErrorCode\(/, 'the old errorCode state is gone')
+  assert.doesNotMatch(client, /className: 'dig-banner'/, 'no inline red error banner element')
+  assert.doesNotMatch(client, /dig-cs-error/, 'no red x badge on the composer pill')
+  assert.doesNotMatch(client, /dig-wt-error/, 'no inline error box in the worktree dialog')
+  assert.doesNotMatch(client, /writeError/, 'overview card write failures also use the native notice channel')
+  assert.match(client, /if \(result\?\.pushError && activeBaseRef\.current === base\) \{\s*reportFailure\(result\.pushError, null\)/,
+    'partial commit success / push failure reports through the native channel')
+  assert.match(client, /if \(pushError\) reportFailure\(repo\.path \+ ': ' \+ pushError, null\)/,
+    'overview card push failure reports through the native channel')
 })
+
+test('native notice store manages sequence, severity, hold and stale-safe dismissal', () => {
+  const start = client.indexOf('    const nativeNotices = {')
+  const end = client.indexOf('/* ---- end native notice store ---- */', start)
+  assert.ok(start >= 0 && end > start, 'pure native notice store slice found')
+  const api = new Function(client.slice(start, end) + '\nreturn { pushNativeNotice, dismissNativeNotice, subscribeNativeNotices, nativeNotices }')()
+  let events = 0
+  const unsubscribe = api.subscribeNativeNotices(() => { events += 1 })
+  const first = api.pushNativeNotice({ text: 'remote unreachable', level: 'error' })
+  assert.equal(first, 1)
+  assert.equal(api.nativeNotices.current.level, 'error')
+  assert.equal(api.nativeNotices.current.text, 'remote unreachable')
+  assert.ok(api.nativeNotices.current.holdMs >= 6000 && api.nativeNotices.current.holdMs <= 12000)
+  const second = api.pushNativeNotice({ text: 'note', level: 'info' })
+  assert.equal(second, 2, 'sequence increases monotonically even for identical texts')
+  assert.equal(api.nativeNotices.current.level, 'info')
+  api.dismissNativeNotice(first)
+  assert.equal(api.nativeNotices.current !== null && api.nativeNotices.current.seq, second, 'stale timer cannot dismiss a newer notice')
+  api.dismissNativeNotice(second)
+  assert.equal(api.nativeNotices.current, null)
+  assert.equal(events, 3, 'two pushes + one real dismissal notify; a stale dismissal is a silent no-op')
+  api.pushNativeNotice({ text: 'done', level: 'success', holdMs: 12345 })
+  assert.equal(api.nativeNotices.current.level, 'success')
+  assert.equal(api.nativeNotices.current.holdMs, 12345)
+  api.pushNativeNotice({ text: 'other' })
+  assert.equal(api.nativeNotices.current.level, 'error', 'unspecified level defaults to error')
+  unsubscribe()
+  assert.equal(api.nativeNotices.listeners.size, 0, 'unsubscribe removes the listener')
+})
+
+test('GitNativeNoticeHost renders the official Toast atom (with guarded fallback)', () => {
+  const start = client.indexOf('    function GitNativeNoticeHost(props) {')
+  const end = client.indexOf('    /* A host that predates the ui-primitives Toast atom', start)
+  assert.ok(start >= 0 && end > start, 'GitNativeNoticeHost slice found')
+  const source = client.slice(start, end)
+  const makeHost = (uiPrimitives) => new Function(
+    'useState', 'useEffect', 'nativeNotices', 'subscribeNativeNotices', 'dismissNativeNotice',
+    'UIPrimitives', 'E', 'Icon', 'NativeNoticeFallback',
+    source + '\nreturn GitNativeNoticeHost',
+  )(
+    (init) => [typeof init === 'function' ? init() : init, () => {}],
+    (fn) => { fn() },
+    { current: { seq: 7, level: 'error', text: 'fatal: unable to access remote', actions: [{ label: 'Sync', onClick: () => { globalThis.__digSyncRan = (globalThis.__digSyncRan || 0) + 1 } }], holdMs: 8000 } },
+    () => () => {},
+    (seq) => { globalThis.__digDismissed = seq },
+    uiPrimitives,
+    (type, props) => ({ type, props: props || {} }),
+    (props) => ({ icon: props.name }),
+    function NativeNoticeFallback() {},
+  )
+
+  function FakeToast() {}
+  const host = makeHost({ Toast: FakeToast })
+  const el = host({ t: (key) => key })
+  assert.equal(el.type, FakeToast, 'renders DSH\'s own Toast component')
+  assert.equal(el.props.key, 7)
+  assert.equal(el.props.text, 'fatal: unable to access remote')
+  assert.equal(el.props.holdMs, 8000)
+  assert.equal(el.props.tone, undefined, 'error tier keeps the warning icon rather than success tone')
+  assert.equal(el.props.icon.props.name, 'warning', 'error severity renders a warning glyph')
+  assert.equal(el.props.actions.length, 1)
+  globalThis.__digDismissed = 0
+  el.props.actions[0].onClick()
+  assert.equal(globalThis.__digDismissed, 7, 'clicking a toast action dismisses that notice first')
+  assert.equal(globalThis.__digSyncRan, 1, 'then runs the action callback')
+  el.props.onDone()
+  assert.equal(globalThis.__digDismissed, 7, 'onDone dismisses the matching notice')
+
+  // When UIPrimitives.Toast is absent, degrade to the fallback component (never throw).
+  const degraded = makeHost(null)({ t: (key) => key })
+  assert.equal(degraded.type.name, 'NativeNoticeFallback')
+})
+
 
 test('host half keeps the destructive-confirm guards', () => {
   for (const needle of [

@@ -12165,6 +12165,9 @@ window.__ModuleLoader__.load({
       grip: ['M5.6 4.6h4.8', 'M5.6 8h4.8', 'M5.6 11.4h4.8'],
       filter: ['M2 3.6h12l-4.6 5.2v4.2l-2.8-1.4V8.8z'],
       check: ['M3.2 8.4 6.4 11.6 12.8 4.6'],
+      /* Failure glyph for the DSH-native toast channel (the panel no longer
+         paints red inline error banners): a rounded triangle + exclamation. */
+      warning: ['M8 2.2 14.2 12.8H1.8z', 'M8 6.2v3.1', 'M8 11.1h.01'],
       /* Cross-repository overview (issue #37): four panes in a 2x2 frame, the
          shape VS Code's multi-root SCM view and most workspace switchers use. */
       grid: ['M2.6 2.6h4.4v4.4H2.6z', 'M9 2.6h4.4v4.4H9z', 'M2.6 9h4.4v4.4H2.6z', 'M9 9h4.4v4.4H9z'],
@@ -13212,6 +13215,117 @@ window.__ModuleLoader__.load({
         }, E(Icon, { name: 'close', size: 11 })))))
     }
 
+    /* ---- DSH-native notice store (pure; tests/smoke.mjs slices this block) ----
+       Operation failures must not be painted as inline error text inside the
+       Git panel. They ride DSH's own app-wide toast channel instead: the
+       `shell.overlay` slot (the frame's floating layer) renders DSH's `Toast`
+       atom, the same path ui-plugin-manager / forge / worktree use for
+       failures. The store sits at module scope because every seat (panel,
+       composer pill, overview card) reports into one overlay host, and a
+       notice outlives the surface that raised it. */
+    const nativeNotices = { seq: 0, current: null, listeners: new Set() }
+
+    function nativeNoticeHoldMsOf(text) {
+      /* DSH's default hold is 3s; a failure that names what broke earns more
+         reading time (bounded so a wall of git output cannot pin the toast). */
+      const length = String(text === undefined || text === null ? '' : text).length
+      return Math.min(12000, Math.max(6000, 4000 + length * 45))
+    }
+
+    function subscribeNativeNotices(listener) {
+      nativeNotices.listeners.add(listener)
+      return () => { nativeNotices.listeners.delete(listener) }
+    }
+
+    function notifyNativeNoticesChanged() {
+      for (const listener of Array.from(nativeNotices.listeners)) {
+        try { listener() } catch (error) { void error }
+      }
+    }
+
+    function pushNativeNotice(input) {
+      const raw = input === null || input === undefined ? {} : input
+      const text = String(raw.text === undefined || raw.text === null ? '' : raw.text)
+      nativeNotices.seq += 1
+      nativeNotices.current = {
+        seq: nativeNotices.seq,
+        /* Severity: 'error' is the failure tier (native warning icon);
+           'info' keeps the neutral icon; 'success' maps to the native tone. */
+        level: raw.level === 'success' ? 'success' : raw.level === 'info' ? 'info' : 'error',
+        text: text,
+        actions: Array.isArray(raw.actions) ? raw.actions : [],
+        holdMs: typeof raw.holdMs === 'number' && raw.holdMs > 0 ? raw.holdMs : nativeNoticeHoldMsOf(text),
+      }
+      notifyNativeNoticesChanged()
+      return nativeNotices.current.seq
+    }
+
+    function dismissNativeNotice(seq) {
+      const current = nativeNotices.current
+      if (current === null) return
+      if (seq !== undefined && current.seq !== seq) return
+      nativeNotices.current = null
+      notifyNativeNoticesChanged()
+    }
+    /* ---- end native notice store ---- */
+
+    /* The single `shell.overlay` entry: renders the newest notice through
+       DSH's own Toast atom. The error tier passes the same warning icon the
+       official plugins use for failures; DSH's Toast owns the placement
+       (top-centre), z-index, portal, fade and click-through surface. */
+    function GitNativeNoticeHost(props) {
+      const [notice, setNotice] = useState(() => nativeNotices.current)
+      useEffect(() => {
+        const sync = () => { setNotice(nativeNotices.current) }
+        const unsubscribe = subscribeNativeNotices(sync)
+        sync()
+        return unsubscribe
+      }, [])
+      if (notice === null) return null
+      const actions = notice.actions.map((action) => ({
+        label: action.label,
+        onClick: () => {
+          dismissNativeNotice(notice.seq)
+          try { action.onClick() } catch (error) { void error }
+        },
+      }))
+      const Toast = UIPrimitives !== null && typeof UIPrimitives.Toast === 'function' ? UIPrimitives.Toast : null
+      if (Toast === null) {
+        return E(NativeNoticeFallback, {
+          key: notice.seq, notice: notice, actions: actions,
+          onDone: () => { dismissNativeNotice(notice.seq) },
+        })
+      }
+      const icon = notice.level === 'error' ? E(Icon, { name: 'warning', size: 16 }) : undefined
+      return E(Toast, {
+        key: notice.seq,
+        text: notice.text,
+        icon: icon,
+        tone: notice.level === 'success' ? 'success' : undefined,
+        holdMs: notice.holdMs,
+        actions: actions.length === 0 ? undefined : actions,
+        onDone: () => { dismissNativeNotice(notice.seq) },
+      })
+    }
+
+    /* A host that predates the ui-primitives Toast atom still gets the notice
+       in the same frame-wide overlay, drawn with the shared toast tokens. */
+    function NativeNoticeFallback(props) {
+      const notice = props.notice
+      useEffect(() => {
+        const timer = setTimeout(() => { props.onDone() }, notice.holdMs)
+        return () => clearTimeout(timer)
+      }, [notice.seq])
+      return E('div', { className: 'dig-native-notice', role: 'alert' },
+        notice.level === 'error' ? E('span', { className: 'dig-native-notice-icon', 'aria-hidden': true }, E(Icon, { name: 'warning', size: 16 })) : null,
+        E('span', { className: 'dig-native-notice-text' },
+          notice.text,
+          props.actions.map((action, index) => E('button', {
+            key: 'notice-action-' + String(index), type: 'button', className: 'dig-native-notice-action',
+            onClick: action.onClick,
+          }, action.label))))
+    }
+
     function PromptDialog(props) {
       const [value, setValue] = useState(props.initialValue === undefined ? '' : props.initialValue)
       const ref = useRef(null)
@@ -13269,15 +13383,15 @@ window.__ModuleLoader__.load({
     /* A worktree create dialog: unlike CloneDialog it has a mode (a NEW branch
        versus an existing one), so the branch field means two different things
        and the base field only exists in the first mode. Validation is local
-       (non-empty fields) plus whatever the host rejects; onSubmit resolves to
-       null on success or the message to show under the fields. */
+       (non-empty fields); a host rejection closes nothing here (the dialog
+       stays open for corrected input) and is announced by the DSH-native
+       toast, never as red text under the fields. */
     function WorktreeDialog(props) {
       const t = props.t
       const [mode, setMode] = useState('new')
       const [path, setPath] = useState('')
       const [branch, setBranch] = useState('')
       const [base, setBase] = useState('')
-      const [error, setError] = useState(null)
       const [sending, setSending] = useState(false)
       const pathRef = useRef(null)
       const alive = useRef(true)
@@ -13288,11 +13402,9 @@ window.__ModuleLoader__.load({
         if (ready !== true) return
         const draft = { path: path.trim(), branch: branch.trim(), createBranch: mode === 'new' }
         if (mode === 'new' && base.trim() !== '') draft.base = base.trim()
-        setError(null)
         setSending(true)
         try {
-          const message = await props.onSubmit(draft)
-          if (alive.current === true && typeof message === 'string' && message !== '') setError(message)
+          await props.onSubmit(draft)
         } finally {
           if (alive.current === true) setSending(false)
         }
@@ -13333,7 +13445,6 @@ window.__ModuleLoader__.load({
               placeholder: 'HEAD',
               onChange: (event) => setBase(event.target.value), onKeyDown: onKey,
             })) : null,
-          error === null ? null : E('div', { className: 'dig-wt-error' }, error),
           E('div', { className: 'dig-dialog-actions' },
             E('button', { type: 'button', className: 'dig-btn', onClick: props.onCancel }, props.cancelLabel),
             E('button', { type: 'button', className: 'dig-btn dig-btn-primary', disabled: ready !== true, onClick: () => { void submit() } }, t('worktrees.create')))))
@@ -16117,7 +16228,6 @@ window.__ModuleLoader__.load({
         ? { model: '', reasoning: '', prompt: '' }
         : props.commitSettings
       const [busy, setBusy] = useState(false)
-      const [writeError, setWriteError] = useState(null)
       const [groupBy, setGroupBy] = useState('flat')
       const [foldedDirs, setFoldedDirs] = useState({})
       const [selection, setSelection] = useState(() => new Set())
@@ -16129,14 +16239,13 @@ window.__ModuleLoader__.load({
 
       const run = async (method, payload) => {
         setBusy(true)
-        setWriteError(null)
         try {
           const data = await cardRequest(method, payload)
           props.onReload(repo)
           props.onWrote(repo, data?.pushError)
           return data
         } catch (caught) {
-          setWriteError(caught instanceof Error ? caught.message : String(caught))
+          pushNativeNotice({ level: 'error', text: caught instanceof Error ? caught.message : String(caught) })
           return undefined
         } finally {
           setBusy(false)
@@ -16156,7 +16265,7 @@ window.__ModuleLoader__.load({
             props.onToast({ text: t('toast.restored') + ' · ' + data.label, icon: 'check', tone: 'ok', ttl: 6000 })
           }
         } catch (caught) {
-          setWriteError(caught instanceof Error ? caught.message : String(caught))
+          pushNativeNotice({ level: 'error', text: caught instanceof Error ? caught.message : String(caught) })
         }
       }
 
@@ -16275,9 +16384,12 @@ window.__ModuleLoader__.load({
         E(LineDiff, { t: t, patch: diff.patch, loading: diff.loading }),
         diff.error === null ? null : E('div', { className: 'dig-all-card-error' }, diff.error))
 
-      const notice = error === null && writeError === null ? null : E('div', { className: 'dig-all-card-error', role: 'alert' },
-        E('span', { className: 'dig-all-error-text' }, error === null ? writeError : error),
-        error === null ? null : E('button', { type: 'button', className: 'dig-link', onClick: () => props.onReload(repo) }, t('all.retry')))
+      /* A card's own READ failure stays beside the card as contextual state
+         with its retry (invariant 22); operation failures (run/cardUndo)
+         travel to the DSH-native toast instead of inline red write text. */
+      const notice = error === null ? null : E('div', { className: 'dig-all-card-error', role: 'alert' },
+        E('span', { className: 'dig-all-error-text' }, error),
+        E('button', { type: 'button', className: 'dig-link', onClick: () => props.onReload(repo) }, t('all.retry')))
 
       const body = summary === null
         ? (error === null ? E('div', { className: 'dig-empty' }, t('status.loading')) : null)
@@ -16492,10 +16604,10 @@ window.__ModuleLoader__.load({
          repository switch. */
       const [commitsLoaded, setCommitsLoaded] = useState(false)
       const [hasMore, setHasMore] = useState(false)
-      const [error, setError] = useState(null)
-      /* Named failure code (push-rejected / pull-conflict / ...), kept beside
-         the raw message so the banner can lead with an actionable sentence. */
-      const [errorCode, setErrorCode] = useState(null)
+      /* Contextual diff-load failure only (also shown inside the diff window
+         itself); operation failures travel to the DSH-native toast channel
+         instead of an inline error banner. */
+      const [diffError, setDiffError] = useState(null)
       const [note, setNote] = useState(null)
       const [busy, setBusy] = useState(false)
       /* Refs the async plumbing cannot get from state: how many guarded
@@ -16504,6 +16616,9 @@ window.__ModuleLoader__.load({
          shared repo/branch watchers compare against synchronously, and the
          current remote availability (see refresh below). */
       const busyDepthRef = useRef(0)
+      /* The native toast's Sync action reads the latest run closure: the
+         notice store outlives renders, so the action stays behind a ref. */
+      const syncAfterFailureRef = useRef(null)
       const repoRootRef = useRef(repoRoot)
       repoRootRef.current = repoRoot
       /* remoteReady is read by refresh(), which must not be re-created when the
@@ -16918,20 +17033,36 @@ window.__ModuleLoader__.load({
         return () => window.removeEventListener('resize', measure)
       }, [repoRoot, columns, compact])
 
+      /* Operation failures are reported through DSH's native toast channel
+         (see nativeNotices above), never as a red block in the panel. Named
+         host codes still lead with the actionable sentence, and the two
+         recoverable ones keep their Sync action. */
+      const reportFailure = useCallback((message, code) => {
+        const raw = message === undefined || message === null ? '' : String(message)
+        const hint = code === 'push-rejected' ? t('error.pushRejected')
+          : code === 'pull-diverged' ? t('error.pullDiverged')
+            : code === 'pull-conflict' ? t('error.pullConflict')
+              : code === 'pull-dirty' ? t('error.pullDirty')
+                : null
+        const actions = []
+        if (code === 'push-rejected' || code === 'pull-diverged') {
+          actions.push({
+            label: t('more.sync'),
+            onClick: () => { const sync = syncAfterFailureRef.current; if (typeof sync === 'function') sync() },
+          })
+        }
+        pushNativeNotice({ level: 'error', text: hint === null ? raw : hint, actions: actions })
+      }, [t])
+
       const guard = useCallback(async (work, preserveError = false) => {
         busyDepthRef.current += 1
         setBusy(true)
-        if (!preserveError) {
-          setError(null)
-          setErrorCode(null)
-        }
         try {
           return await work()
         } catch (caught) {
           if (preserveError) return undefined
           const failure = caught instanceof Error ? caught : new Error(String(caught))
-          setError(failure.message)
-          setErrorCode(typeof failure.code === 'string' ? failure.code : null)
+          reportFailure(failure.message, typeof failure.code === 'string' ? failure.code : null)
           return undefined
         } finally {
           /* Nested guards are real (a second refresh can land on top of the
@@ -16941,7 +17072,7 @@ window.__ModuleLoader__.load({
           busyDepthRef.current = Math.max(0, busyDepthRef.current - 1)
           if (busyDepthRef.current === 0) setBusy(false)
         }
-      }, [])
+      }, [reportFailure])
       /* ---- load trace (slow-load diagnostics) ----
          beginTrace returns the trace object so every settlement can prove it
          still owns the current trace; a newer refresh must not have an older
@@ -17018,13 +17149,13 @@ window.__ModuleLoader__.load({
             writePaintRepos(cwd, data, repoExtras)
             apply(data, readPaintRoot(cwd))
           } catch (caught) {
-            if (!cancelled) { setErrorCode(null); setError(caught instanceof Error ? caught.message : String(caught)) }
+            if (!cancelled) reportFailure(caught instanceof Error ? caught.message : String(caught), null)
           } finally {
             if (trace !== null) endTrace(trace)
           }
         })()
         return () => { cancelled = true }
-      }, [cwd, sessionId, tick, beginTrace, endTrace, repoExtrasKey])
+      }, [cwd, sessionId, tick, beginTrace, endTrace, repoExtrasKey, reportFailure])
 
       /* Changes view state, lifted out of ChangesPanel so the "..." menu (a
          rail action, invariant 14) can drive the same groupBy and the sort
@@ -17048,10 +17179,9 @@ window.__ModuleLoader__.load({
           const data = await request('gitLogs', {})
           setGitOutput(Array.isArray(data.entries) ? data.entries : [])
         } catch (caught) {
-          setErrorCode(null)
-          setError(caught instanceof Error ? caught.message : String(caught))
+          reportFailure(caught instanceof Error ? caught.message : String(caught), null)
         }
-      }, [request])
+      }, [request, reportFailure])
 
 
       /* Phase-two merge (issue #11): fold the [path, additions, deletions,
@@ -17168,8 +17298,8 @@ window.__ModuleLoader__.load({
          runs first so ahead/behind land with the fresh summary. Only the
          MANUAL refresh passes it: the network call is the slow part, so the
          automatic refreshes (12s poll, post-action, mount) stay off it, and a
-         failed fetch degrades silently — a refresh must not turn into an
-         error banner just because the network is down. While it runs the rail
+         failed fetch degrades silently — a refresh must not pop a failure
+         toast just because the network is down. While it runs the rail
          icon spins: fetching is allowed to take a moment, and the spin says
          the wait is real while blocking a second click. */
       /* Declared before refresh (hooks dep TDZ rule): the manual refresh
@@ -17343,18 +17473,27 @@ window.__ModuleLoader__.load({
         /* A failed pull/push still changes repository state (merge conflicts,
            or a merge that landed before the push was rejected), so refresh on
            those failures too — otherwise the Changes list hides the conflict
-           files the banner is asking the user to resolve. */
+           files the failure notice is asking the user to resolve. */
         if (result !== undefined || method === 'pull' || method === 'push') {
           await refresh({ preserveError: result === undefined })
           if (result?.pushError && activeBaseRef.current === base) {
-            setErrorCode(null)
-            setError(result.pushError)
+            reportFailure(result.pushError, null)
           }
           // The composer watches panel updates separately.
           if (repoRoot !== null) notifyBranchSwitched(sessionId, repoRoot, 'panel')
         }
         return result
-      }, [base, guard, refresh, sessionId, repoRoot])
+      }, [base, guard, refresh, sessionId, repoRoot, reportFailure])
+
+      /* The native toast's Sync action runs against the latest run closure;
+         the notice store lives outside render, so keep the callback behind a
+         ref (the toast can outlive this render). */
+      syncAfterFailureRef.current = () => {
+        void (async () => {
+          const pulled = await run('pull', { mode: 'merge' })
+          if (pulled !== undefined) await run('push', { confirm: true })
+        })()
+      }
 
       /* Issue #25: one merge verb, four intents. --no-commit alone is refused by
          git when the merge could fast-forward, so that mode always carries
@@ -17478,18 +17617,20 @@ window.__ModuleLoader__.load({
         diffSeq.current = run
         setPatchLoading(true)
         setPatch('')
+        setDiffError(null)
         try {
           const data = await request('diff', Object.assign({}, base, seed))
           if (diffSeq.current !== run) return
           setPatch(data.patch)
         } catch (caught) {
           if (diffSeq.current !== run) return
-          setErrorCode(null)
-          setError(caught instanceof Error ? caught.message : String(caught))
+          const message = caught instanceof Error ? caught.message : String(caught)
+          setDiffError(message)
+          reportFailure(message, null)
         } finally {
           if (diffSeq.current === run) setPatchLoading(false)
         }
-      }, [base])
+      }, [base, reportFailure])
 
       /* ---------- external diff preview (user request, 2026-10-08) ---------- */
       /* 「点击文件预览」不再内嵌:预览交给 better-sidebar 内置的 diff tab
@@ -17653,10 +17794,14 @@ window.__ModuleLoader__.load({
           setDetail(detail)
         } catch (caught) {
           if (activeBaseRef.current !== base) return
-          setErrorCode(null)
-          setError(caught instanceof Error ? caught.message : String(caught))
+          reportFailure(caught instanceof Error ? caught.message : String(caught), null)
+          /* Do not leave the detail window stuck on its loading placeholder:
+             fall back to the history list the failure notice points at (the
+             visited/selected paths were already cleared on entry above). */
+          setView('history')
+          setDetail(null)
         }
-      }, [base, resetDiff])
+      }, [base, resetDiff, reportFailure])
 
       /* Issue #43: the commit detail is a drawer over the history list, not a
          replacement view. Closing it must not remount HistoryList — its text /
@@ -17864,8 +18009,6 @@ window.__ModuleLoader__.load({
          wording). Busy is held by hand because refresh() has its own guard. */
       const createWorktree = async (draft) => {
         setBusy(true)
-        setError(null)
-        setErrorCode(null)
         try {
           await request('worktreeAdd', Object.assign({}, base, draft))
           setDialog(null)
@@ -17873,15 +18016,16 @@ window.__ModuleLoader__.load({
           await refresh()
           return null
         } catch (caught) {
-          return caught instanceof Error ? caught.message : String(caught)
+          reportFailure(caught instanceof Error ? caught.message : String(caught), null)
+          /* Keep the dialog open for a corrected path/branch; the failure is
+             announced by the native toast instead of inline red text. */
+          return null
         } finally {
           setBusy(false)
         }
       }
       const removeWorktree = async (tree, force) => {
         setBusy(true)
-        setError(null)
-        setErrorCode(null)
         try {
           await request('worktreeRemove', Object.assign({}, base, { path: tree.path, confirm: true, force: force === true }))
           setDialog(null)
@@ -17895,8 +18039,7 @@ window.__ModuleLoader__.load({
             return message
           }
           setDialog(null)
-          setErrorCode(null)
-          setError(message)
+          reportFailure(message, null)
           return message
         } finally {
           setBusy(false)
@@ -17904,8 +18047,6 @@ window.__ModuleLoader__.load({
       }
       const pruneWorktrees = async () => {
         setBusy(true)
-        setError(null)
-        setErrorCode(null)
         try {
           const data = await request('worktreePrune', Object.assign({}, base, { confirm: true }))
           setDialog(null)
@@ -17914,8 +18055,7 @@ window.__ModuleLoader__.load({
           return data
         } catch (caught) {
           setDialog(null)
-          setErrorCode(null)
-          setError(caught instanceof Error ? caught.message : String(caught))
+          reportFailure(caught instanceof Error ? caught.message : String(caught), null)
           return null
         } finally {
           setBusy(false)
@@ -18498,8 +18638,6 @@ window.__ModuleLoader__.load({
          refusal is a question, not an error banner. */
       const attemptBranchDelete = useCallback(async (payload) => {
         setBusy(true)
-        setError(null)
-        setErrorCode(null)
         try {
           return { data: await request('branchDelete', Object.assign({}, base, payload)) }
         } catch (caught) {
@@ -18535,12 +18673,11 @@ window.__ModuleLoader__.load({
             setDialog({ kind: 'deleteBranchForce', names: names })
             return
           }
-          setError(result.error.message)
-          setErrorCode(typeof result.error.code === 'string' ? result.error.code : null)
+          reportFailure(result.error.message, typeof result.error.code === 'string' ? result.error.code : null)
           return
         }
         await finishBranchDelete(result.data, names)
-      }, [attemptBranchDelete, finishBranchDelete])
+      }, [attemptBranchDelete, finishBranchDelete, reportFailure])
 
       const deleteBranch = useCallback((name) => deleteBranchNames([name], false), [deleteBranchNames])
 
@@ -18741,30 +18878,8 @@ window.__ModuleLoader__.load({
 
       const topBar = allMode === true ? allTopBar : repoTopBar
 
-      /* Named git failures get a sentence that says what to do; the raw git
-         output stays one hover away in the title. The two recoverable ones
-         (push rejected, ff-only divergence) also offer the exact next action:
-         Sync = pull with merge, then push again. */
-      const errorHint = errorCode === 'push-rejected' ? t('error.pushRejected')
-        : errorCode === 'pull-diverged' ? t('error.pullDiverged')
-          : errorCode === 'pull-conflict' ? t('error.pullConflict')
-            : errorCode === 'pull-dirty' ? t('error.pullDirty')
-              : null
-      const syncFromBanner = () => {
-        setError(null)
-        setErrorCode(null)
-        void (async () => {
-          const pulled = await run('pull', { mode: 'merge' })
-          if (pulled !== undefined) await run('push', { confirm: true })
-        })()
-      }
-      const banner = error === null ? null : E('div', { className: 'dig-banner' },
-        E('span', { className: 'dig-banner-text', title: errorHint === null ? undefined : error }, errorHint === null ? error : errorHint),
-        errorHint !== null && (errorCode === 'push-rejected' || errorCode === 'pull-diverged')
-          ? E('button', { type: 'button', className: 'dig-link', onClick: syncFromBanner }, t('more.sync'))
-          : null,
-        E('button', { type: 'button', className: 'dig-link', onClick: () => { setError(null); setErrorCode(null) } }, t('error.dismiss')))
-
+      /* Named git failures are phrased and reported in reportFailure() above;
+         the panel itself keeps only the neutral contextual note strip. */
       const noteBanner = note === null ? null : E('div', { className: 'dig-note' },
         E('span', { className: 'dig-banner-text' }, note),
         E('button', { type: 'button', className: 'dig-link', onClick: () => setNote(null) }, t('error.dismiss')))
@@ -18810,7 +18925,7 @@ window.__ModuleLoader__.load({
             t: t, title: baseName(diffPath), subtitle: diffPath, icon: 'file', shortcuts: shortcutsOf(props.ctx),
             onClose: () => { resetDiff(); setSelectedPath(null) },
           }, E('div', { className: 'dig-worktree-diff' }, patch === '' && patchLoading === false
-            ? E('div', { className: 'dig-empty' }, error === null ? t('diff.empty') : error)
+            ? E('div', { className: 'dig-empty' }, diffError === null ? t('diff.empty') : diffError)
             : E(DiffBody, { patch: patch, loading: patchLoading, t: t })))
         : null
 
@@ -19122,7 +19237,7 @@ window.__ModuleLoader__.load({
          HEAD, so a non-HEAD branch is fast-forwarded in place via a refspec
          fetch (`git fetch origin name:name` — git refuses a non-ff update,
          which is exactly the safety we want). run() never throws (the guard
-         turns failures into the error banner), so one bad branch does not
+         turns failures into native error toasts), so one bad branch does not
          abort the rest of the batch. */
       const pullPickedBranches = async (picked) => {
         for (const item of picked) {
@@ -19393,7 +19508,7 @@ window.__ModuleLoader__.load({
              panel is bound to; keep that panel's header honest without pulling
              the overview back into a full refresh. */
           onWrote: (repo, pushError) => {
-            if (pushError) { setErrorCode(null); setError(repo.path + ': ' + pushError) }
+            if (pushError) reportFailure(repo.path + ': ' + pushError, null)
             if (repo.path !== repoRoot) return
             void refresh({ preserveError: Boolean(pushError) })
             notifyBranchSwitched(sessionId, repo.path, 'panel')
@@ -19683,7 +19798,7 @@ window.__ModuleLoader__.load({
       }
       /* The plain delete was refused because the branch still carries commits
          that are not fully merged. Offer the deliberate force path instead of
-         leaving the user at an error banner; the undo toast is still attached
+         leaving the user with only an error toast; the undo toast is still attached
          to the forced delete. */
       if (dialog !== null && dialog.kind === 'deleteBranchForce') {
         const names = dialog.names
@@ -19854,7 +19969,7 @@ window.__ModuleLoader__.load({
         /* The rail acts on the bound repository, so the overview hides both
            orientations of it (issue #37); every card carries its own verbs. */
         columns === true || repoRoot === null || allMode === true ? null : renderRail(false),
-        banner, noteBanner,
+        noteBanner,
         E(LoadTrace, { t: t, trace: traceRef.current, tick: traceTick, request: request, cwd: cwd, repoRoot: repoRoot }),
         E('div', { className: 'dig-shell' },
           columns === true && repoRoot !== null && allMode !== true ? renderRail(true) : null,
@@ -19937,7 +20052,6 @@ window.__ModuleLoader__.load({
       '.dig-icon-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
       '.dig-icon-btn:disabled{opacity:.4;cursor:default}',
       '.dig-icon-btn-active{background:var(--dsw-alias-interactive-bg-active,var(--dsw-alias-interactive-bg-hover));color:var(--dsw-alias-label-primary)}',
-      '.dig-banner{display:flex;align-items:center;gap:8px;padding:4px 8px;flex:none;color:var(--dsw-alias-state-error-primary)}',
       '.dig-note{display:flex;align-items:center;gap:8px;padding:4px 8px;flex:none;color:var(--dsw-alias-label-secondary)}',
       /* ---- cross-repository overview (issue #37) ---- */
       '.dig-icon-btn.dig-viewmode{gap:4px;width:auto;padding:0 6px;flex:none;color:var(--dsw-alias-label-secondary)}',
@@ -20049,6 +20163,12 @@ window.__ModuleLoader__.load({
       '.dig-root-narrow .dig-menu-item{white-space:normal}',
       '.dig-root-narrow .dig-toast-text{white-space:normal}',
       '.dig-toasts{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px;z-index:80;max-width:min(340px,92%)}',
+      /* Fallback-only shape for hosts that predate ui-primitives' Toast atom:
+         the normal path renders DSH's own Toast inside the shell.overlay slot. */
+      '.dig-native-notice{position:fixed;top:40px;left:50%;transform:translateX(-50%);z-index:1100;display:flex;align-items:center;gap:10px;width:max-content;max-width:min(640px,calc(100vw - 48px));padding:12px 16px;border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-alias-toast-bg,rgba(38,43,64,.94));color:var(--dsw-alias-toast-label,#fff);font-size:14px;line-height:22px;box-shadow:var(--dsw-shadow-lv3,0 8px 24px rgba(0,0,0,.24))}',
+      '.dig-native-notice-icon{display:inline-flex;flex:none;color:var(--dsw-alias-state-warn-label)}',
+      '.dig-native-notice-text{min-width:0;overflow-wrap:anywhere}',
+      '.dig-native-notice-action{border:0;background:none;color:var(--dsw-alias-toast-action,#8ab4ff);font:inherit;cursor:pointer;padding:0;margin-inline:3px}',
       '.dig-toast{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1));border:0;box-shadow:var(--dsw-elevation-prominent,0 8px 22px rgba(0,0,0,.32))}',
       '.dig-toast-icon{display:inline-flex;flex:none;color:var(--dsw-alias-label-secondary)}',
       '.dig-toast-warn .dig-toast-icon{color:var(--dsw-alias-state-warn-primary,var(--dsw-alias-brand-primary))}',
@@ -20586,7 +20706,6 @@ window.__ModuleLoader__.load({
       '.dig-cs-add{color:var(--dsw-alias-state-success-primary)}',
       '.dig-cs-del{color:var(--dsw-alias-state-error-primary)}',
       '.dig-cs-lines{display:inline-flex;align-items:center;gap:2px;margin-left:5px}',
-      '.dig-cs-error{display:inline-flex;align-items:center;color:var(--dsw-alias-state-error-primary);font-size:12px;padding:0 3px;cursor:help}',
       // .dig-cs-menu opens upward (the composer sits at the bottom of the UI). The surface
       // carries no backdrop-filter of its own: the data-cordis-panel attribute opts the popover
       // into dsh-any-background's input-surface channel (--dsw-specific-menu remapped to
@@ -20664,8 +20783,6 @@ window.__ModuleLoader__.load({
       '.dig-wt-dialog{width:460px;max-width:calc(100% - 24px)}',
       '.dig-wt-field{display:flex;flex-direction:column;gap:4px;min-width:0;margin-bottom:10px}',
       '.dig-wt-label{color:var(--dsw-alias-label-secondary);font-size:12px;font-weight:500}',
-      '.dig-wt-error{padding:6px 8px;margin-bottom:8px;border-radius:var(--dsw-radius-sm,8px);background:rgba(220,38,38,.12);color:var(--dsw-alias-state-error-primary);font-size:11px;line-height:16px;word-break:break-word}',
-      'body[data-ds-dark-theme] .dig-wt-error{background:rgba(248,113,113,.16)}',
       /* ---- icon tooltip ---- */
       /* A body child, not a panel child: the bottom workbench declares
          `contain: layout style`, so a fixed element inside it would take the
@@ -20988,7 +21105,6 @@ window.__ModuleLoader__.load({
     }
 
     const COMPOSER_POLL_MS = 30000
-    const COMPOSER_ERROR_TTL_MS = 6000
     /* Line counts re-run at most this often without a real change: the two
        numstat passes are the expensive step on a big dirty tree (issue #11),
        so the pill keeps its cheap stats:false poll and refreshes lines only
@@ -21435,7 +21551,6 @@ window.__ModuleLoader__.load({
       const [branchList, setBranchList] = useState(null)
       const [branchLoading, setBranchLoading] = useState(false)
       const [checkingOut, setCheckingOut] = useState('')
-      const [error, setError] = useState('')
       const [tick, setTick] = useState(0)
       /* Uncommitted line churn (+n −m), fetched lazily: only when the change
          set or HEAD moves — never on the ambient 30s tick by itself (the
@@ -21567,12 +21682,6 @@ window.__ModuleLoader__.load({
         return () => document.removeEventListener('mousedown', close)
       }, [menu])
 
-      useEffect(() => {
-        if (error === '') return undefined
-        const timer = setTimeout(() => { setError('') }, COMPOSER_ERROR_TTL_MS)
-        return () => clearTimeout(timer)
-      }, [error])
-
       if (enabled !== true) return null
       const data = repoState
       if (data === null || (data.isRepo !== true && (data.repos === undefined || data.repos.length === 0))) return null
@@ -21655,7 +21764,7 @@ window.__ModuleLoader__.load({
           notifyBranchSwitched(sessionId, repoRoot, 'composer')
         } catch (caught) {
           setMenu(null)
-          setError(caught instanceof Error ? caught.message : String(caught))
+          pushNativeNotice({ level: 'error', text: caught instanceof Error ? caught.message : String(caught) })
         } finally { setCheckingOut('') }
       }
       /* Swap to a warm summary synchronously when one exists — the null gap
@@ -21713,7 +21822,6 @@ window.__ModuleLoader__.load({
         statsNode,
         behind > 0 ? E('span', { className: 'dig-cs-badge dig-cs-behind', title: t('composer.behindHint') }, '↓' + String(behind)) : null,
         ahead > 0 ? E('span', { className: 'dig-cs-badge dig-cs-ahead', title: t('composer.aheadHint') }, '↑' + String(ahead)) : null,
-        error !== '' ? E('span', { className: 'dig-cs-error', title: error }, '×') : null,
         menu === 'repo' ? E('div', { className: 'dig-cs-menu dig-cs-picker', 'data-cordis-panel': '' },
           /* v0.19.2: one row per checkout — the repository's own name first
              (origin URL basename, falling back to the directory name), and the
@@ -22685,6 +22793,34 @@ window.__ModuleLoader__.load({
             try { offBundle() } catch (error) { void error }
           }
         }, 'dsh-ide-git: settings card')
+      })
+
+      /* ---- DSH-native toast host (shell.overlay) ---- */
+      /* The one app-wide channel DSH offers to plugins for transient notices:
+         the frame's `shell.overlay` list slot, rendered with DSH's own `Toast`
+         atom (the same channel ui-plugin-manager / forge / worktree use).
+         Registered independently of the sidebar seats so a Git operation
+         failure still reaches the user after the panel was closed, and the
+         registration tolerates a host without the slot (the inject callback
+         simply never fires). Disposing the plugin dismisses its notice. */
+      ctx.inject(['slots'], (noticeCtx) => {
+        const slots = noticeCtx.get('slots')
+        if (slots === undefined || slots === null || typeof slots.inject !== 'function') return
+        noticeCtx.effect(() => {
+          let offOverlay = null
+          try {
+            offOverlay = slots.inject('shell.overlay', () => slots.register(
+              { name: 'shell.overlay', id: 'dsh-ide-git:notices' },
+              () => E(GitNativeNoticeHost, { t: t }),
+            ))
+          } catch (error) {
+            try { console.warn('[dsh-ide-git] native notice overlay unavailable: ' + String(error && error.message ? error.message : error)) } catch (_) { /* diagnostics never rethrow */ }
+          }
+          return () => {
+            dismissNativeNotice()
+            if (offOverlay !== null) { try { offOverlay() } catch (error) { void error } }
+          }
+        }, 'dsh-ide-git: native notices')
       })
     }
 

@@ -3,10 +3,19 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
-## Unreleased
+## v0.48.3 — 2027-01-01
 
-- style: 浮窗图标补齐外框左上短边，缩短斜箭头并将起点置于框内中心。
-- fix: 统一 Git 顶栏、动作栏与树列表主图标的可视大小和描边，保留分支图标的断开造型。小图标不再随缩放过度变细，直线和曲线采用相同的抗锯齿策略。
+**类型**：feat / fix · 操作报错改用 DSH 原生 Toast 弹窗，不再在面板内插红字横幅
+
+- **需求与根因**：用户反馈点拉取等操作失败（如远程仓库不可达）时，面板里会直接插入一段红字横幅（`.dig-banner`），要求改走 DSH 原生提示渠道（小弹窗），不要直接在插件界面报错，并希望发版。调研确认：DSH（含当前 `0.4.1-alpha.1` 及支持下限 `0.2.2-rc.5`）**没有**全局 toast/notification 服务，也不存在支持「左下/右下角或自定义位置、来源插件字段」的通知 API；官方插件发应用级弹窗的原生通道是 **`shell.overlay` list 槽**（由 ui-layout AppFrame 在所有列之外渲染）+ **`@deepseek-ai/dsh-client-ui-primitives` 的 `Toast` 原子组件**（与官方 `PluginRefreshToast` / `RowToast` / `chat.quota-notice` 同一先例）。`Toast` 固定在视口顶部居中（`top:40px; left:50%`，`createPortal` 到 `document.body`，`role="alert"`），`anchor` 只影响水平锚点，不支持左下/右下角；`tone:'success'` 为成功样式，失败通过 `icon` 传警告图标表达（沿用本插件内部 `Icon` 的 `warning` 路径，不引入官方退役图标集）。
+- **实现（全部在客户端半 `src/client.js`）**：
+  - 新增纯通知存储（`nativeNotices`、`pushNativeNotice`、`dismissNativeNotice`、`nativeNoticeHoldMsOf`：6000–12000ms 按文案长度自适应）与 `GitNativeNoticeHost`（优先渲染官方 `UIPrimitives.Toast`；宿主未导出 `Toast` 时降级为窗口层 fixed 顶部居中 `.dig-native-notice` 兜底条，`role="alert"` 样式同样读 `--dsw-alias-toast-*` token）。`apply` 内经软注入 `slots` 以 `slots.inject('shell.overlay', …)` + `id: 'dsh-ide-git:notices'` 注册进根层 overlay，随 effect 释放注销。
+  - Panel 统一失败入口 `reportFailure(message, code)` + `guard(work, preserveError)`：删除 `error` / `errorCode` state 与 `.dig-banner` 渲染；`push-rejected` / `pull-diverged` / `pull-conflict` / `pull-dirty` 仍按 `code` 映射 `error.*` 本地化说明；`push-rejected` / `pull-diverged` 在 Toast 上附 `more.sync` 按钮（onClick 先关当前通知，再经 `syncAfterFailureRef` 调用最新一轮的「先 pull(merge) 后 push(confirm)」序列，不持有过期闭包）。中性提示仍保留 `note`（`.dig-note-banner` 非错误样式）。
+  - 清理其余内嵌红字：composer pill 的红 `×`（`.dig-cs-error` 及其 TTL）、`WorktreeDialog` 的 `.dig-wt-error`、`RepoCard` 的 `writeError` 一律改走 `pushNativeNotice`；相关工作区/分支/仓库扫描/`openGitOutput` 失败同样收口到 `reportFailure`。保留两处**非报错横幅**内联位：「全部仓库」概览卡读取失败的原因 + `all.retry` 重试（不变量 22 要求）与工作区 diff 浮窗内容区的 `diffError`（替代原面板级 state，只在打开该 diff 时提示）。删除 `.dig-banner` / `.dig-cs-error` / `.dig-wt-error` 样式，新增 `.dig-native-notice` 兜底样式（所有 token 带 fallback）。
+  - 不变量同步：`package.json` 的 `dsh.client.inject` 原本已声明 `@deepseek-ai/dsh-client-ui-primitives`，客户端原本已对其实施 guarded `require`，无需新增依赖或改 manifest；未改宿主半、无需重启宿主。
+- **测试与跨平台修复**：`tests/smoke.mjs` 更新 `shell.overlay` 槽位断言，新增 `reportFailure`+`guard` 真实切片测试（code→hint、Sync action 经 ref 触发、preserveError 不重复报、原始消息回退、成功后不弹、源码无内嵌错误类名/state）、通知存储（序号、等级、hold、过期 seq 不误删当前通知）与 `GitNativeNoticeHost`（渲染官方 Toast 的 text/icon/tone/holdMs/actions 映射）测试。另修复 `tests/api.test.mjs` 的 `concurrent cold scans share one walk` 在 Windows 上的失败：原用 `#!/bin/sh` 脚本当 `DSH_IDE_GIT_BIN`（Windows CreateProcess 执行 `.sh` 抛 `EFTYPE` 导致误报 `git-missing`），改为利用宿主 `gitLog` 直接统计单次扫描与并发扫描的 git 子进程调用次数（断言并发次数不超过单次、且确实发生了 git 调用）。
+- **验证（Windows 11，隔离 `DSH_HOME` = 临时目录，发布版 CLI `@deepseek-ai/dsh@0.4.1-alpha.1` Web，127.0.0.1:3198，`npm pack` 本地 tarball 安装，无 dsh-better-sidebar 走原生通道）**：`npm test` **220/220 通过**（0 fail / 0 skip）；`ssr-check.mjs` **4/4 OK**（临时 react@19.3.1/react-dom 提供渲染环境）；`layout-probe.mjs` **LP_EXIT=0**（13 档视口 1600→380px，0 pageerror）。Playwright（Chrome headless）真机实测：在绑定真实 Git 仓库（`feature/demo` 上游 `origin/feature/demo`、origin 指向不可达 `https://127.0.0.1:1/nonexistent.git`）的会话中打开主对话区 Git 标签，面板加载出真实分支与提交（branches=3、commits=2），点击 Pull（`[data-action="pull"]`）后，窗口顶部出现官方 `Toast`（`role="alert"`、`position:fixed`、`top:40px`、深色 `--dsw-alias-toast-bg`、警告三角图标），内容为 `git pull --no-rebase failed: fatal: unable to access 'https://127.0.0.1:1/nonexistent.git/': Failed to connect to 127.0.0.1:1 after 0 ms: Could not connect to server`；面板内 `.dig-banner / .dig-cs-error / .dig-wt-error` 数量为 **0**，全程 0 未捕获 pageerror（截图复核确认）。
+- **限制**：仅实机验证 Windows + Web `0.4.1-alpha.1` 原生右侧栏/对话区通道；未装 dsh-better-sidebar 通道实测（Toast 挂在根级 `shell.overlay` 与座位无关）；桌面 Electron 与 0.2.2/0.3.0 旧代宿主未逐代重跑浏览器（API 面按 `Toast` 导出与 `shell.overlay` 槽全代存在 + 缺失兜底保障）。
 
 ## v0.48.2 — 2026-12-31
 
