@@ -61,6 +61,24 @@ function commitInputOf(stagedPatch, unstagedPatch) {
   return { files: files, bytes: bytes, dropped: dropped, truncated: truncated }
 }
 
+/** Patches for the untracked (new, never `git add`-ed) files the panel lists.
+    `git diff` and `git diff --cached` have no index entry to compare against,
+    so these files produced no part at all: the panel showed them under
+    "untracked" while the model saw an empty change set and the button
+    answered "nothing to describe". `diff({untracked:true, path})` is the same
+    honest new-file patch the diff pane shows (`--no-index /dev/null <file>`).
+    Only as many files as the model budget can take (COMMIT_MAX_FILES) are
+    read, and a read that fails is skipped rather than failing the message. */
+async function untrackedPatchPartsOf(scope, untracked) {
+  const wanted = untracked.slice(0, COMMIT_MAX_FILES)
+  const patches = await Promise.all(wanted.map((entry) =>
+    diff(Object.assign({}, scope, { untracked: true, path: entry.path }))
+      .then((result) => result.patch)
+      .catch(() => ''),
+  ))
+  return { patches: patches, extraDropped: untracked.length - wanted.length }
+}
+
 /** Built-in instruction + the change set + the user's own addition, as DATA. */
 function commitMessagesOf(input, userPrompt) {
   const system = [
@@ -292,7 +310,17 @@ async function commitMessage(payload) {
     const route = await commitRouteOf(payload)
     const sums = await summary(scope)
     const stagedPatch = sums.changes.staged.length > 0 ? (await diff(Object.assign({}, scope, { staged: true }))).patch : ''
-    const input = commitInputOf(stagedPatch, (await diff(scope)).patch)
+    /* The panel's change list has a third group — untracked new files — that
+       neither tracked diff above can see. Read them in the same request so
+       the model describes what the user is looking at. */
+    const untracked = Array.isArray(sums.changes.untracked) ? sums.changes.untracked : []
+    const untrackedParts = await untrackedPatchPartsOf(scope, untracked)
+    const trackedPatch = (await diff(scope)).patch
+    const unstagedPatch = [trackedPatch].concat(untrackedParts.patches).filter((part) => part !== '').join('\n')
+    const input = commitInputOf(stagedPatch, unstagedPatch)
+    /* Files beyond the read cap were not sent either; count them as dropped
+       so the response's "what the model did not see" stays honest. */
+    input.dropped += untrackedParts.extraDropped
     if (input.files.length === 0) {
       if (input.dropped > 0) {
         throw new PanelError('only-ignored-changes', 'the only changes are lock files or binary files, which are not sent to the model; stage a source change first')

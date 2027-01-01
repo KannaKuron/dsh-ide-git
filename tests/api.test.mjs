@@ -1757,6 +1757,40 @@ test('commit-message: the picked repository travels as repoRoot in a multi-repo 
   }
 })
 
+/* A fresh file the user has not staged yet is still a change the panel lists
+   under "untracked" — the two tracked diffs are empty for it, so the button
+   used to answer "nothing to describe" while the file sat right there in the
+   change list. The untracked patch is sent like any other new file. */
+test('commit-message: untracked new files are described, not answered with nothing to describe', async () => {
+  const fresh = mkdtempSync(join(tmpdir(), 'dsh-ide-git-untracked-'))
+  try {
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: fresh })
+    execFileSync('git', ['config', 'core.autocrlf', 'false'], { cwd: fresh })
+    execFileSync('git', ['config', 'user.name', 'Check'], { cwd: fresh })
+    execFileSync('git', ['config', 'user.email', 'check@example.com'], { cwd: fresh })
+    writeFileSync(join(fresh, 'a.txt'), 'one\n')
+    execFileSync('git', ['add', '-A'], { cwd: fresh })
+    execFileSync('git', ['commit', '-q', '-m', 'first'], { cwd: fresh })
+    writeFileSync(join(fresh, 'brand-new.txt'), 'never staged before\n')
+
+    const seen = []
+    const llm = fakeLlm([
+      { type: 'text-delta', index: 0, text: 'feat: add brand-new.txt' },
+      { type: 'finish', reason: { kind: 'stop' } },
+    ], seen)
+    const result = await withServices(llm, fakeSessions({ provider: 'deepseek-official', model: 'deepseek-flash' }), (call) => call('commit-message', { cwd: fresh, sessionId: 'sess-1' }))
+    assert.equal(result.status, 200, JSON.stringify(result.body))
+    assert.equal(result.body.data.message, 'feat: add brand-new.txt')
+    assert.ok(result.body.data.input.files >= 1, 'the untracked file reached the model')
+    assert.equal(seen.length, 1, 'the model was called once')
+    const text = seen[0].messages[0].content[0].text
+    assert.match(text, /brand-new\.txt/, 'the untracked file name is part of the change set')
+    assert.match(text, /never staged before/, 'the untracked file content is part of the change set')
+  } finally {
+    rmSync(fresh, { recursive: true, force: true })
+  }
+})
+
 test('commit-message: an error finish is a failure with the provider text, not an empty message', async () => {
   const failure = { code: 'NO_CREDENTIAL', message: 'no API key for provider route "deepseek-official"; store DEEPSEEK_API_KEY' }
   const llm = fakeLlm([{ type: 'finish', reason: { kind: 'error', failure } }])
