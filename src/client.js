@@ -16214,6 +16214,15 @@ window.__ModuleLoader__.load({
         setAiBusy(true)
         setAiNote(null)
         setAiFixed(null)
+        /* Nothing the model could describe (a clean tree, or only ignored
+           files): answer locally with the panel's own empty-state wording
+           instead of sending a request that can only come back as the
+           host's English "nothing to describe" bad-request. */
+        if (summary !== null && total === 0) {
+          setAiBusy(false)
+          setAiNote(t('changes.empty'))
+          return
+        }
         /* Read outside the try: the failure branch needs it to explain which
            route the call actually used (issue #36). */
         const settings = props.commitSettings === undefined ? { model: '', reasoning: '', prompt: '' } : props.commitSettings

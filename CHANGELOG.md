@@ -3,6 +3,19 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.50.1 — 2027-01-02
+
+**类型**：fix（合并 [PR #64](https://github.com/KannaKuron/dsh-ide-git/pull/64)，作者 [@xyz007qw](https://github.com/xyz007qw)）
+
+- **「AI 写提交信息」支持纯未跟踪新文件仓库**：此前只有未 `git add` 的新文件时，宿主只把 staged 与已跟踪文件的 unstaged 两份 `git diff` 送给模型，未跟踪文件一份都没送，导致面板「变更」里明明列着文件，点「AI 写提交信息」却报 `400 bad-request: nothing to describe: stage or edit something first`。
+  - 宿主半（`src/host/commit-message.js`）：新增 `untrackedPatchPartsOf`，对 `summary.changes.untracked` 逐个复用既有 `diff({untracked:true, path})`（`git diff --no-index /dev/null <file>`）生成新文件 patch 并入模型输入；读取数受 `COMMIT_MAX_FILES`（30）约束，超出部分计入 `input.dropped`（与 `commitInputOf` 的合并预算叠加后，`dropped` 恰好等于实际未送达模型的未跟踪文件数），单文件读取失败静默跳过；二进制/锁文件仍由 `commitInputOf` 既有规则过滤，总字节/行数预算不变。
+  - 客户端半（`src/client.js` `ChangesPanel.aiRun`）：`summary` 已加载且 `total === 0`（`conflicted + staged + unstaged + untracked` 全空，即干净仓库或仅有 ignored 文件）时本地显示空态文案 `t('changes.empty')`（21 语言已有键，无新增词典键），不再发送必然失败的请求。
+- **审查与验证**：
+  - 贡献者提交 `npm test` 通过；维护者在本机 Windows 上将 PR（基线 v0.48.4）与最新 `main`（v0.50.0）合并后实测 `npm test` **224/224 通过、0 失败**（含新增用例 `commit-message: untracked new files are described, not answered with nothing to describe`）；GitHub Actions CI（run `53158185634`，批准后运行）`completed success`。
+  - 额外边界实测（真实临时仓库直驱宿主路由 + fake LLM）：仅未跟踪中文文件名（`说明文档.txt`，模型 prompt 含原名与中文正文）、文件名带空格、仅空未跟踪文件均返回 `200`；staged + unstaged + untracked 混合场景三者全部送达（`input.files = 3`）；仅二进制未跟踪文件返回既有 `400 only-ignored-changes`；35 个未跟踪文件时 `input.files = 30`、`input.dropped = 5`，计数准确。
+  - `ssr-check.mjs` 本机因 profile `react` 链接目标不存在而跳过（改动为点击回调内早退分支，不涉及渲染路径、hooks 依赖或词典键集）。
+- 相关链接：[PR #64](https://github.com/KannaKuron/dsh-ide-git/pull/64)、[Release v0.50.1](https://github.com/KannaKuron/dsh-ide-git/releases/tag/v0.50.1)
+
 ## v0.50.0 — 2027-01-02
 
 **类型**：feat · 可视化拖拽位置设置 + 四种底部落点自由定制；fix · 分支弹层真正磨砂模糊（Portal 到 document.body）
