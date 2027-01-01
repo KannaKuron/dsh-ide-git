@@ -3,6 +3,33 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.50.0 — 2027-01-02
+
+**类型**：feat · 可视化拖拽位置设置 + 四种底部落点自由定制；fix · 分支弹层真正磨砂模糊（Portal 到 document.body）
+
+- **可视化拖拽放置控件（替换两个下拉框）**：设置「面板放置」里的「显示位置 / 底部排版」两个 `<select>` 换成一块迷你布局预览（`.dig-place-editor` / `.dig-place-stage`）：
+  - 预览画出真实底部结构：上面的输入框卡片（含 `+`、`▾` 固定示意位）＋ 底部统计行（中间 `⚡ 18·420`、`▤ 121M`、`◔ 27%` 灰色固定统计胶囊示意）＋ 各自上方/下方的行槽。
+  - 一枚带拖拽手柄的「Git 状态条」小标签（`.dig-place-chip`）落在当前位置槽里；**支持原生 HTML5 鼠标拖拽（`draggable` + `dragstart`/`dragover`/`drop`/`dragend`）拖到任一虚线框，也支持直接点击虚线框或键盘 Enter/Space 放置**（既好玩又不会卡在不会拖的人手里）。
+  - 拖拽悬停目标框时高亮（`data-over="true"`），右上角显示「可拖拽 · 可点击」与当前落点摘要；只读配置下自动禁用并置灰。
+  - 写入走 `writeRailFields` **单次原子 mutate**（`composerStatusSlotPatch(slot)` 生成字段补丁 + `textDraft` 乐观更新，失败自动回滚草稿并提示），杜绝位置和底部排版分两次写出现中间态。
+- **位置落点扩展为 5 个（底部 4 种排列）**：
+  - `输入框工具条`（`composerStatusPlacement: 'input'`，默认）——保持原有输入框内位置；切回输入框时保留用户上次选好的底部排版，下次切回底部不丢选择。
+  - `拼到前面`（`composerStatusBottomLayout: 'front'`）——拼在底部统计行**最前面**（宿主统计胶囊左侧，`order:-1` + `dock.insertBefore(host, dock.firstChild)`）。
+  - `拼到尾部`（沿用 `'inline'`，默认兼容 0.49.0 已存配置）——拼在底部统计行**尾部**（`27%` 右侧，`order:10` + `dock.appendChild(host)`）。
+  - `单独一行 · 统计上方`（新增 `'line-above'`）——在输入框卡片和统计行之间**上方单独一行**（`dock.parentNode.insertBefore(host, dock)`）。
+  - `单独一行 · 最底下`（沿用 `'line'`，默认）——排在统计行**下方最底下**独占一行（`dock.parentNode.insertBefore(host, dock.nextSibling)`）。
+  - 四种底部模式都不改宿主 `.dock` 自身的 CSS（`flex-wrap` 仍为 `nowrap`），切换或卸载时移除临时 Portal 宿主容器 `[data-dig-status-dock-host]`，实测零 DOM 残留。
+- **修复：分支下拉看起来没有磨砂（根因与修复）**：
+  - **现象**：用户反馈 0.49.0 仓库下拉已有磨砂，但分支下拉（尤其只筛选出 1 个 `main` 时的高 76px 短卡片）看着是实灰块。
+  - **根因**：仓库/分支外层 CSS 本来就一模一样，问题不在类名而在 **DOM 挂载位置**：弹层原先作为 `position:absolute` 内联在输入框卡片 `.card` **内部**。`.card` 的 `--dsw-specific-input-major` 是 100% 不透明背景；同时祖先 `.composerSeat` 带 `will-change: transform` 与 sticky `z-index:9`——它既是 `fixed` 后代的包含块，也是 **`backdrop-filter` 的采样背景根（backdrop root）**。因此挂在其内部的下拉只能采样到卡片内部那一小片纯色背景，采不到背后的会话文字/壁纸，短菜单几乎全部压在死背景上自然看不出模糊。
+  - **修复（对齐官方 `ui-primitives/Menu.tsx` 的 `createPortal(list, document.body)`）**：新增通用 `PortalMenu` + `usePortalMenuPosition`（用触发按钮 `getBoundingClientRect()` 计算视口 `left`/`top`，默认在按钮上方 6px 打开、上方空间不足且下方够时自动翻转到下方；监听 `resize`/捕获阶段 `scroll` 并用 `ResizeObserver` 跟随分支列表异步加载后的高度变化）。仓库下拉、分支下拉与面板内 `ModelRoutePicker` 下拉统一通过 `PortalMenu` 挂到 `document.body`，`position:fixed`、`z-index:1100`，彻底跳出 `.composerSeat` 采样背景根与 `.card` 遮挡。
+  - 点击外部关闭同时认状态条容器 `rootRef` 与浮层 `menuRef`（两者任一命中都算内部），支持 `Escape` 关闭，触发器再点一次正常 toggle 关闭；React Portal 内点击不冒泡误触外层。
+- **验证（隔离 `DSH_HOME` + 发布版 `@deepseek-ai/dsh@0.4.1-alpha.2` + 本地模拟模型真回合生成 `1 轮 1 步·tok/s`、`缓存命中`、`2%` 真实统计胶囊）**：
+  - **像素级模糊铁证**：在只过滤出 1 个 `main` 的 76px 短分支弹层正下方垫一层 `12px` 黑白棋盘格，截取菜单上边缘 3px 纯背景条带测亮度标准差：开启 blur 时标准差 **≈ 6.8×10⁻¹³（纯平模糊）**，禁用 `backdrop-filter` 后同位置标准差 **46.0（强烈棋盘对比）**——证明模糊真正采样并模糊了页面像素，而非仅有 CSS 字符串。
+  - **交互实测**：Playwright `dragTo` 真鼠标 HTML5 拖拽把标签从输入框槽拖到「拼到前面」槽并持久化成功；点击 5 个槽位逐一在真实会话验证 DOM 位置（前/后/上/下/输入框）全部精确命中，切换回来零残留容器，宿主 `.dock` `flex-wrap` 全程 `nowrap`；`ModelRoutePicker` Portal 后点「模型」下钻二级面板与外点关闭均正常；全程 0 pageerror。
+  - `npm test` **223/223 全绿**，`node --check` 与 `ssr-check` 4 项通过。
+- **多语言**：移除两个下拉专用且不再使用的 5 个 `settings.composer.*` 键，新增 7 个拖拽控件文案键并更新 `placeHint`，全部同步进 21 本全量词典并保持键序完全一致。
+
 ## v0.49.0 — 2027-01-02
 
 **类型**：feat · Git 状态条位置可配置（输入框 / 底部统计栏同行 / 底部最下方单独一行）+ 弹层统一为官方磨砂透明材质

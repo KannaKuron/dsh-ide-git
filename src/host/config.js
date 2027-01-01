@@ -60,9 +60,10 @@ function railConfigSchema(schema) {
   shape.composerStatus = schema.boolean().default(true).volatile()
   /* Status bar placement and bottom-row layout (v0.49.0 user request):
      composerStatusPlacement: 'input' (default, composer tool row) | 'bottom'
-     (conversation.composer.dock beside session statistics). When at bottom,
-     composerStatusBottomLayout: 'line' (default, its own row at the very bottom
-     below the statistics row) | 'inline' (appended onto the same statistics row).
+     (bottom session statistics bar). When at bottom, composerStatusBottomLayout:
+     'line' (default, own row below stats at the very bottom) | 'line-above' (own
+     row above stats) | 'front' (prepended before stats pills) | 'inline'
+     (appended after stats pills).
      String fields MUST be declared volatile() or the Host refuses the settings
      card's select writes (same lesson as composerStatus above). */
   shape.composerStatusPlacement = schema.string().default('input').volatile()

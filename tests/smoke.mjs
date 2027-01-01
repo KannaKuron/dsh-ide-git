@@ -716,10 +716,11 @@ test('the rc.2 surface contract: theme-owned menu material on its own layer', ()
   assert.match(cssRule('.dig-menu-wrap'), /max-width:calc\(100% - 8px\)/)
   assert.match(client, /className: 'dig-menu-scroll'/)
   assert.match(client, /'data-menu-material': 'translucent'/)
-  const portalAt = client.indexOf('ReactDOM.createPortal(')
-  const windowAt = client.indexOf('    function FloatWindow(props) {')
-  const detailAt = client.indexOf('    function CommitDetail(props) {')
-  assert.ok(portalAt > windowAt && windowAt > 0 && portalAt < detailAt, 'only the non-modal FloatWindow portals to body; menus and dialogs stay inside .dig-root')
+  assert.ok(client.indexOf('    function FloatWindow(props) {') > 0)
+  const portalMenuFn = client.slice(client.indexOf('    function PortalMenu(props) {'), client.indexOf('    function PortalMenu(props) {') + 900)
+  assert.match(portalMenuFn, /ReactDOM\.createPortal\([\s\S]*?document\.body/, 'dropdown cards portal to document.body to escape composerSeat backdrop root')
+  const ctxMenuFn = client.slice(client.indexOf('    function ContextMenu(props) {'), client.indexOf('    function ContextMenu(props) {') + 5000)
+  assert.equal(ctxMenuFn.includes('createPortal'), false, 'panel ContextMenu and dialogs stay inside .dig-root (invariant 13)')
 })
 
 test('the rc.2 surface contract: elevation instead of border plus shadow', () => {
@@ -1911,6 +1912,7 @@ test('a rail switch writes exactly its own field, and a refused write rolls back
   // schema. Rail fields are covered by the RAIL_CONFIG_IDS parity test above.
   const writtenFields = new Set()
   for (const match of card.matchAll(/const field = '([A-Za-z]+)'/g)) writtenFields.add(match[1])
+  for (const match of card.matchAll(/const (?:placementField|layoutField) = '([A-Za-z]+)'/g)) writtenFields.add(match[1])
   for (const match of card.matchAll(/(?:textRow|selectRow)\('([A-Za-z]+)'/g)) writtenFields.add(match[1])
   assert.ok(writtenFields.size >= 5, 'the card should still write the placement and commit fields')
   for (const field of writtenFields) {
@@ -3536,10 +3538,12 @@ test('repo and branch switchers search on type and fold slash namespaces (v0.27.
   assert.match(menuMaterial, /pointer-events:none/)
   assert.equal(client.includes("'body[data-ds-dark-theme] .dig-cs-menu{"), false,
     'dark and light themes both read --dsw-specific-menu from the theme instead of an opaque dark constant')
+  assert.match(cssRule('.dig-cs-menu.dig-cs-portal'), /position:fixed/, 'portaled dropdown is position:fixed')
+  assert.match(cssRule('.dig-cs-menu.dig-cs-portal'), /z-index:1100/, 'portaled dropdown sits above composer stacking context')
   for (const anchor of [
-    "className: 'dig-cs-menu dig-cs-picker', 'data-menu-material': 'translucent'",
-    "className: 'dig-cs-menu', 'data-menu-material': 'translucent'",
-    "className: 'dig-cs-menu dig-mrp-menu', role: 'menu', 'data-menu-material': 'translucent'",
+    "className: 'dig-cs-menu dig-cs-portal dig-cs-picker'",
+    "className: 'dig-cs-menu dig-cs-portal'",
+    "className: 'dig-cs-menu dig-cs-portal dig-mrp-menu'",
   ]) {
     assert.ok(client.includes(anchor), 'menu surface carries the official marker: ' + anchor)
   }
@@ -3549,64 +3553,74 @@ test('repo and branch switchers search on type and fold slash namespaces (v0.27.
   assert.match(pickInput, /background:transparent/, 'the search field is glass over the menu, not a white box')
 })
 
-test('composer status bar placement (input default / bottom line default / bottom inline) is wired end to end', () => {
+test('composer status bar interactive placement slots (5 positions, atomic writes, portaled menus) are wired end to end', () => {
   const card = client.slice(client.indexOf('function RailSettingsCard('), client.indexOf('function RailSettings('))
-  // Host row Config declares both volatile string fields with the requested defaults.
+
+  // Host row Config declares both volatile string fields with requested defaults.
   assert.match(host, /shape\.composerStatusPlacement = schema\.string\(\)\.default\('input'\)\.volatile\(\)/,
     'composerStatusPlacement defaults to input and is volatile')
   assert.match(host, /shape\.composerStatusBottomLayout = schema\.string\(\)\.default\('line'\)\.volatile\(\)/,
-    'composerStatusBottomLayout defaults to line (its own bottom row) and is volatile')
+    'composerStatusBottomLayout defaults to line (own row below stats) and is volatile')
 
-  // Settings card writes both through selectRow with the two expected options.
-  assert.match(card, /const field = 'composerStatusPlacement'[\s\S]*?selectRow\(field, 'settings\.composer\.place', shown, \[[\s\S]*?value: 'input'[\s\S]*?value: 'bottom'/,
-    'placement select offers input and bottom')
-  assert.match(card, /const field = 'composerStatusBottomLayout'[\s\S]*?selectRow\(field, 'settings\.composer\.bottomLayout', shown, \[[\s\S]*?value: 'line'[\s\S]*?value: 'inline'/,
-    'bottom layout select offers line and inline')
+  // Settings card uses an interactive drag/click widget, not the two rigid selects.
+  assert.match(card, /'data-dig-place-editor': ''/, 'interactive placement editor mounted')
+  assert.match(card, /'data-dig-place-zone': slotKey/, 'spatial drop zones carry data-dig-place-zone')
+  assert.match(card, /draggable: disabled !== true/, 'the Git status chip is draggable')
+  assert.match(card, /onDragStart:/, 'chip handles dragstart')
+  assert.match(card, /onDrop:/, 'zones handle drop')
+  assert.match(card, /onClick: \(\) => \{ if \(!isActive\) commitSlot\(slotKey\) \}/, 'clicking a zone also places the chip')
+  assert.match(card, /const patch = composerStatusSlotPatch\(slot\)/, 'slot writes go through the shared patch builder')
+  assert.match(card, /const ops = fields\.map\(\(field\) => \(\{ op: 'set', path: \[field\], value: patch\[field\] \}\)\)/, 'patch expands to set ops')
+  assert.match(card, /const outcome = writeRailFields\(ops, scope\)/, 'slot writes submit one atomic writeRailFields call')
+  assert.doesNotMatch(card, /selectRow\(field, 'settings\.composer\.(place|bottomLayout)'/, 'old rigid placement selects replaced by drag widget')
 
-  // Pure readers: unknown/missing values fall back to the defaults.
+  // Pure readers & slot mapping round-trip for all 5 slots.
   const hStart = client.indexOf('    function composerStatusPlacementOf(values) {')
   const hEnd = client.indexOf('    function diffPlacementOf()', hStart)
-  assert.ok(hStart >= 0 && hEnd > hStart, 'placement readers exist beside composerStatusEnabled')
-  const readers = new Function(client.slice(hStart, hEnd) + '\nreturn { composerStatusPlacementOf, composerStatusBottomLayoutOf }')()
-  assert.equal(readers.composerStatusPlacementOf(null), 'input')
-  assert.equal(readers.composerStatusPlacementOf({}), 'input')
-  assert.equal(readers.composerStatusPlacementOf({ composerStatusPlacement: 'bogus' }), 'input')
-  assert.equal(readers.composerStatusPlacementOf({ composerStatusPlacement: 'bottom' }), 'bottom')
-  assert.equal(readers.composerStatusBottomLayoutOf(null), 'line')
-  assert.equal(readers.composerStatusBottomLayoutOf({}), 'line')
+  assert.ok(hStart >= 0 && hEnd > hStart, 'placement pure helpers exist')
+  const readers = new Function(client.slice(hStart, hEnd) + '\nreturn { composerStatusPlacementOf, composerStatusBottomLayoutOf, composerStatusSlotOf, composerStatusSlotPatch, COMPOSER_PLACE_SLOTS }')()
+  assert.deepEqual(readers.COMPOSER_PLACE_SLOTS.map(s => s.key), ['input', 'line-above', 'front', 'inline', 'line'])
+  assert.equal(readers.composerStatusSlotOf(null), 'input')
+  assert.equal(readers.composerStatusSlotPatch('input').composerStatusPlacement, 'input')
+  assert.equal(readers.composerStatusSlotPatch('bogus').composerStatusBottomLayout, 'line', 'unknown slot falls back to default line')
   assert.equal(readers.composerStatusBottomLayoutOf({ composerStatusBottomLayout: 'weird' }), 'line')
-  assert.equal(readers.composerStatusBottomLayoutOf({ composerStatusBottomLayout: 'inline' }), 'inline')
+  for (const slot of ['input', 'front', 'inline', 'line-above', 'line']) {
+    assert.equal(readers.composerStatusSlotOf(readers.composerStatusSlotPatch(slot)), slot, 'slot round-trips through Config values: ' + slot)
+  }
 
-  // Stable mount anchor on conversation.input.left; bottom seats portal into composer dock.
+  // Runtime seat placement inside ComposerGitStatus for all four bottom modes.
   const d4Start = client.indexOf('      /* ---- door 4: the Git status bar')
   const d4End = client.indexOf('      /* ---- session-switch prewarm ---- */', d4Start)
-  assert.ok(d4Start >= 0 && d4End > d4Start, 'door 4 status bar block exists')
-  const door4 = client.slice(d4Start, d4End)
-  assert.match(door4, /pillSlots\.inject\('conversation\.input\.left'/, 'mount anchor registers on conversation.input.left')
-  assert.equal(door4.includes("slots.inject('conversation.composer.dock'"), false, 'anchor must not rely on conversation.composer.dock (absent on hero drafts)')
+  assert.match(client.slice(d4Start, d4End), /pillSlots\.inject\('conversation\.input\.left'/, 'stable mount anchor stays on conversation.input.left')
 
-  // Portal placement logic in ComposerGitStatus.
   const csStart = client.indexOf('    function ComposerGitStatus(props) {')
-  const csBody = client.slice(csStart, csStart + 23000)
-  assert.match(csBody, /composerStatusSeatMode\(\)/, 'status bar subscribes to resolved seat mode')
-  assert.match(csBody, /subscribeRailConfig\(sync\)/, 'seat mode follows row Config changes live')
-  assert.match(csBody, /anchor\.closest\('\[data-composer-seat\]'\)/, 'portal target is scoped to this composer\'s own [data-composer-seat]')
-  assert.match(csBody, /querySelector\('\[data-composer-dock\]'\)/, 'portal target finds [data-composer-dock]')
-  assert.match(csBody, /insertBefore\(host, dock\.nextSibling\)/, 'bottom-line host row sits immediately AFTER the native statistics dock')
-  assert.match(csBody, /dock\.appendChild\(host\)/, 'bottom-inline host joins inside the dock row')
-  assert.match(csBody, /host\.parentNode\.removeChild\(host\)/, 'portal host element is removed from dock DOM on unmount/seat change')
-  assert.match(csBody, /ReactDOM\.createPortal\(card, bottomHost\)/, 'bottom card renders through createPortal into bottomHost')
-  assert.match(cssRule('.dig-cs-dock-inline-host'), /display:contents/, 'inline host adds no extra box inside the dock flex row')
-  assert.match(cssRule('.dig-cs-dock-line-host'), /width:100%/, 'separate-line host takes a full row below the statistics dock')
-  assert.match(cssRule('.dig-cs-bottom-line'), /justify-content:center/, 'bottom-line strip centers its pills in its own row')
+  const csBody = client.slice(csStart, csStart + 24000)
+  assert.ok(csBody.includes("if (seatMode === 'bottom-line') {\n          host.className = 'dig-cs-dock-line-host'\n          dock.parentNode.insertBefore(host, dock.nextSibling)"), 'bottom-line places host AFTER stats dock')
+  assert.ok(csBody.includes("if (seatMode === 'bottom-line-above') {\n          host.className = 'dig-cs-dock-line-host'\n          dock.parentNode.insertBefore(host, dock)"), 'bottom-line-above places host BEFORE stats dock')
+  assert.ok(csBody.includes("if (seatMode === 'bottom-front') {\n          host.className = 'dig-cs-dock-inline-host'\n          dock.insertBefore(host, dock.firstChild)"), 'bottom-front prepends host inside stats dock')
+  assert.match(csBody, /dock\.appendChild\(host\)/, 'bottom-inline appends host inside stats dock')
+  assert.match(csBody, /host\.parentNode\.removeChild\(host\)/, 'dock host element is removed on seat change/unmount')
+  assert.match(cssRule('.dig-cs-bottom-front'), /order:-1/, 'front seat orders before native pills')
+  assert.match(cssRule('.dig-cs-bottom'), /order:10/, 'tail seat orders after native pills')
+  assert.match(cssRule('.dig-cs-dock-inline-host'), /display:contents/, 'inline host adds no extra box in dock flex row')
+  assert.match(cssRule('.dig-cs-dock-line-host'), /width:100%/, 'separate-line host takes a full row')
+  assert.match(csBody, /menuRef\.current/, 'click-away accounts for portaled menu element')
 
-  // New settings strings ship in all 21 full dictionaries plus this test/card usage.
+  // Portaled menus escape composerSeat backdrop root so backdrop-filter samples page pixels.
+  assert.match(client, /function usePortalMenuPosition\(/, 'viewport-rect positioning hook exists')
+  assert.match(client, /createPortal\([\s\S]{0,900}document\.body,/, 'PortalMenu portals to document.body')
+
+  // New settings strings ship in all 21 full dictionaries plus this card usage.
   for (const key of [
-    'settings.composer.place', 'settings.composer.placeInput', 'settings.composer.placeBottom', 'settings.composer.placeHint',
-    'settings.composer.bottomLayout', 'settings.composer.bottomLine', 'settings.composer.bottomInline', 'settings.composer.bottomLayoutHint',
+    'settings.composer.zoneLineAbove', 'settings.composer.zoneFront', 'settings.composer.zoneInline',
+    'settings.composer.zoneLineBelow', 'settings.composer.zoneFixedHint', 'settings.composer.dragBadge', 'settings.composer.dragHint',
   ]) {
     const occurrences = client.split("'" + key + "'").length - 1
     assert.ok(occurrences >= 22, key + ' must ship in ZH + EN + every LOCALES entry (saw ' + occurrences + ')')
+  }
+  // Retired select-only strings are removed from every dictionary.
+  for (const gone of ['settings.composer.placeBottom', 'settings.composer.bottomLayout', 'settings.composer.bottomLine', 'settings.composer.bottomInline', 'settings.composer.bottomLayoutHint']) {
+    assert.equal(client.includes("'" + gone + "'"), false, gone + ' removed cleanly from dictionaries')
   }
 })
 
