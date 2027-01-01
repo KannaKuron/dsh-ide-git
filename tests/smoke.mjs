@@ -832,7 +832,7 @@ test('client half has three doors: better-sidebar, native right sidebar, convers
     'the preview tab carries no guide entry (it is not a start-page destination)')
   const slotSeats = client.match(/slots\.register\(/g) || []
   assert.equal(slotSeats.length, 7, 'seven slot seats: native pane, preview pane, native chip title, preview chip title, settings card, conversation view, plus the shell.overlay list seat')
-  assert.match(client, /slots\.inject\('shell\.overlay', \(\) => slots\.register\(\s*\{ name: 'shell\.overlay', id: 'dsh-ide-git:notices' \}/,
+  assert.match(client, /slots\.inject\('shell\.overlay', \(\) => slots\.register\(\s*\{ name: 'shell\.overlay', id: 'dsh-ide-git:notices', locale: LOCALE_NS \}/,
     'the notice host rides DSH\'s frame-wide shell.overlay list slot (not a panel-anchored box)')
 })
 
@@ -876,72 +876,152 @@ test('publish and toolbar push share confirmation and send the displayed destina
   }
 })
 
-test('failed push and pull report DSH-native notices instead of inline banners and survive refresh', async () => {
+function noticeTestDictionaries() {
+  const bodyOf = (segment) => {
+    const start = segment.indexOf('{')
+    let depth = 0
+    for (let index = start; index < segment.length; index += 1) {
+      if (segment[index] === '{') depth += 1
+      else if (segment[index] === '}') {
+        depth -= 1
+        if (depth === 0) return segment.slice(start, index + 1)
+      }
+    }
+    throw new Error('unterminated dictionary body')
+  }
+  const evalBody = (segment) => new Function('return (' + bodyOf(segment) + ')')()
+  const ZH = evalBody(client.slice(client.indexOf('const ZH = {'), client.indexOf('const EN = {')))
+  const EN = evalBody(client.slice(client.indexOf('const EN = {'), client.indexOf('const LOCALES = {')))
+  const LOCALES = {}
+  const parts = client.split('/* locale: ')
+  for (let index = 1; index < parts.length; index += 1) {
+    const tag = parts[index].slice(0, parts[index].indexOf(' */'))
+    LOCALES[tag] = evalBody(parts[index])
+  }
+  const LOCALE_ES_TOAST = evalBody(client.slice(client.indexOf('const LOCALE_ES_TOAST = {'), client.indexOf('function toastTranslatorOf(')))
+  const lookupForTag = (tag) => {
+    const raw = tag === undefined || tag === null || tag === '' ? 'en' : String(tag)
+    const lower = raw.toLowerCase().replace(/_/g, '-')
+    const primary = lower.split('-')[0]
+    let base = EN
+    if (primary === 'zh') {
+      if (Object.prototype.hasOwnProperty.call(LOCALES, lower)) base = LOCALES[lower]
+      else if (lower.indexOf('hant') >= 0 || lower === 'zh-hk' || lower === 'zh-mo' || lower === 'zh-tw') base = LOCALES['zh-hk']
+      else base = ZH
+    } else if (Object.prototype.hasOwnProperty.call(LOCALES, primary)) base = LOCALES[primary]
+    return (key) => {
+      if (primary === 'es' && Object.prototype.hasOwnProperty.call(LOCALE_ES_TOAST, key)) return LOCALE_ES_TOAST[key]
+      if (Object.prototype.hasOwnProperty.call(base, key)) return base[key]
+      return Object.prototype.hasOwnProperty.call(EN, key) ? EN[key] : key
+    }
+  }
+  return { ZH, EN, LOCALES, LOCALE_ES_TOAST, lookupForTag }
+}
+
+function pureNoticeApi() {
+  const start = client.indexOf('    const nativeNotices = {')
+  const end = client.indexOf('/* ---- end native notice store ---- */', start)
+  assert.ok(start >= 0 && end > start, 'pure native notice store slice found')
+  return new Function(client.slice(start, end) + '\nreturn { nativeNotices, pushNativeNotice, pushGitFailureNotice, dismissNativeNotice, subscribeNativeNotices, nativeNoticeHoldMsOf, classifyGitError, gitFailureNoticePlan, formatGitFailureText, GIT_FAILURE_ACTION_LABEL_KEYS }')()
+}
+
+test('failed push and pull report humanized DSH-native notices instead of inline banners and survive refresh', async () => {
+  const dicts = noticeTestDictionaries()
+  const pureApi = pureNoticeApi()
   const reportStart = client.indexOf('      const reportFailure = useCallback(')
   const guardStart = client.indexOf('      const guard = useCallback(', reportStart)
   const guardEnd = client.indexOf('/* ---- load trace', guardStart)
   assert.ok(reportStart >= 0 && guardStart > reportStart && guardEnd > guardStart, 'reportFailure + guard block found')
   const block = client.slice(reportStart, guardEnd)
-  const notices = []
   let busy = false
   let syncs = 0
-  const t = (key) => ({ 'more.sync': 'Sync', 'error.pushRejected': 'HINT pushRejected', 'error.pullDiverged': 'HINT diverged' }[key] || key)
-  const { reportFailure, guard, syncAfterFailureRef } = new Function(
-    'pushNativeNotice', 'useCallback', 't', 'syncAfterFailureRef', 'busyDepthRef', 'setBusy',
-    block + '\nreturn { reportFailure, guard, syncAfterFailureRef }',
+  const retried = []
+  const failureActionHandlersRef = {
+    current: {
+      syncPullPush: () => { syncs += 1 },
+      pullMerge: () => {},
+      pullRebase: () => {},
+      fetch: () => {},
+      retry: (method, payload) => { retried.push([method, payload]) },
+    },
+  }
+  const { reportFailure, guard } = new Function(
+    'pushGitFailureNotice', 'useCallback', 'failureActionHandlersRef', 'busyDepthRef', 'setBusy',
+    block + '\nreturn { reportFailure, guard }',
   )(
-    (notice) => { notices.push(notice); return notices.length },
-    (fn) => fn, t, { current: () => { syncs += 1 } }, { current: 0 }, (value) => { busy = value },
+    pureApi.pushGitFailureNotice,
+    (fn) => fn,
+    failureActionHandlersRef,
+    { current: 0 },
+    (value) => { busy = value },
   )
+  const current = () => pureApi.nativeNotices.current
 
-  // A failed push keeps its error code through the follow-up state refresh:
-  // the refresh (preserveError=true) must not clear or overwrite the notice.
+  // Non-fast-forward push failure: classified into pushRejected with a Pull-then-push
+  // action, rendered in the UI language at Toast render time (not stored pre-translated).
   assert.match(client, /await refresh\(\{ preserveError: result === undefined \}\)/)
   assert.ok(client.includes('}, opts?.preserveError === true)'))
-  await guard(() => { throw Object.assign(new Error('rejected'), { code: 'push-rejected' }) })
-  assert.equal(notices.length, 1)
-  assert.equal(notices[0].level, 'error')
-  assert.equal(notices[0].text, 'HINT pushRejected', 'named failure leads with the actionable sentence')
-  assert.equal(notices[0].actions.length, 1)
-  assert.equal(notices[0].actions[0].label, 'Sync')
+  await guard(() => { throw Object.assign(new Error('git push origin main failed: ! [rejected] main -> main (non-fast-forward)'), { code: 'push-rejected' }) }, false, { method: 'push', payload: { confirm: true } })
+  const pushNotice = current()
+  assert.equal(pushNotice.level, 'error')
+  assert.equal(pushNotice.failure.kind, 'pushRejected')
+  const zhPushText = pureApi.formatGitFailureText(pushNotice.failure, dicts.lookupForTag('zh'))
+  assert.ok(zhPushText.includes('推送被拒绝'), 'zh toast uses localized human explanation: ' + zhPushText)
+  assert.ok(!zhPushText.includes('! [rejected]'), 'raw git marker stays out of friendly text')
+  assert.deepEqual(pushNotice.actionIds, ['syncPullPush', 'copyDetail'])
+
+  // A follow-up state refresh with preserveError=true must not push a second toast.
   await guard(async () => { throw new Error('refresh failed') }, true)
-  assert.equal(notices.length, 1, 'post-failure refresh with preserveError pushes no second toast')
+  assert.equal(current().seq, pushNotice.seq, 'preserveError refresh pushes no second toast')
   assert.equal(busy, false, 'busy badge released')
 
-  // Clicking the native toast's Sync action runs pull-merge then push.
-  notices[0].actions[0].onClick()
-  assert.equal(syncs, 1, 'toast Sync action calls the live sync callback through the ref')
+  // Triggering the toast Sync action runs the live handler from refs.
+  pushNotice.handlers.syncPullPush()
+  assert.equal(syncs, 1, 'toast Sync action reaches live handler')
 
-  // Non-named failures use the raw git/host message; pull-dirty gets its hint without Sync.
-  await guard(() => { throw new Error('Could not resolve host: github.invalid') })
-  assert.equal(notices[1].text, 'Could not resolve host: github.invalid')
-  assert.equal(notices[1].actions.length, 0)
-  await guard(() => { throw Object.assign(new Error('local changes would be overwritten'), { code: 'pull-dirty' }) })
-  assert.equal(notices[2].text, 'error.pullDirty')
-  assert.equal(notices[2].actions.length, 0)
+  // Network failure on pull: offers retry (safe sync method) + copy details, never dumps raw fatal text.
+  await guard(() => { throw new Error("git pull --no-rebase failed: fatal: unable to access 'https://user:secretpw@127.0.0.1:1/x.git/': Failed to connect to 127.0.0.1 port 1: Connection refused") }, false, { method: 'pull', payload: { mode: 'merge' } })
+  const netNotice = current()
+  assert.equal(netNotice.failure.kind, 'network')
+  assert.deepEqual(netNotice.actionIds, ['retry', 'copyDetail'])
+  const enNetText = pureApi.formatGitFailureText(netNotice.failure, dicts.lookupForTag('en'))
+  assert.ok(!/[\u4e00-\u9fff]/.test(enNetText), 'English toast has zero Chinese characters: ' + enNetText)
+  assert.ok(!enNetText.includes('fatal:') && !enNetText.includes('secretpw'), 'English toast hides raw fatal wrapper and credentials')
+  assert.ok(enNetText.includes('(127.0.0.1:1)'), 'target host is surfaced without credentials')
+  netNotice.handlers.retry()
+  assert.deepEqual(retried, [['pull', { mode: 'merge' }]], 'retry action replays the failed pull via run closure')
+
+  // Unsafe / non-sync method (branchDelete): retry is stripped even if network error occurs.
+  await guard(() => { throw Object.assign(new Error('connection refused'), { code: 'git-failed' }) }, false, { method: 'branchDelete', payload: {} })
+  assert.deepEqual(current().actionIds, ['copyDetail'], 'destructive methods never get a retry button')
+
+  // pull-dirty gets the dirty-overwrite advice without retry.
+  await guard(() => { throw Object.assign(new Error('Your local changes to the following files would be overwritten by merge:\n\tsrc/a.ts\nAborting'), { code: 'pull-dirty' }) }, false, { method: 'pull', payload: {} })
+  assert.equal(current().failure.kind, 'dirtyOverwrite')
+  assert.deepEqual(current().actionIds, ['copyDetail'])
+
+  // Nullish message never renders literal 'undefined' into the Toast.
   reportFailure(undefined, null)
-  assert.equal(notices[3].text, '', 'nullish message coerced to empty string instead of "undefined"')
+  assert.ok(!pureApi.formatGitFailureText(current().failure, dicts.lookupForTag('en')).includes('undefined'))
 
-  // Success never emits an error notice, and no panel/composer/inline banner remains.
-  const beforeSuccess = notices.length
+  const beforeSuccess = current().seq
   await guard(async () => 'ok')
-  assert.equal(notices.length, beforeSuccess)
+  assert.equal(current().seq, beforeSuccess, 'success emits no error notice')
   assert.doesNotMatch(client, /setErrorCode\(/, 'the old errorCode state is gone')
   assert.doesNotMatch(client, /className: 'dig-banner'/, 'no inline red error banner element')
   assert.doesNotMatch(client, /dig-cs-error/, 'no red x badge on the composer pill')
   assert.doesNotMatch(client, /dig-wt-error/, 'no inline error box in the worktree dialog')
   assert.doesNotMatch(client, /writeError/, 'overview card write failures also use the native notice channel')
-  assert.match(client, /if \(result\?\.pushError && activeBaseRef\.current === base\) \{\s*reportFailure\(result\.pushError, null\)/,
-    'partial commit success / push failure reports through the native channel')
+  assert.match(client, /if \(result\?\.pushError && activeBaseRef\.current === base\) \{\s*reportFailure\(result\.pushError, null, \{ method: 'push', localCommit: true \}\)/,
+    'partial commit success / push failure reports through native channel with localCommit flag')
+  assert.match(client, /if \(result\?\.conflicted === true && activeBaseRef\.current === base\)/,
+    'non-throwing merge/rebase/cherry-pick conflicts also raise a native failure notice')
   assert.match(client, /if \(pushError\) reportFailure\(repo\.path \+ ': ' \+ pushError, null\)/,
     'overview card push failure reports through the native channel')
 })
 
 test('native notice store manages sequence, severity, hold and stale-safe dismissal', () => {
-  const start = client.indexOf('    const nativeNotices = {')
-  const end = client.indexOf('/* ---- end native notice store ---- */', start)
-  assert.ok(start >= 0 && end > start, 'pure native notice store slice found')
-  const api = new Function(client.slice(start, end) + '\nreturn { pushNativeNotice, dismissNativeNotice, subscribeNativeNotices, nativeNotices }')()
+  const api = pureNoticeApi()
   let events = 0
   const unsubscribe = api.subscribeNativeNotices(() => { events += 1 })
   const first = api.pushNativeNotice({ text: 'remote unreachable', level: 'error' })
@@ -966,50 +1046,197 @@ test('native notice store manages sequence, severity, hold and stale-safe dismis
   assert.equal(api.nativeNotices.listeners.size, 0, 'unsubscribe removes the listener')
 })
 
-test('GitNativeNoticeHost renders the official Toast atom (with guarded fallback)', () => {
+test('GitNativeNoticeHost renders official Toast with live t(), failure actions, copy-detail and fallback', async () => {
+  const dicts = noticeTestDictionaries()
+  const pureApi = pureNoticeApi()
   const start = client.indexOf('    function GitNativeNoticeHost(props) {')
   const end = client.indexOf('    /* A host that predates the ui-primitives Toast atom', start)
   assert.ok(start >= 0 && end > start, 'GitNativeNoticeHost slice found')
   const source = client.slice(start, end)
-  const makeHost = (uiPrimitives) => new Function(
+  assert.ok(source.includes('locale.subscribe('), 'GitNativeNoticeHost subscribes to host locale service like LocaleLive so open Toasts repaint on language switch')
+  let copied = null
+  const fakeNavigator = { clipboard: { writeText: (text) => { copied = text; return Promise.resolve() } } }
+  const makeHost = (uiPrimitives, notice) => new Function(
     'useState', 'useEffect', 'nativeNotices', 'subscribeNativeNotices', 'dismissNativeNotice',
-    'UIPrimitives', 'E', 'Icon', 'NativeNoticeFallback',
+    'formatGitFailureText', 'GIT_FAILURE_ACTION_LABEL_KEYS', 'pushNativeNotice', 'nativeNoticeHoldMsOf',
+    'UIPrimitives', 'E', 'Icon', 'NativeNoticeFallback', 'navigator',
     source + '\nreturn GitNativeNoticeHost',
   )(
     (init) => [typeof init === 'function' ? init() : init, () => {}],
     (fn) => { fn() },
-    { current: { seq: 7, level: 'error', text: 'fatal: unable to access remote', actions: [{ label: 'Sync', onClick: () => { globalThis.__digSyncRan = (globalThis.__digSyncRan || 0) + 1 } }], holdMs: 8000 } },
+    { current: notice },
     () => () => {},
     (seq) => { globalThis.__digDismissed = seq },
+    pureApi.formatGitFailureText,
+    pureApi.GIT_FAILURE_ACTION_LABEL_KEYS,
+    pureApi.pushNativeNotice,
+    pureApi.nativeNoticeHoldMsOf,
     uiPrimitives,
     (type, props) => ({ type, props: props || {} }),
     (props) => ({ icon: props.name }),
     function NativeNoticeFallback() {},
+    fakeNavigator,
   )
 
   function FakeToast() {}
-  const host = makeHost({ Toast: FakeToast })
-  const el = host({ t: (key) => key })
-  assert.equal(el.type, FakeToast, 'renders DSH\'s own Toast component')
-  assert.equal(el.props.key, 7)
-  assert.equal(el.props.text, 'fatal: unable to access remote')
-  assert.equal(el.props.holdMs, 8000)
-  assert.equal(el.props.tone, undefined, 'error tier keeps the warning icon rather than success tone')
-  assert.equal(el.props.icon.props.name, 'warning', 'error severity renders a warning glyph')
-  assert.equal(el.props.actions.length, 1)
+  let synced = 0
+  const failure = pureApi.classifyGitError('git push origin main failed: ! [rejected] main -> main (non-fast-forward)', 'push-rejected')
+  const failureNotice = {
+    seq: 7, level: 'error', failure, actionIds: ['syncPullPush', 'copyDetail'],
+    handlers: { syncPullPush: () => { synced += 1 } }, copyText: failure.fullRaw, holdMs: 0,
+  }
+  let localeListener = null
+  const mockCtx = { get: (name) => name === 'locale' ? { subscribe: (fn) => { localeListener = fn; return () => {} } } : undefined }
+  const zhHost = makeHost({ Toast: FakeToast }, failureNotice)({ t: dicts.lookupForTag('zh'), ctx: mockCtx })
+  assert.equal(typeof localeListener, 'function', 'GitNativeNoticeHost registered a locale.subscribe listener')
+  localeListener()
+  assert.equal(zhHost.type, FakeToast, 'renders DSH native Toast atom')
+  assert.equal(zhHost.props.key, 7)
+  assert.ok(zhHost.props.text.includes('推送被拒绝'))
+  assert.ok(!/[a-zA-Z]{12,}/.test(zhHost.props.text.replace('pull', '').replace('main', '').replace('push', '')), 'zh toast is Chinese prose, not raw git stderr')
+  assert.equal(zhHost.props.tone, undefined)
+  assert.equal(zhHost.props.icon.props.name, 'warning')
+  assert.ok(zhHost.props.holdMs >= 12000, 'notices with buttons hold long enough to click')
+  assert.equal(zhHost.props.actions.length, 2)
+  assert.equal(zhHost.props.actions[0].label, '先拉取再推送')
+  assert.ok(zhHost.props.actions[0].prefix.includes('·'), 'prefix separator is forwarded to official Toast')
   globalThis.__digDismissed = 0
-  el.props.actions[0].onClick()
+  zhHost.props.actions[0].onClick()
   assert.equal(globalThis.__digDismissed, 7, 'clicking a toast action dismisses that notice first')
-  assert.equal(globalThis.__digSyncRan, 1, 'then runs the action callback')
-  el.props.onDone()
-  assert.equal(globalThis.__digDismissed, 7, 'onDone dismisses the matching notice')
+  assert.equal(synced, 1, 'then runs the remediation handler')
+  zhHost.props.onDone()
+  assert.equal(globalThis.__digDismissed, 7)
 
-  // When UIPrimitives.Toast is absent, degrade to the fallback component (never throw).
-  const degraded = makeHost(null)({ t: (key) => key })
+  // Same notice rendered under English lookup is pure English (switching language re-renders text).
+  const enHost = makeHost({ Toast: FakeToast }, Object.assign({}, failureNotice, { seq: 8 }))({ t: dicts.lookupForTag('en') })
+  assert.ok(enHost.props.text.includes('Push rejected'))
+  assert.ok(!/[\u4e00-\u9fff]/.test(enHost.props.text), 'English Toast contains zero Chinese')
+  assert.equal(enHost.props.actions[0].label, 'Pull then push')
+  assert.equal(enHost.props.actions[1].label, 'Copy details')
+
+  // Copy-details button copies full raw stderr and confirms in the active language.
+  pureApi.dismissNativeNotice()
+  copied = null
+  globalThis.__digDismissed = 0
+  enHost.props.actions[1].onClick()
+  assert.equal(globalThis.__digDismissed, 8, 'copy action dismisses the notice first')
+  assert.equal(copied, failure.fullRaw, 'copyDetail copies the full unshortened git output')
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.equal(pureApi.nativeNotices.current.level, 'success')
+  assert.equal(pureApi.nativeNotices.current.text, 'Full error details copied')
+
+  // Degraded host without UIPrimitives.Toast renders the fallback component.
+  const degraded = makeHost(null, Object.assign({}, failureNotice, { seq: 9 }))({ t: dicts.lookupForTag('en') })
   assert.equal(degraded.type.name, 'NativeNoticeFallback')
+  assert.ok(degraded.props.text.includes('Push rejected'), 'fallback also receives resolved localized text')
 })
 
+test('classifyGitError distinguishes common git failures and returns safe remediation actions', () => {
+  const api = pureNoticeApi()
+  const dicts = noticeTestDictionaries()
+  const cases = [
+    ["git pull --no-rebase failed: fatal: unable to access 'https://github.com/o/r.git/': Failed to connect to github.com port 443 after 21 ms: Could not connect to server", 'git-failed', 'network'],
+    ['git fetch failed: fatal: unable to access https://github.invalid/o/r.git/: Could not resolve host: github.invalid', 'git-failed', 'network'],
+    ['git ls-remote failed: fatal: unable to access https://github.com/o/r.git/: The requested URL returned error: 503', 'git-failed', 'network'],
+    ['git fetch timed out after 60000ms', 'git-timeout', 'gitTimeout'],
+    ["fatal: Authentication failed for 'https://github.com/o/r.git/'", 'git-failed', 'auth'],
+    ['git fetch git@github.com:o/r.git failed: git@github.com: Permission denied (publickey).\nfatal: Could not read from remote repository.', 'git-failed', 'auth'],
+    ["remote: Repository not found.\nfatal: repository 'https://github.com/o/missing.git/' not found", 'git-failed', 'repoNotFound'],
+    ['git push origin main failed: ! [rejected] main -> main (fetch first)', null, 'pushRejected'],
+    ['push rejected: git push failed: ! [remote rejected] main -> main (protected branch hook declined)', 'push-rejected', 'pushProtected'],
+    ['remote: GH006: Protected branch update failed for refs/heads/main.', null, 'pushProtected'],
+    ['git pull --ff-only failed: fatal: Not possible to fast-forward, aborting.', 'pull-diverged', 'pullDiverged'],
+    ['CONFLICT (content): Merge conflict in src/a.ts\nCONFLICT (content): Merge conflict in src/b.ts\nCONFLICT (content): Merge conflict in src/c.ts\nAutomatic merge failed; fix conflicts and then commit the result.', 'pull-conflict', 'mergeConflict'],
+    ['error: could not apply abc1234... fix\nCONFLICT (content): Merge conflict in src/r.ts', 'git-failed', 'rebaseConflict'],
+    ['git checkout feature failed: error: Your local changes to the following files would be overwritten by checkout:\n\tsrc/foo.ts\nPlease commit your changes or stash them before you switch branches.\nAborting', 'git-failed', 'dirtyOverwrite'],
+    ['error: Untracked working tree files would be overwritten by merge:\n\tdist/bundle.js\nPlease move or remove them before you merge.', 'git-failed', 'untrackedOverwrite'],
+    ['error: Merging is not possible because you have unmerged files.\nhint: Fix them up in the work tree, and then use git add', 'git-failed', 'unmergedInProgress'],
+    ['You have not concluded your merge (MERGE_HEAD exists).', 'git-failed', 'unmergedInProgress'],
+    ["fatal: The current branch feature has no upstream branch.\nTo push the current branch and set the remote as upstream, use git push --set-upstream", 'git-failed', 'noUpstreamPush'],
+    ['There is no tracking information for the current branch.\nPlease specify which branch you want to merge with.', 'git-failed', 'noUpstreamPull'],
+    ["git checkout failed: error: pathspec 'feat/missing' did not match any file(s) known to git", 'git-failed', 'refNotFound'],
+    ['fatal: not a git repository (or any of the parent directories): .git', 'not-a-repo', 'notRepo'],
+    ["fatal: Unable to create 'C:/repo/.git/index.lock': File exists.\nAnother git process seems to be running in this repository", 'git-failed', 'indexLock'],
+    ["error: unable to unlink old 'src/a.js': Permission denied", 'git-failed', 'permissionLocal'],
+    ['On branch main\nnothing to commit, working tree clean', 'git-failed', 'commitEmpty'],
+    ['cannot start git: spawn git ENOENT', 'git-missing', 'gitMissing'],
+    ['these files changed after the discard', 'undo-conflict', 'undoFailed'],
+    ["git branch -D feat failed: error: cannot delete branch 'feat' used by worktree at 'C:/wt'", 'git-failed', 'generic'],
+  ]
+  for (const [message, code, expected] of cases) {
+    const f = api.classifyGitError(message, code)
+    assert.equal(f.kind, expected, 'expected ' + expected + ' for: ' + message.slice(0, 80) + ' (got ' + f.kind + ')')
+    assert.ok(!f.remoteHost.includes('@') && !f.remoteHost.toLowerCase().includes('password'), 'host label has no credentials')
+    for (const tag of ['zh', 'en', 'es', 'ja']) {
+      const text = api.formatGitFailureText(f, dicts.lookupForTag(tag))
+      assert.ok(text.length > 8, tag + ' renders a non-trivial message')
+      assert.ok(!/\{[a-z]+\}/i.test(text), tag + ' resolves all placeholders: ' + text)
+      assert.ok(!text.includes('fatal:'), tag + ' strips raw fatal: prefix')
+    }
+  }
+  // rebaseConflict case above had no 'git rebase ... failed:' wrapper -> reason should still mention CONFLICT
+  const rebaseDirect = api.classifyGitError('git rebase main failed: CONFLICT (content): Merge conflict in src/r.ts\nerror: could not apply abc1234... fix', 'git-failed')
+  assert.equal(rebaseDirect.kind, 'rebaseConflict', 'git rebase wrapper also classifies as rebaseConflict')
+  assert.equal(api.classifyGitError(cases[11][0], 'git-failed').fileCount, 3, 'counts all 3 conflict files from git output')
+  assert.deepEqual(api.classifyGitError(cases[11][0], 'git-failed').files, ['src/a.ts', 'src/b.ts'])
+  assert.equal(api.classifyGitError(cases[13][0], 'git-failed').op, 'checkout', 'checkout failure infers op=checkout')
+  // forceKind from non-throwing host merge/rebase conflict results
+  assert.equal(api.classifyGitError('some output', null, { forceKind: 'rebaseConflict' }).kind, 'rebaseConflict')
+})
 
+test('humanized git notices ship in all 21 full dictionaries plus DSH-native Spanish with zero language mixing', () => {
+  const dicts = noticeTestDictionaries()
+  const api = pureNoticeApi()
+  const zhKeys = Object.keys(dicts.ZH).sort()
+  assert.equal(Object.keys(dicts.LOCALES).length, 19, '19 LOCALES entries + ZH + EN = 21 full dictionaries')
+  for (const [name, dict] of [['zh', dicts.ZH], ['en', dicts.EN], ...Object.entries(dicts.LOCALES)]) {
+    assert.deepEqual(Object.keys(dict).sort(), zhKeys, 'dictionary ' + name + ' key set matches zh')
+  }
+  // Spanish is one of DSH's 8 built-in UI languages: every toast key ships in Spanish.
+  const esToastKeys = Object.keys(dicts.LOCALE_ES_TOAST)
+  const expectedEsToastOnly = Object.keys(dicts.EN).filter(k => k.startsWith('toast.file') || k === 'toast.copiedDetail' || k === 'toast.localCommitSaved' || k === 'toast.act.pullThenPush' || k === 'toast.act.pullMerge' || k === 'toast.act.copyDetail' || k.startsWith('toast.err.') || k.startsWith('toast.op.')).sort()
+  assert.deepEqual(esToastKeys.filter(k => k.startsWith('toast.')).sort(), expectedEsToastOnly, 'Spanish toast patch carries all 45 toast keys')
+  assert.deepEqual(esToastKeys.filter(k => !k.startsWith('toast.')).sort(), ['all.retry', 'more.pullRebase', 'toolbar.fetch'], 'Spanish toast patch also overrides the 3 reused action-label keys (es is not in LOCALES so EN fallback would give English button labels)')
+  const esT = dicts.lookupForTag('es')
+  assert.equal(esT('all.retry'), 'Reintentar')
+  assert.equal(esT('toolbar.fetch'), 'Obtener')
+  assert.equal(esT('more.pullRebase'), 'Traer (rebase)')
+
+  const tags = ['zh', 'en', ...Object.keys(dicts.LOCALES), 'es']
+  const nonHanTags = ['en', 'ko', 'de', 'fr', 'ru', 'pt', 'it', 'nl', 'pl', 'sv', 'tr', 'id', 'vi', 'es']
+  const kinds = ['network', 'gitTimeout', 'auth', 'repoNotFound', 'pushRejected', 'pushProtected', 'pullDiverged', 'mergeConflict', 'rebaseConflict', 'dirtyOverwrite', 'untrackedOverwrite', 'unmergedInProgress', 'noUpstreamPush', 'noUpstreamPull', 'refNotFound', 'notRepo', 'indexLock', 'permissionLocal', 'commitEmpty', 'gitMissing', 'undoFailed', 'generic']
+  const baseFailure = { kind: 'generic', op: 'pull', remoteHost: 'github.com', files: ['a.ts', 'b.ts'], fileCount: 3, reason: 'connection refused', localCommit: false }
+  const enTextByKind = {}
+  for (const tag of tags) {
+    const t = dicts.lookupForTag(tag)
+    for (const kind of kinds) {
+      for (const localCommit of [false, true]) {
+        for (const fileCount of [0, 1, 2, 3]) {
+          const text = api.formatGitFailureText(Object.assign({}, baseFailure, { kind, fileCount, localCommit }), t)
+          assert.ok(typeof text === 'string' && text.trim().length > 0, tag + '/' + kind + ' non-empty')
+          assert.ok(!/\{[a-z]+\}/i.test(text), tag + '/' + kind + ' has no leftover placeholders: ' + text)
+          assert.ok(!text.includes('undefined'), tag + '/' + kind + ' has no literal undefined')
+          if (nonHanTags.includes(tag)) assert.ok(!/[\u4e00-\u9fff]/.test(text), tag + '/' + kind + ' must not contain Chinese characters: ' + text)
+        }
+      }
+      if (tag === 'en') enTextByKind[kind] = api.formatGitFailureText(Object.assign({}, baseFailure, { kind }), t)
+      else {
+        const localized = api.formatGitFailureText(Object.assign({}, baseFailure, { kind }), t)
+        assert.notEqual(localized, enTextByKind[kind], tag + '/' + kind + ' must not fall back to English (or reuse untranslated text)')
+      }
+    }
+    for (const actionKey of Object.values(api.GIT_FAILURE_ACTION_LABEL_KEYS)) {
+      const label = t(actionKey)
+      assert.ok(typeof label === 'string' && label.trim() !== '' && label !== actionKey, tag + ' action label ' + actionKey + ' is translated')
+      if (nonHanTags.includes(tag)) assert.ok(!/[\u4e00-\u9fff]/.test(label), tag + ' action label must not contain Chinese: ' + label)
+    }
+  }
+  // Japanese and Chinese must be distinct renderings.
+  assert.notEqual(dicts.lookupForTag('ja')('toast.err.pushRejected'), dicts.lookupForTag('zh')('toast.err.pushRejected'))
+  // Live binding in apply: shell.overlay passes the live toast translator and locale: LOCALE_NS.
+  assert.match(client, /function toastTranslatorOf\(ctx\) \{[\s\S]*?activeLocaleOf\(ctx\)[\s\S]*?LOCALE_ES_TOAST/)
+  assert.match(client, /\(\) => E\(GitNativeNoticeHost, \{ t: toastTranslatorOf\(ctx\), ctx: ctx \}\)/)
+})
 test('host half keeps the destructive-confirm guards', () => {
   for (const needle of [
     'push requires confirm: true',
@@ -3213,9 +3440,12 @@ test('every repository in the workspace gets its own card (issue #37)', () => {
   assert.ok(client.includes("'.dig-all-diff .dig-lf-body{max-height:300px}'"), 'a card diff scrolls inside its own box')
   assert.ok(client.includes("'.dig-icon-btn.dig-viewmode{gap:4px;width:auto;padding:0 6px;flex:none;color:var(--dsw-alias-label-secondary)}'"),
     'the overview toggle outranks the 20px icon-button width (PR #41)')
+  const esPatchStart = client.indexOf('const LOCALE_ES_TOAST = {')
+  const esPatchEnd = esPatchStart > 0 ? client.indexOf('\n    }\n', esPatchStart) + 7 : 0
+  const clientFullDictsOnly = esPatchStart > 0 && esPatchEnd > esPatchStart ? client.slice(0, esPatchStart) + client.slice(esPatchEnd) : client
   for (const key of ['all.show', 'all.back', 'all.summary', 'all.retry', 'all.open']) {
-    assert.equal((client.match(new RegExp("'" + key.replace(/\./g, '\\.') + "':", 'g')) || []).length, 21,
-      '21 gates carry ' + key)
+    assert.equal((clientFullDictsOnly.match(new RegExp("'" + key.replace(/\./g, '\\.') + "':", 'g')) || []).length, 21,
+      '21 full dictionaries carry ' + key)
   }
 })
 

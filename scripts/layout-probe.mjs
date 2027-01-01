@@ -127,7 +127,7 @@ async function enterSession() {
     if (sessionId === undefined || sessionId === '') throw new Error('DIG_PROBE_WORKSPACE requires DIG_PROBE_SESSION_ID')
     const session = page.locator('[role="treeitem"][data-row-key="session:' + sessionId + '"]').first()
     await session.click({ timeout: 15000 })
-    await page.getByRole('button', { name: '打开右侧边栏', exact: true }).waitFor({ state: 'visible', timeout: 15000 })
+    await page.getByRole('button', { name: /^(打开右侧边栏|Open right sidebar)$/ }).waitFor({ state: 'visible', timeout: 15000 })
     return
   }
   await dismissOnboarding()
@@ -136,7 +136,7 @@ async function enterSession() {
      probe workspace from that chip when the editor is missing, then fall back
      to the old new-session button for hosts that still have it. */
   if (await page.locator('textarea, [contenteditable="true"]').count() === 0) {
-    const chip = page.getByRole('button', { name: '选择工作区', exact: true }).first()
+    const chip = page.getByRole('button', { name: /^(选择工作区|Choose workspace)$/ }).first()
     if (await chip.count() > 0) {
       await chip.click({ timeout: 6000 }).catch((error) => { void error })
       await settle(800)
@@ -149,14 +149,14 @@ async function enterSession() {
       await dismissOnboarding()
     }
   }
-  if (await page.locator('textarea, [contenteditable="true"]').count() === 0) await clickText('新建会话')
+  if (await page.locator('textarea, [contenteditable="true"]').count() === 0) { if (!await clickText('新建会话')) await clickText('New session') }
   await settle(2000)
   await dismissOnboarding()
   const editor = page.locator('textarea, [contenteditable="true"]').first()
   await editor.waitFor({ state: 'visible', timeout: 15000 })
   await editor.click({ timeout: 8000 })
   await page.keyboard.type('布局探针会话')
-  await page.getByRole('button', { name: '发送消息', exact: true }).first().click({ timeout: 8000 })
+  await page.getByRole('button', { name: /^(发送消息|Send message)$/ }).first().click({ timeout: 8000 })
   await settle(7000)
 }
 
@@ -170,7 +170,7 @@ async function enterSession() {
  *  falls back to the old description probe. */
 async function openPanel() {
   if (await page.locator('.dig-root:visible').count() > 0) return
-  await clickText('打开右侧边栏')
+  await clickText('打开右侧边栏') || await clickText('Open right sidebar')
   await settle(3000)
   let card = null
   for (const selector of ['[data-sidebar-right-guide-entry="dsh-ide-git:panel"]', '[data-sidebar-right-guide-entry="ide-git"]']) {

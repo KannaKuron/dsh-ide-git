@@ -523,6 +523,51 @@ window.__ModuleLoader__.load({
       'error.pullDiverged': '本地和远程各有新提交，无法快进。请用「拉取」合并，或改用「拉取(变基)」。',
       'error.pullConflict': '拉取时发生冲突：请在「变更」里解决冲突文件并提交，然后继续。',
       'error.pullDirty': '拉取会覆盖本地未提交的更改：请先提交或贮藏这些更改。',
+      'toast.err.network': '连不上远程仓库{remote}，可能是网络不通、代理/VPN 未生效或端口被拦截。建议检查网络与代理设置后重试，本地提交和改动不受影响',
+      'toast.err.gitTimeout': '访问远程仓库{remote}超时，通常是网络较慢、代理不稳定或远程响应慢。建议确认网络与代理通畅后重试，本地数据不受影响',
+      'toast.err.auth': '远程仓库认证失败{remote}，可能是密码、访问令牌或 SSH 密钥无效/过期，或账号没有访问权限。建议更新本机保存的凭证并确认仓库权限后再重试',
+      'toast.err.repoNotFound': '找不到远程仓库{remote}，可能是仓库已迁移/改名、已删除，或当前账号没有查看权限。建议核对远程仓库地址是否正确并确认账号权限',
+      'toast.err.pushRejected': '推送被拒绝：远程分支上有本地还没有的新提交。建议先把远程更改拉下来合并再推送，不建议直接强推覆盖远程历史',
+      'toast.err.pushProtected': '推送被服务器拒绝：分支可能受保护（如禁止直推 main 或强推），或被仓库规则/钩子拦截。建议推送到自己的功能分支后发起合并请求，具体规则可点复制详情查看',
+      'toast.err.pullDiverged': '本地和远程分支各自都有新提交，无法直接快进拉取。建议先拉取并合并（保留合并记录），或选择变基拉取（把本地提交排到远程之后），再推送',
+      'toast.err.mergeConflict': '合并/应用更改时发生冲突{files}。建议在「变更」里逐个打开这些文件，去掉 <<<<<<< 等冲突标记并解决后提交；也可在「更多」菜单查看对应的中止选项',
+      'toast.err.rebaseConflict': '变基（rebase）过程中发生冲突{files}，变基已暂停。建议在「变更」里解决这些文件的冲突并提交以继续，或在「更多」菜单点「中止变基」退回原状态',
+      'toast.err.dirtyOverwrite': '本地还有未提交的修改{files}，直接操作会覆盖它们。建议先在「变更」里提交这些修改（或贮藏 stash），再重新执行刚才的操作',
+      'toast.err.untrackedOverwrite': '有未跟踪的文件{files}会被这次操作覆盖。建议先备份或移走这些文件，确认不会丢失内容后再重试',
+      'toast.err.unmergedInProgress': '上一次合并或变基还没完成（有冲突未解决或未收尾）。请先处理完「变更」里的冲突并完成提交；若要放弃，可在「更多」菜单选「中止合并」或「中止变基」',
+      'toast.err.noUpstreamPush': '当前分支还没有关联远程上游分支，直接推送不知道推到哪个远程分支。建议点面板里的「推送」或「发布分支」，确认远程和分支后建立跟踪',
+      'toast.err.noUpstreamPull': '当前分支还没有设置上游跟踪，Git 不知道从哪里拉取。建议先「抓取(Fetch)」远程列表，再通过分支右键菜单的「设置上游」关联对应远程分支',
+      'toast.err.refNotFound': '找不到指定的分支、标签或提交，可能已被删除、改名，或本地还没同步到最新引用。建议先「抓取(Fetch)」更新远程信息，再确认名称是否正确',
+      'toast.err.notRepo': '当前目录已经不是有效的 Git 仓库，可能被移动、重命名或删除。建议在仓库选择器里重新选择正确的仓库目录',
+      'toast.err.indexLock': '仓库正被另一个 Git 进程占用（存在锁文件），可能是其他 Git 客户端或 IDE 正在操作。建议稍等几秒再重试，或先关闭正在占用仓库的程序',
+      'toast.err.permissionLocal': '本地文件被占用或没有写入权限，常见于文件被编辑器/预览窗口打开或安全软件锁定。建议关闭占用这些文件的程序后重试',
+      'toast.err.commitEmpty': '当前没有可提交的更改（工作区已干净，或修改还没暂存）。如果要提交未暂存的改动，请先在「变更」里暂存文件再提交',
+      'toast.err.gitMissing': '无法启动 Git 程序，运行 DSH 的主机可能未安装 Git 或未加入 PATH。建议先确认在该主机能正常运行 git 命令后再试',
+      'toast.err.undoFailed': '这次操作已无法安全撤回（撤回记录已过期，或文件/分支在操作后又被修改）。为避免覆盖新改动，没有执行撤回，请手动核对当前状态',
+      'toast.err.generic': '{op}未完成：{reason}。未能自动归类这条报错，建议点「复制详情」查看完整报错信息进一步排查',
+      'toast.op.pull': '拉取',
+      'toast.op.push': '推送',
+      'toast.op.fetch': '抓取',
+      'toast.op.merge': '合并',
+      'toast.op.rebase': '变基',
+      'toast.op.checkout': '切换分支',
+      'toast.op.commit': '提交',
+      'toast.op.branch': '分支操作',
+      'toast.op.stash': '贮藏',
+      'toast.op.cherryPick': '拣选提交',
+      'toast.op.revert': '还原提交',
+      'toast.op.reset': '重置',
+      'toast.op.worktree': '工作树操作',
+      'toast.op.tag': '标签操作',
+      'toast.op.other': 'Git 操作',
+      'toast.fileOne': '（{files}）',
+      'toast.fileList': '（{files}）',
+      'toast.fileMany': '（{files} 等 {count} 个文件）',
+      'toast.act.pullThenPush': '先拉取再推送',
+      'toast.act.pullMerge': '拉取（合并）',
+      'toast.act.copyDetail': '复制详情',
+      'toast.copiedDetail': '已复制完整报错详情',
+      'toast.localCommitSaved': '本地提交已保存，只是后续推送失败。',
       'status.loading': '正在读取...',
       'status.busy': '处理中...',
       'load.slow': '加载较慢',
@@ -968,6 +1013,51 @@ window.__ModuleLoader__.load({
       'error.pullDiverged': 'Local and remote have both moved, so a fast-forward is impossible. Pull with merge, or use Pull (Rebase).',
       'error.pullConflict': 'Pull stopped on conflicts: resolve the conflicted files under Changes, then commit.',
       'error.pullDirty': 'Pull would overwrite uncommitted local changes. Commit or stash them first.',
+      'toast.err.network': 'Cannot reach the remote repository {remote}. The network, proxy/VPN, or port may be blocked. Check your network and proxy settings and retry; your local commits and changes are safe',
+      'toast.err.gitTimeout': 'Timed out reaching the remote repository {remote}. The network may be slow or unstable. Check your network/proxy connection and retry; local data is unaffected',
+      'toast.err.auth': 'Authentication failed for remote {remote}. Your password, access token, or SSH key may be invalid/expired, or your account lacks access. Update your saved credentials or SSH keys, confirm repository access, and retry',
+      'toast.err.repoNotFound': 'Remote repository {remote} was not found. It may have moved, been renamed or deleted, or your account lacks permission. Check the remote URL and your account access',
+      'toast.err.pushRejected': 'Push rejected: the remote branch has commits you do not have locally. Pull and merge the remote changes before pushing; avoid force-pushing over remote history',
+      'toast.err.pushProtected': 'Push rejected by the server: the branch may be protected (no direct push or force push) or blocked by repository rules/hooks. Push to a feature branch and open a merge/pull request; copy details for the exact rule',
+      'toast.err.pullDiverged': 'Local and remote branches each have new commits, so a fast-forward is not possible. Pull with merge to combine histories, or pull with rebase to place your commits on top, then push',
+      'toast.err.mergeConflict': 'Merge or apply stopped on file conflicts {files}. Open these files in Changes, resolve the <<<<<<< conflict markers, and commit; check the More menu for an abort option if you want to stop',
+      'toast.err.rebaseConflict': 'Rebase paused on conflicts {files}. Resolve these files in Changes and commit to continue, or choose Abort Rebase in the More menu to return to the previous state',
+      'toast.err.dirtyOverwrite': 'Uncommitted local changes {files} would be overwritten. Commit them in Changes first (or stash them), then run the operation again',
+      'toast.err.untrackedOverwrite': 'Untracked files {files} would be overwritten by this operation. Back up or move these files first, then retry once nothing will be lost',
+      'toast.err.unmergedInProgress': 'A previous merge or rebase has not finished yet (unresolved conflicts or unfinished steps). Resolve conflicts in Changes and commit; to abandon it, use Abort Merge or Abort Rebase in the More menu',
+      'toast.err.noUpstreamPush': 'This branch has no upstream tracking branch yet, so Git does not know where to push. Click Push or Publish Branch in the panel to pick a remote branch and set tracking',
+      'toast.err.noUpstreamPull': 'This branch has no upstream tracking set, so Git does not know where to pull from. Fetch first, then right-click the branch and use Set Upstream to link its remote branch',
+      'toast.err.refNotFound': 'The branch, tag, or commit could not be found. It may be deleted, renamed, or not fetched yet. Click Fetch to update remote refs, then check the name',
+      'toast.err.notRepo': 'This folder is no longer a valid Git repository (moved, renamed, or deleted). Re-select the repository folder in the repository picker',
+      'toast.err.indexLock': 'Another Git process is using this repository (a lock file exists). Another Git client or IDE may be working on it. Wait a few seconds and retry, or close the program using the repository',
+      'toast.err.permissionLocal': 'Local files are locked or read-only, often because an editor/preview or antivirus has them open. Close the programs using these files and retry',
+      'toast.err.commitEmpty': 'There is nothing to commit (the working tree is clean or changes are not staged). To commit unstaged edits, stage files in Changes first',
+      'toast.err.gitMissing': 'Git could not be started. The machine running DSH may not have Git installed or on PATH. Make sure git works in a terminal on that machine, then retry',
+      'toast.err.undoFailed': 'This action can no longer be undone safely (the undo record expired or files/branches changed since). Nothing was overwritten; check the current state manually',
+      'toast.err.generic': '{op} did not complete: {reason}. This error was not automatically classified. Use Copy details to view the full error output',
+      'toast.op.pull': 'Pull',
+      'toast.op.push': 'Push',
+      'toast.op.fetch': 'Fetch',
+      'toast.op.merge': 'Merge',
+      'toast.op.rebase': 'Rebase',
+      'toast.op.checkout': 'Branch switch',
+      'toast.op.commit': 'Commit',
+      'toast.op.branch': 'Branch operation',
+      'toast.op.stash': 'Stash',
+      'toast.op.cherryPick': 'Cherry-pick',
+      'toast.op.revert': 'Revert',
+      'toast.op.reset': 'Reset',
+      'toast.op.worktree': 'Worktree operation',
+      'toast.op.tag': 'Tag operation',
+      'toast.op.other': 'Git command',
+      'toast.fileOne': '({files})',
+      'toast.fileList': '({files})',
+      'toast.fileMany': '({files} and others, {count} files total)',
+      'toast.act.pullThenPush': 'Pull then push',
+      'toast.act.pullMerge': 'Pull (merge)',
+      'toast.act.copyDetail': 'Copy details',
+      'toast.copiedDetail': 'Full error details copied',
+      'toast.localCommitSaved': 'Your local commit was saved, but the push failed. ',
       'status.loading': 'Reading...',
       'status.busy': 'Working...',
       'load.slow': 'Slow load',
@@ -1421,6 +1511,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': '本地同遠端各有新提交,唔可以快進。請用「拉取」合併,或者改用「拉取(變基)」。',
         'error.pullConflict': '拉取時有衝突:喺「變更」入面解決衝突檔案並提交,然後繼續。',
         'error.pullDirty': '拉取會覆蓋本地未提交嘅改動:請先提交或者貯藏呢啲改動。',
+        'toast.err.network': '連唔上遠端倉庫{remote}，可能係網絡唔通、代理/VPN 未生效或端口被攔。建議檢查網絡同代理設定再試，本地提交同改動唔受影響',
+        'toast.err.gitTimeout': '連接遠端倉庫{remote}逾時，多數係網絡慢、代理唔穩定或者遠端回應慢。建議確認網絡同代理暢通後再試，本地數據唔受影響',
+        'toast.err.auth': '遠端倉庫認證失敗{remote}，可能係密碼、存取權杖或者 SSH 金鑰無效/過期，或者帳號冇權限。建議更新本機儲存嘅憑證，確認有倉庫權限後再試',
+        'toast.err.repoNotFound': '搵唔到遠端倉庫{remote}，可能已經遷移/改名、刪除咗，或者你嘅帳號冇查看權限。建議核對遠端地址係咪正確，並確認帳號權限',
+        'toast.err.pushRejected': '推送被拒絕：遠端分支有本地未有的新提交。建議先拉取合併遠端更改再推送，唔好直接強推覆蓋遠端歷史',
+        'toast.err.pushProtected': '推送被伺服器拒絕：分支可能受保護（禁止直推或強推），或者被倉庫規則/掛鈎攔截。建議推去功能分支再開合併請求，詳細規則可以複製詳情查看',
+        'toast.err.pullDiverged': '本地同遠端分支各自有新提交，唔可以快進。建議先拉取合併（保留合併記錄），或者變基拉取（將本地提交排喺遠端之後），再推送',
+        'toast.err.mergeConflict': '合併/套用更改時有檔案衝突{files}。建議喺「變更」逐個開啟呢啲檔案，清走 <<<<<<< 等衝突標記並解決後提交；想放棄可以喺「更多」揀中止選項',
+        'toast.err.rebaseConflict': '變基（rebase）期間出現衝突{files}，已暫停。建議喺「變更」解決呢啲檔案衝突並提交繼續，或者喺「更多」揀「中止變基」還原',
+        'toast.err.dirtyOverwrite': '本地仲有未提交嘅修改{files}，直接做會覆蓋佢哋。建議先喺「變更」提交呢啲修改（或者貯藏 stash），再重新做啱先做過嘅操作',
+        'toast.err.untrackedOverwrite': '有未追蹤嘅檔案{files}會被今次操作覆蓋。建議先備份或者搬開呢啲檔案，確認唔會冇咗內容先再試',
+        'toast.err.unmergedInProgress': '上一次合併或變基未完成（仲有衝突未解決或者未收尾）。請先處理好「變更」嘅衝突並提交；想放棄可以喺「更多」揀「中止合併」或者「中止變基」',
+        'toast.err.noUpstreamPush': '目前分支仲未連繫遠端上游分支，直接推送唔知推去邊個分支。建議撳面板嘅「推送」或者「發佈分支」，揀好遠端分支並建立追蹤',
+        'toast.err.noUpstreamPull': '目前分支仲未設定上游追蹤，Git 唔知喺邊度拉取。建議先「抓取(Fetch)」，再用分支右鍵選單嘅「設定上游」連繫對應嘅遠端分支',
+        'toast.err.refNotFound': '搵唔到指定嘅分支、標籤或者提交，可能刪除咗、改咗名，或者本地未同步最新引用。建議先「抓取(Fetch)」更新遠端資料再核對名稱',
+        'toast.err.notRepo': '目前目錄已經唔係有效嘅 Git 倉庫，可能搬咗、改咗名或者刪除咗。建議喺倉庫選擇器重新揀正確嘅倉庫目錄',
+        'toast.err.indexLock': '倉庫俾另一個 Git 程式用緊（有鎖檔案），可能係另一個 Git 客戶端或者 IDE 做緊操作。建議等幾秒再試，或者先閂埋佔用緊嘅程式',
+        'toast.err.permissionLocal': '本地檔案被佔用或者冇寫入權限，多數係編輯器/預覽窗或者安全軟件鎖住咗。建議閂埋佔用緊呢啲檔案嘅程式再試',
+        'toast.err.commitEmpty': '而家冇可提交嘅更改（工作區已經乾淨，或者改動未暫存）。如果要提交未暫存嘅改動，請先喺「變更」暫存檔案再提交',
+        'toast.err.gitMissing': '開唔到 Git 程式，行 DSH 嘅主機可能未裝 Git 或者未加入 PATH。建議先確認部主機跑得起 git 指令再試',
+        'toast.err.undoFailed': '呢次操作已經冇辦法安全撤回（撤回記錄過期，或者檔案/分支之後又改過）。為咗唔覆蓋新改動，冇執行撤回，請手動核對目前狀態',
+        'toast.err.generic': '{op}未完成：{reason}。未能自動歸類呢個錯誤，建議撳「複製詳情」睇完整報錯資料再排查',
+        'toast.op.pull': '拉取',
+        'toast.op.push': '推送',
+        'toast.op.fetch': '抓取',
+        'toast.op.merge': '合併',
+        'toast.op.rebase': '變基',
+        'toast.op.checkout': '切換分支',
+        'toast.op.commit': '提交',
+        'toast.op.branch': '分支操作',
+        'toast.op.stash': '貯藏',
+        'toast.op.cherryPick': '揀選提交',
+        'toast.op.revert': '還原提交',
+        'toast.op.reset': '重設',
+        'toast.op.worktree': '工作樹操作',
+        'toast.op.tag': '標籤操作',
+        'toast.op.other': 'Git 操作',
+        'toast.fileOne': '（{files}）',
+        'toast.fileList': '（{files}）',
+        'toast.fileMany': '（{files} 等 {count} 個檔案）',
+        'toast.act.pullThenPush': '先拉取再推送',
+        'toast.act.pullMerge': '拉取（合併）',
+        'toast.act.copyDetail': '複製詳情',
+        'toast.copiedDetail': '已複製完整報錯詳情',
+        'toast.localCommitSaved': '本地提交已保存，只係後面推送失敗。',
         'status.loading': '讀取中...',
         'status.busy': '處理中...',
         'load.slow': '載入較慢',
@@ -1866,6 +2001,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': '本機與遠端各有新提交，無法快進。請用「拉取」合併，或改用「拉取（變基）」。',
         'error.pullConflict': '拉取時發生衝突：請在「變更」中解決衝突檔案並提交，然後繼續。',
         'error.pullDirty': '拉取會覆蓋本機未提交的變更：請先提交或貯藏這些變更。',
+        'toast.err.network': '無法連線到遠端倉庫{remote}，可能是網路不通、代理/VPN 未生效或連接埠被阻擋。建議檢查網路與代理設定後重試，本地提交與變更不受影響',
+        'toast.err.gitTimeout': '連線遠端倉庫{remote}逾時，通常是網路較慢、代理不穩定或遠端回應慢。建議確認網路與代理暢通後重試，本地資料不受影響',
+        'toast.err.auth': '遠端倉庫驗證失敗{remote}，可能是密碼、存取權杖或 SSH 金鑰無效/過期，或帳號沒有存取權限。建議更新本機儲存的憑證並確認倉庫權限後再重試',
+        'toast.err.repoNotFound': '找不到遠端倉庫{remote}，可能已遷移/更名、已刪除，或目前帳號沒有檢視權限。建議核對遠端倉庫網址是否正確並確認帳號權限',
+        'toast.err.pushRejected': '推送被拒絕：遠端分支上有本地還沒有的新提交。建議先把遠端變更拉下來合併再推送，不建議直接強推覆蓋遠端歷史',
+        'toast.err.pushProtected': '推送被伺服器拒絕：分支可能受保護（例如禁止直推 main 或強推），或被倉庫規則/掛鉤攔截。建議推送到功能分支後發起合併請求，具體規則可按複製詳情查看',
+        'toast.err.pullDiverged': '本地與遠端分支各自都有新提交，無法直接快轉拉取。建議先拉取並合併（保留合併記錄），或選擇變基拉取（把本地提交排在遠端之後），再推送',
+        'toast.err.mergeConflict': '合併/套用變更時發生衝突{files}。建議在「變更」中逐一開啟這些檔案，移除 <<<<<<< 等衝突標記並解決後提交；也可在「更多」選單查看對應的中止選項',
+        'toast.err.rebaseConflict': '變基（rebase）過程中發生衝突{files}，變基已暫停。建議在「變更」中解決這些檔案的衝突並提交以繼續，或在「更多」選單按「中止變基」回到原狀態',
+        'toast.err.dirtyOverwrite': '本地還有未提交的修改{files}，直接操作會覆蓋它們。建議先在「變更」提交這些修改（或貯藏 stash），再重新執行剛才的操作',
+        'toast.err.untrackedOverwrite': '有未追蹤的檔案{files}會被這次操作覆蓋。建議先備份或移走這些檔案，確認不會遺失內容後再重試',
+        'toast.err.unmergedInProgress': '上一次合併或變基還沒完成（有衝突未解決或未收尾）。請先處理完「變更」裡的衝突並完成提交；若要放棄，可在「更多」選單選「中止合併」或「中止變基」',
+        'toast.err.noUpstreamPush': '目前分支尚未關聯遠端上游分支，直接推送不知道要推到哪個遠端分支。建議點面板裡的「推送」或「發佈分支」，確認遠端與分支後建立追蹤',
+        'toast.err.noUpstreamPull': '目前分支尚未設定上游追蹤，Git 不知道從哪裡拉取。建議先「抓取(Fetch)」遠端列表，再透過分支右鍵選單的「設定上游」關聯對應的遠端分支',
+        'toast.err.refNotFound': '找不到指定的分支、標籤或提交，可能已刪除、更名，或本地尚未同步最新參照。建議先「抓取(Fetch)」更新遠端資訊，再確認名稱是否正確',
+        'toast.err.notRepo': '目前資料夾已不再是有效的 Git 倉庫，可能已移動、更名或刪除。建議在倉庫選擇器中重新選擇正確的倉庫資料夾',
+        'toast.err.indexLock': '倉庫正被另一個 Git 處理程序占用（存在鎖定檔案），可能是其他 Git 用戶端或 IDE 正在操作。建議稍等幾秒再重試，或先關閉占用倉庫的程式',
+        'toast.err.permissionLocal': '本地檔案被占用或沒有寫入權限，常見於檔案正被編輯器/預覽視窗開啟或安全軟體鎖定。建議關閉占用這些檔案的程式後重試',
+        'toast.err.commitEmpty': '目前沒有可提交的變更（工作區已乾淨，或修改尚未暫存）。若要提交未暫存的變更，請先在「變更」中暫存檔案再提交',
+        'toast.err.gitMissing': '無法啟動 Git 程式，執行 DSH 的主機可能未安裝 Git 或未加入 PATH。建議先確認在該主機可正常執行 git 指令後再試',
+        'toast.err.undoFailed': '這次操作已無法安全復原（復原記錄已過期，或檔案/分支在操作後又被修改）。為避免覆蓋新變更，未執行復原，請手動核對目前狀態',
+        'toast.err.generic': '{op}未完成：{reason}。未能自動歸類此錯誤，建議點「複製詳情」查看完整錯誤訊息進一步排查',
+        'toast.op.pull': '拉取',
+        'toast.op.push': '推送',
+        'toast.op.fetch': '抓取',
+        'toast.op.merge': '合併',
+        'toast.op.rebase': '變基',
+        'toast.op.checkout': '切換分支',
+        'toast.op.commit': '提交',
+        'toast.op.branch': '分支操作',
+        'toast.op.stash': '貯藏',
+        'toast.op.cherryPick': '揀選提交',
+        'toast.op.revert': '還原提交',
+        'toast.op.reset': '重設',
+        'toast.op.worktree': '工作樹操作',
+        'toast.op.tag': '標籤操作',
+        'toast.op.other': 'Git 操作',
+        'toast.fileOne': '（{files}）',
+        'toast.fileList': '（{files}）',
+        'toast.fileMany': '（{files} 等 {count} 個檔案）',
+        'toast.act.pullThenPush': '先拉取再推送',
+        'toast.act.pullMerge': '拉取（合併）',
+        'toast.act.copyDetail': '複製詳情',
+        'toast.copiedDetail': '已複製完整錯誤詳情',
+        'toast.localCommitSaved': '本地提交已保存，僅後續推送失敗。',
         'status.loading': '讀取中...',
         'status.busy': '處理中...',
         'load.slow': '載入較慢',
@@ -2311,6 +2491,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': '本地同遠端各有新提交,唔可以快進。請用「拉取」合併,或者改用「拉取(變基)」。',
         'error.pullConflict': '拉取時有衝突:喺「變更」入面解決衝突檔案並提交,然後繼續。',
         'error.pullDirty': '拉取會覆蓋本地未提交嘅改動:請先提交或者貯藏呢啲改動。',
+        'toast.err.network': '連不上遠端倉庫{remote}，可能是網絡不通、代理/VPN 未生效或端口被攔截。建議檢查網絡與代理設定後重試，本地提交與更改不受影響',
+        'toast.err.gitTimeout': '連線遠端倉庫{remote}超時，通常是網絡較慢、代理不穩定或遠端回應慢。建議確認網絡與代理暢通後重試，本地資料不受影響',
+        'toast.err.auth': '遠端倉庫驗證失敗{remote}，可能是密碼、訪問令牌或 SSH 金鑰無效/過期，或帳號沒有訪問權限。建議更新本機保存的憑證並確認倉庫權限後再試',
+        'toast.err.repoNotFound': '找不到遠端倉庫{remote}，可能已遷移/改名、已刪除，或目前帳號沒有查看權限。建議核對遠端倉庫地址是否正確並確認帳號權限',
+        'toast.err.pushRejected': '推送被拒絕：遠端分支有本地還沒有的新提交。建議先把遠端更改拉下來合併再推送，不建議直接強推覆蓋遠端歷史',
+        'toast.err.pushProtected': '推送被伺服器拒絕：分支可能受保護（禁止直推或強推），或被倉庫規則/鉤子攔截。建議推送到功能分支後發起合併請求，詳細規則可按複製詳情查看',
+        'toast.err.pullDiverged': '本地與遠端分支各自有新提交，無法直接快進拉取。建議先拉取並合併（保留合併記錄），或選擇變基拉取（將本地提交排在遠端之後），再推送',
+        'toast.err.mergeConflict': '合併/套用更改時發生衝突{files}。建議在「變更」裡逐個開啟這些檔案，移除 <<<<<<< 等衝突標記並解決後提交；也可在「更多」選單查看中止選項',
+        'toast.err.rebaseConflict': '變基（rebase）過程中發生衝突{files}，已暫停。建議在「變更」解決這些檔案的衝突並提交繼續，或在「更多」選單選「中止變基」回到原狀態',
+        'toast.err.dirtyOverwrite': '本地還有未提交的修改{files}，直接操作會覆蓋它們。建議先在「變更」提交這些修改（或貯藏 stash），再重新執行剛才的操作',
+        'toast.err.untrackedOverwrite': '有未追蹤的檔案{files}會被這次操作覆蓋。建議先備份或移走這些檔案，確認不會遺失內容後再重試',
+        'toast.err.unmergedInProgress': '上一次合併或變基尚未完成（有衝突未解決或未收尾）。請先處理完「變更」裡的衝突並完成提交；若要放棄，可在「更多」選單選「中止合併」或「中止變基」',
+        'toast.err.noUpstreamPush': '目前分支尚未關聯遠端上游分支，直接推送不知道推到哪個遠端分支。建議點面板裡的「推送」或「發佈分支」，確認遠端與分支後建立追蹤',
+        'toast.err.noUpstreamPull': '目前分支尚未設定上游追蹤，Git 不知道從哪裡拉取。建議先「抓取(Fetch)」遠端列表，再透過分支右鍵選單的「設定上游」關聯對應遠端分支',
+        'toast.err.refNotFound': '找不到指定的分支、標籤或提交，可能已刪除、改名，或本地尚未同步最新參照。建議先「抓取(Fetch)」更新遠端資訊，再確認名稱是否正確',
+        'toast.err.notRepo': '目前資料夾已不再是有效的 Git 倉庫，可能已移動、改名或刪除。建議在倉庫選擇器重新選擇正確的倉庫資料夾',
+        'toast.err.indexLock': '倉庫正被另一個 Git 程序佔用（存在鎖定檔案），可能是其他 Git 用戶端或 IDE 正在操作。建議稍等幾秒再重試，或先關閉佔用倉庫的程式',
+        'toast.err.permissionLocal': '本地檔案被佔用或沒有寫入權限，常見於檔案正被編輯器/預覽視窗開啟或安全軟件鎖定。建議關閉佔用這些檔案的程式後重試',
+        'toast.err.commitEmpty': '目前沒有可提交的更改（工作區已乾淨，或修改尚未暫存）。若要提交未暫存的更改，請先在「變更」暫存檔案再提交',
+        'toast.err.gitMissing': '無法啟動 Git 程式，執行 DSH 的主機可能未安裝 Git 或未加入 PATH。建議先確認在該主機可正常執行 git 指令後再試',
+        'toast.err.undoFailed': '這次操作已無法安全撤回（撤回記錄已過期，或檔案/分支在操作後又被修改）。為避免覆蓋新更改，未執行撤回，請手動核對目前狀態',
+        'toast.err.generic': '{op}未完成：{reason}。未能自動歸類此錯誤，建議點「複製詳情」查看完整錯誤訊息進一步排查',
+        'toast.op.pull': '拉取',
+        'toast.op.push': '推送',
+        'toast.op.fetch': '抓取',
+        'toast.op.merge': '合併',
+        'toast.op.rebase': '變基',
+        'toast.op.checkout': '切換分支',
+        'toast.op.commit': '提交',
+        'toast.op.branch': '分支操作',
+        'toast.op.stash': '貯藏',
+        'toast.op.cherryPick': '揀選提交',
+        'toast.op.revert': '還原提交',
+        'toast.op.reset': '重設',
+        'toast.op.worktree': '工作樹操作',
+        'toast.op.tag': '標籤操作',
+        'toast.op.other': 'Git 操作',
+        'toast.fileOne': '（{files}）',
+        'toast.fileList': '（{files}）',
+        'toast.fileMany': '（{files} 等 {count} 個檔案）',
+        'toast.act.pullThenPush': '先拉取再推送',
+        'toast.act.pullMerge': '拉取（合併）',
+        'toast.act.copyDetail': '複製詳情',
+        'toast.copiedDetail': '已複製完整錯誤詳情',
+        'toast.localCommitSaved': '本地提交已保存，只是後續推送失敗。',
         'status.loading': '讀取中...',
         'status.busy': '處理中...',
         'load.slow': '載入較慢',
@@ -2756,6 +2981,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': 'ローカルとリモートの両方に新しいコミットがあり、fast-forward できません。「プル」（マージ）または「プル（リベース）」を使ってください。',
         'error.pullConflict': 'プルで競合が発生しました。「変更」で競合ファイルを解決してコミットしてから続行してください。',
         'error.pullDirty': 'プルするとローカルの未コミット変更が上書きされます。先にコミットするかスタッシュしてください。',
+        'toast.err.network': 'リモートリポジトリ{remote}に接続できません。ネットワーク不通、プロキシ/VPN の未設定、ポート遮断が考えられます。ネットワークとプロキシ設定を確認して再試行してください（ローカルのコミットや変更は失われません）',
+        'toast.err.gitTimeout': 'リモートリポジトリ{remote}への接続がタイムアウトしました。ネットワークの遅延やプロキシの不安定さが原因です。接続を確認して再試行してください（ローカルデータは影響を受けません）',
+        'toast.err.auth': 'リモートリポジトリ{remote}の認証に失敗しました。パスワード、アクセストークン、SSH キーが無効・期限切れか、権限がありません。認証情報を更新し、リポジトリへのアクセス権を確認してから再試行してください',
+        'toast.err.repoNotFound': 'リモートリポジトリ{remote}が見つかりません。移動・改名・削除されたか、アカウントに閲覧権限がない可能性があります。リモート URL とアカウント権限を確認してください',
+        'toast.err.pushRejected': 'プッシュが拒否されました：リモートブランチにローカルにない新しいコミットがあります。まずプルしてマージしてからプッシュすることをお勧めします（無理な強制プッシュは避けてください）',
+        'toast.err.pushProtected': 'サーバーにプッシュが拒否されました：ブランチが保護されている（直接プッシュや強制プッシュ禁止）か、ルール/フックで拒否された可能性があります。作業ブランチにプッシュしてマージリクエストを作成してください。詳細は詳細のコピーで確認できます',
+        'toast.err.pullDiverged': 'ローカルとリモートのブランチにそれぞれ新しいコミットがあり、fast-forward できません。まずマージでプルするか、リベースでプルして履歴をまとめてからプッシュしてください',
+        'toast.err.mergeConflict': 'マージまたは変更の適用でファイルの競合が発生しました{files}。「変更」で各ファイルを開き、<<<<<<< などの競合マーカーを解消してコミットしてください。やめる場合は「その他」メニューの中止項目をご確認ください',
+        'toast.err.rebaseConflict': 'リベース中に競合が発生し一時停止しました{files}。「変更」で競合を解消してコミットすると続行できます。元に戻す場合は「その他」メニューの「リベースを中止」を選んでください',
+        'toast.err.dirtyOverwrite': '未コミットのローカル変更{files}が上書きされます。先に「変更」でコミット（またはスタッシュ）してから、もう一度操作を実行してください',
+        'toast.err.untrackedOverwrite': '未追跡のファイル{files}がこの操作で上書きされます。先にバックアップまたは移動し、内容が失われないことを確認してから再試行してください',
+        'toast.err.unmergedInProgress': '前回のマージまたはリベースが完了していません（未解決の競合や未完了の手順があります）。「変更」で競合を解消してコミットしてください。中止する場合は「その他」メニューの「マージを中止」または「リベースを中止」を選んでください',
+        'toast.err.noUpstreamPush': '現在のブランチにリモートの追跡ブランチが設定されていないため、プッシュ先が不明です。パネルの「プッシュ」または「ブランチの公開」をクリックして、リモートブランチを選び追跡を設定してください',
+        'toast.err.noUpstreamPull': '現在のブランチに追跡設定がないため、プル元が不明です。先に「フェッチ(Fetch)」し、ブランチの右クリックメニュー「アップストリームを設定」で対応するリモートブランチを紐付けてください',
+        'toast.err.refNotFound': '指定されたブランチ、タグ、コミットが見つかりません。削除・改名されたか、ローカルがまだ同期されていない可能性があります。先に「フェッチ(Fetch)」でリモート情報を更新し、名前を確認してください',
+        'toast.err.notRepo': '現在のフォルダは有効な Git リポジトリではなくなっています（移動・改名・削除された可能性があります）。リポジトリ選択で正しいフォルダを選び直してください',
+        'toast.err.indexLock': '別の Git プロセスがこのリポジトリを使用中です（ロックファイルが存在します）。別の Git クライアントや IDE が動作している可能性があります。数秒待って再試行するか、使用中のプログラムを閉じてください',
+        'toast.err.permissionLocal': 'ローカルファイルがロックされているか、書き込み権限がありません。エディタやプレビュー、セキュリティソフトがファイルを開いていることが原因です。該当ファイルを使っているプログラムを閉じて再試行してください',
+        'toast.err.commitEmpty': 'コミットする変更がありません（作業ツリーがクリーンか、変更がステージングされていません）。未ステージの変更をコミットするには、先に「変更」でファイルをステージしてください',
+        'toast.err.gitMissing': 'Git プログラムを起動できません。DSH を実行しているマシンに Git がインストールされていないか、PATH に入っていない可能性があります。ターミナルで git コマンドが動くことを確認してから再試行してください',
+        'toast.err.undoFailed': 'この操作は安全に元に戻せなくなりました（元に戻す記録の期限切れ、または操作後にファイル・ブランチが変更されています）。新しい変更を上書きしないため実行しませんでした。現在の状態を手動で確認してください',
+        'toast.err.generic': '{op}が完了しませんでした：{reason}。このエラーは自動分類できませんでした。「詳細をコピー」をクリックして完全なエラー内容を確認してください',
+        'toast.op.pull': 'プル',
+        'toast.op.push': 'プッシュ',
+        'toast.op.fetch': 'フェッチ',
+        'toast.op.merge': 'マージ',
+        'toast.op.rebase': 'リベース',
+        'toast.op.checkout': 'ブランチ切り替え',
+        'toast.op.commit': 'コミット',
+        'toast.op.branch': 'ブランチ操作',
+        'toast.op.stash': 'スタッシュ',
+        'toast.op.cherryPick': 'チェリーピック',
+        'toast.op.revert': 'リバート',
+        'toast.op.reset': 'リセット',
+        'toast.op.worktree': 'ワークツリー操作',
+        'toast.op.tag': 'タグ操作',
+        'toast.op.other': 'Git コマンド',
+        'toast.fileOne': '（{files}）',
+        'toast.fileList': '（{files}）',
+        'toast.fileMany': '（{files} など {count} ファイル）',
+        'toast.act.pullThenPush': 'プルしてからプッシュ',
+        'toast.act.pullMerge': 'プル（マージ）',
+        'toast.act.copyDetail': '詳細をコピー',
+        'toast.copiedDetail': 'エラーの詳細をコピーしました',
+        'toast.localCommitSaved': 'ローカルコミットは保存されましたが、その後のプッシュに失敗しました。',
         'status.loading': '読み込み中...',
         'status.busy': '処理中...',
         'load.slow': '読み込みが遅い',
@@ -3201,6 +3471,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': '로컬과 원격에 각각 새 커밋이 있어 fast-forward할 수 없습니다. 풀(병합) 또는 풀(리베이스)을 사용하세요.',
         'error.pullConflict': '풀 중 충돌이 발생했습니다. "변경"에서 충돌 파일을 해결하고 커밋한 뒤 계속하세요.',
         'error.pullDirty': '풀을 하면 로컬의 커밋되지 않은 변경이 덮어써집니다. 먼저 커밋하거나 스태시하세요.',
+        'toast.err.network': '원격 저장소{remote}에 연결할 수 없습니다. 네트워크 장애, 프록시/VPN 미적용 또는 포트 차단 때문일 수 있습니다. 네트워크와 프록시 설정을 확인한 후 다시 시도하세요. 로컬 커밋과 변경 사항은 영향을 받지 않습니다',
+        'toast.err.gitTimeout': '원격 저장소{remote} 연결 시간이 초과되었습니다. 네트워크 지연, 불안정한 프록시 또는 원격 응답 지연 때문입니다. 네트워크/프록시 연결을 확인 후 다시 시도하세요. 로컬 데이터는 안전합니다',
+        'toast.err.auth': '원격 저장소{remote} 인증에 실패했습니다. 비밀번호, 액세스 토큰 또는 SSH 키가 유효하지 않거나 만료되었거나 권한이 없을 수 있습니다. 저장된 자격 증명을 업데이트하고 저장소 권한을 확인한 후 다시 시도하세요',
+        'toast.err.repoNotFound': '원격 저장소{remote}를 찾을 수 없습니다. 이동/이름 변경/삭제되었거나 계정에 접근 권한이 없을 수 있습니다. 원격 URL과 계정 권한을 확인하세요',
+        'toast.err.pushRejected': '푸시가 거부되었습니다: 원격 브랜치에 로컬에 없는 새 커밋이 있습니다. 먼저 원격 변경 사항을 가져와 병합한 후 푸시하세요. 강제 푸시로 원격 기록을 덮어쓰는 것은 피하세요',
+        'toast.err.pushProtected': '서버에서 푸시를 거부했습니다: 브랜치가 보호되어 있거나(직접 푸시/강제 푸시 금지) 저장소 규칙/훅에 차단되었을 수 있습니다. 기능 브랜치에 푸시한 후 병합 요청을 생성하세요. 자세한 규칙은 세부 정보 복사로 확인할 수 있습니다',
+        'toast.err.pullDiverged': '로컬과 원격 브랜치에 각각 새 커밋이 있어 fast-forward 할 수 없습니다. 머지 방식으로 풀해 기록을 합치거나, 리베이스 방식으로 풀해 로컬 커밋을 뒤로 배치한 후 푸시하세요',
+        'toast.err.mergeConflict': '병합 또는 변경 적용 중 파일 충돌이 발생했습니다{files}. 「변경 사항」에서 파일을 각각 열어 <<<<<<< 같은 충돌 표시를 해결하고 커밋하세요. 취소하려면 「더 보기」 메뉴의 중단 항목을 확인하세요',
+        'toast.err.rebaseConflict': '리베이스 중 충돌이 발생하여 일시 중지되었습니다{files}. 「변경 사항」에서 충돌을 해결하고 커밋하면 계속할 수 있습니다. 이전 상태로 돌아가려면 「더 보기」 메뉴에서 「리베이스 중단」을 선택하세요',
+        'toast.err.dirtyOverwrite': '커밋되지 않은 로컬 변경 사항{files}을 덮어쓸 수 있습니다. 먼저 「변경 사항」에서 커밋(또는 스태시)한 후 작업을 다시 실행하세요',
+        'toast.err.untrackedOverwrite': '추적되지 않는 파일{files}이 이번 작업으로 덮어쓰여집니다. 먼저 백업하거나 이동하여 내용이 사라지지 않도록 한 후 다시 시도하세요',
+        'toast.err.unmergedInProgress': '이전 병합 또는 리베이스가 완료되지 않았습니다(해결되지 않은 충돌 또는 마무리되지 않은 단계). 먼저 「변경 사항」의 충돌을 해결하고 커밋하세요. 취소하려면 「더 보기」 메뉴에서 「병합 중단」 또는 「리베이스 중단」을 선택하세요',
+        'toast.err.noUpstreamPush': '현재 브랜치에 연결된 원격 추적 브랜치가 없어 어디로 푸시할지 알 수 없습니다. 패널의 「푸시」 또는 「브랜치 게시」를 클릭해 원격 브랜치를 선택하고 추적을 설정하세요',
+        'toast.err.noUpstreamPull': '현재 브랜치에 업스트림 추적이 설정되지 않아 어디서 풀할지 알 수 없습니다. 먼저 「가져오기(Fetch)」 후 브랜치 우클릭 메뉴의 「업스트림 설정」으로 원격 브랜치를 연결하세요',
+        'toast.err.refNotFound': '지정한 브랜치, 태그 또는 커밋을 찾을 수 없습니다. 삭제/이름 변경되었거나 아직 로컬에 동기화되지 않았을 수 있습니다. 먼저 「가져오기(Fetch)」로 원격 정보를 업데이트한 후 이름을 확인하세요',
+        'toast.err.notRepo': '현재 폴더가 더 이상 유효한 Git 저장소가 아닙니다(이동, 이름 변경 또는 삭제됨). 저장소 선택기에서 올바른 저장소 폴더를 다시 선택하세요',
+        'toast.err.indexLock': '다른 Git 프로세스가 이 저장소를 사용 중입니다(잠금 파일 존재). 다른 Git 클라이언트나 IDE가 작업 중일 수 있습니다. 몇 초 후 다시 시도하거나 저장소를 사용 중인 프로그램을 닫으세요',
+        'toast.err.permissionLocal': '로컬 파일이 잠겼거나 쓰기 권한이 없습니다. 에디터/미리보기 창이나 백신 프로그램이 파일을 열고 있을 때 발생합니다. 해당 파일을 사용 중인 프로그램을 닫은 후 다시 시도하세요',
+        'toast.err.commitEmpty': '커밋할 변경 사항이 없습니다(작업 트리가 깨끗하거나 변경 사항이 스테이징되지 않음). 스테이징되지 않은 수정을 커밋하려면 먼저 「변경 사항」에서 파일을 스테이징하세요',
+        'toast.err.gitMissing': 'Git 프로그램을 시작할 수 없습니다. DSH를 실행하는 호스트에 Git이 설치되어 있지 않거나 PATH에 없을 수 있습니다. 해당 호스트에서 git 명령이 실행되는지 확인한 후 다시 시도하세요',
+        'toast.err.undoFailed': '이 작업은 더 이상 안전하게 실행 취소할 수 없습니다(실행 취소 기록 만료 또는 작업 후 파일/브랜치 변경됨). 새 변경을 덮어쓰지 않도록 실행하지 않았으니 현재 상태를 직접 확인하세요',
+        'toast.err.generic': '{op} 작업을 완료하지 못했습니다: {reason}. 자동으로 분류하지 못한 오류입니다. 「세부 정보 복사」를 클릭해 전체 오류 내용을 확인하세요',
+        'toast.op.pull': '풀',
+        'toast.op.push': '푸시',
+        'toast.op.fetch': '가져오기',
+        'toast.op.merge': '병합',
+        'toast.op.rebase': '리베이스',
+        'toast.op.checkout': '브랜치 전환',
+        'toast.op.commit': '커밋',
+        'toast.op.branch': '브랜치 작업',
+        'toast.op.stash': '스태시',
+        'toast.op.cherryPick': '체리픽',
+        'toast.op.revert': '되돌리기',
+        'toast.op.reset': '초기화',
+        'toast.op.worktree': '워크트리 작업',
+        'toast.op.tag': '태그 작업',
+        'toast.op.other': 'Git 명령',
+        'toast.fileOne': '({files})',
+        'toast.fileList': '({files})',
+        'toast.fileMany': '({files} 외 {count}개 파일)',
+        'toast.act.pullThenPush': '풀 후 푸시',
+        'toast.act.pullMerge': '풀(머지)',
+        'toast.act.copyDetail': '세부 정보 복사',
+        'toast.copiedDetail': '전체 오류 세부 정보를 복사했습니다',
+        'toast.localCommitSaved': '로컬 커밋은 저장되었지만 이후 푸시에 실패했습니다. ',
         'status.loading': '읽는 중...',
         'status.busy': '처리 중...',
         'load.slow': '로드가 느림',
@@ -3646,6 +3961,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': 'Lokal und remote sind beide weitergezogen; ein Fast-Forward ist unmöglich. Mit Merge pullen oder Pull (Rebase) verwenden.',
         'error.pullConflict': 'Pull wurde wegen Konflikten gestoppt: Konfliktdateien unter „Änderungen“ auflösen, committen und dann fortfahren.',
         'error.pullDirty': 'Pull würde lokale, nicht committete Änderungen überschreiben. Zuerst committen oder stashen.',
+        'toast.err.network': 'Das Remote-Repository {remote} ist nicht erreichbar. Netzwerk, Proxy/VPN oder eine Portfreigabe kann blockiert sein. Prüfe Netzwerk- und Proxy-Einstellungen und versuche es erneut; lokale Commits und Änderungen bleiben erhalten',
+        'toast.err.gitTimeout': 'Zeitüberschreitung beim Zugriff auf das Remote-Repository {remote}. Das Netzwerk ist möglicherweise langsam oder der Proxy instabil. Prüfe die Verbindung und versuche es erneut; lokale Daten sind nicht betroffen',
+        'toast.err.auth': 'Anmeldung am Remote-Repository {remote} fehlgeschlagen. Passwort, Zugriffstoken oder SSH-Schlüssel sind ungültig/abgelaufen oder es fehlen Berechtigungen. Aktualisiere deine Zugangsdaten und prüfe die Repository-Berechtigung, dann erneut versuchen',
+        'toast.err.repoNotFound': 'Remote-Repository {remote} nicht gefunden. Es wurde möglicherweise verschoben, umbenannt oder gelöscht, oder dein Konto hat keinen Zugriff. Prüfe die Remote-URL und deine Kontoberechtigung',
+        'toast.err.pushRejected': 'Push abgelehnt: Der Remote-Branch enthält Commits, die lokal fehlen. Ziehe die Remote-Änderungen zuerst per Pull zusammen und pushe danach; vermeide Force-Push, der die Remote-Historie überschreibt',
+        'toast.err.pushProtected': 'Push vom Server abgelehnt: Der Branch ist möglicherweise geschützt (kein direkter oder erzwungener Push) oder durch Regeln/Hooks blockiert. Pushe auf einen Feature-Branch und erstelle einen Merge-Request; die genaue Regel siehst du über Details kopieren',
+        'toast.err.pullDiverged': 'Lokaler und entfernter Branch haben jeweils neue Commits, ein Fast-Forward ist nicht möglich. Ziehe per Merge (behalten der Merge-Historie) oder per Rebase (lokale Commits nach hinten setzen) und pushe dann',
+        'toast.err.mergeConflict': 'Konflikte beim Zusammenführen oder Anwenden {files}. Öffne diese Dateien unter Änderungen, löse die <<<<<<<-Konfliktmarkierungen auf und committe; im Menü Weitere findest du auch Abbruchoptionen',
+        'toast.err.rebaseConflict': 'Rebase wegen Konflikten angehalten {files}. Löse die Konflikte unter Änderungen und committe zum Fortsetzen, oder wähle im Menü Weitere „Rebase abbrechen“, um zum Ausgangszustand zurückzukehren',
+        'toast.err.dirtyOverwrite': 'Nicht committete lokale Änderungen {files} würden überschrieben. Committe sie zuerst unter Änderungen (oder lege sie per Stash beiseite) und führe die Aktion dann erneut aus',
+        'toast.err.untrackedOverwrite': 'Unverfolgte Dateien {files} würden von dieser Aktion überschrieben. Sichere oder verschiebe diese Dateien zuerst und versuche es erneut, sobald nichts verloren gehen kann',
+        'toast.err.unmergedInProgress': 'Ein früherer Merge oder Rebase ist noch nicht abgeschlossen (ungelöste Konflikte oder offene Schritte). Löse die Konflikte unter Änderungen und committe; zum Abbrechen wähle Merge abbrechen oder Rebase abbrechen im Menü Weitere',
+        'toast.err.noUpstreamPush': 'Für diesen Branch ist noch kein Upstream-Branch auf dem Remote eingerichtet, der Push ist also nicht zugeordnet. Klicke im Panel auf Pushen oder Branch veröffentlichen, um Remote und Branch festzulegen',
+        'toast.err.noUpstreamPull': 'Für diesen Branch ist kein Upstream gesetzt, Git weiß nicht, von wo gepullt werden soll. Ziehe zuerst per Fetch die Liste und verknüpfe über das Branch-Kontextmenü „Upstream festlegen“ den passenden Remote-Branch',
+        'toast.err.refNotFound': 'Branch, Tag oder Commit nicht gefunden. Möglicherweise gelöscht, umbenannt oder lokal noch nicht synchronisiert. Klicke auf Abrufen (Fetch), um Remote-Daten zu aktualisieren, und prüfe dann den Namen',
+        'toast.err.notRepo': 'Dieser Ordner ist kein gültiges Git-Repository mehr (verschoben, umbenannt oder gelöscht). Wähle im Repository-Auswahldialog den richtigen Ordner erneut aus',
+        'toast.err.indexLock': 'Ein anderer Git-Prozess nutzt dieses Repository (Lock-Datei vorhanden). Möglicherweise arbeitet ein anderes Git-Tool oder eine IDE darauf. Warte einige Sekunden und versuche es erneut oder schließe das andere Programm',
+        'toast.err.permissionLocal': 'Lokale Dateien sind gesperrt oder schreibgeschützt, oft weil Editor, Vorschau oder Antivirus sie geöffnet haben. Schließe die Programme, die diese Dateien verwenden, und versuche es erneut',
+        'toast.err.commitEmpty': 'Es gibt keine Änderungen zum Committen (Arbeitsverzeichnis ist sauber oder Änderungen sind nicht gestaged). Um ungestagte Änderungen zu committen, stage sie zuerst unter Änderungen',
+        'toast.err.gitMissing': 'Git konnte nicht gestartet werden. Auf dem Rechner mit DSH ist Git möglicherweise nicht installiert oder nicht im PATH. Stelle sicher, dass git dort im Terminal funktioniert, und versuche es dann erneut',
+        'toast.err.undoFailed': 'Diese Aktion kann nicht mehr sicher rückgängig gemacht werden (Eintrag abgelaufen oder Dateien/Branches seither geändert). Es wurde nichts überschrieben; prüfe den aktuellen Zustand manuell',
+        'toast.err.generic': '{op} nicht abgeschlossen: {reason}. Dieser Fehler konnte nicht automatisch zugeordnet werden. Klicke auf Details kopieren, um die vollständige Fehlermeldung zu sehen',
+        'toast.op.pull': 'Pull',
+        'toast.op.push': 'Push',
+        'toast.op.fetch': 'Fetch',
+        'toast.op.merge': 'Merge',
+        'toast.op.rebase': 'Rebase',
+        'toast.op.checkout': 'Branch-Wechsel',
+        'toast.op.commit': 'Commit',
+        'toast.op.branch': 'Branch-Aktion',
+        'toast.op.stash': 'Stash',
+        'toast.op.cherryPick': 'Cherry-pick',
+        'toast.op.revert': 'Revert',
+        'toast.op.reset': 'Reset',
+        'toast.op.worktree': 'Worktree-Aktion',
+        'toast.op.tag': 'Tag-Aktion',
+        'toast.op.other': 'Git-Befehl',
+        'toast.fileOne': '({files})',
+        'toast.fileList': '({files})',
+        'toast.fileMany': '({files} u. a., {count} Dateien gesamt)',
+        'toast.act.pullThenPush': 'Erst pullen, dann pushen',
+        'toast.act.pullMerge': 'Pull (Merge)',
+        'toast.act.copyDetail': 'Details kopieren',
+        'toast.copiedDetail': 'Vollständige Fehlerdetails kopiert',
+        'toast.localCommitSaved': 'Dein lokaler Commit wurde gespeichert, aber der anschließende Push ist fehlgeschlagen. ',
         'status.loading': 'Wird gelesen...',
         'status.busy': 'Arbeitet...',
         'load.slow': 'Langsames Laden',
@@ -4091,6 +4451,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': 'Local et distant ont tous deux avancé ; le fast-forward est impossible. Faites un pull (merge) ou un pull (rebase).',
         'error.pullConflict': 'Le pull s\'est arrêté sur des conflits : résolvez les fichiers en conflit dans « Modifications », puis validez.',
         'error.pullDirty': 'Le pull écraserait des modifications locales non validées. Validez-les ou remisez-les d\'abord.',
+        'toast.err.network': 'Impossible de joindre le dépôt distant {remote}. Le réseau, le proxy/VPN ou un port peut être bloqué. Vérifiez les paramètres réseau et proxy puis réessayez ; vos commits et modifications locaux sont intacts',
+        'toast.err.gitTimeout': 'Délai dépassé en contactant le dépôt distant {remote}. Le réseau est peut-être lent ou le proxy instable. Vérifiez votre connexion réseau/proxy puis réessayez ; vos données locales ne sont pas affectées',
+        'toast.err.auth': 'Échec de l’authentification auprès du dépôt distant {remote}. Mot de passe, jeton d’accès ou clé SSH invalide/expiré, ou droits insuffisants. Mettez à jour vos identifiants enregistrés, vérifiez vos droits sur le dépôt, puis réessayez',
+        'toast.err.repoNotFound': 'Dépôt distant {remote} introuvable. Il a peut-être été déplacé, renommé ou supprimé, ou votre compte n’a pas la permission d’y accéder. Vérifiez l’URL distante et les droits du compte',
+        'toast.err.pushRejected': 'Push refusé : la branche distante contient des commits absents en local. Récupérez et fusionnez d’abord les changements distants (pull) avant de pousser ; évitez le push forcé qui écrase l’historique distant',
+        'toast.err.pushProtected': 'Push refusé par le serveur : la branche est peut-être protégée (push direct ou forcé interdit) ou bloquée par des règles/hooks. Poussez sur une branche de fonctionnalité puis ouvrez une merge/pull request ; copiez les détails pour la règle exacte',
+        'toast.err.pullDiverged': 'Les branches locale et distante ont chacune de nouveaux commits, le fast-forward est impossible. Faites un pull avec merge (conserver l’historique de fusion) ou un pull avec rebase (repositionner vos commits), puis poussez',
+        'toast.err.mergeConflict': 'Conflits de fichiers lors de la fusion ou de l’application {files}. Ouvrez ces fichiers dans Modifications, résolvez les marqueurs <<<<<<< puis validez (commit) ; le menu Plus propose aussi des options d’abandon',
+        'toast.err.rebaseConflict': 'Rebase interrompu sur des conflits {files}. Résolvez ces fichiers dans Modifications et validez (commit) pour continuer, ou choisissez Abandonner le rebase dans le menu Plus pour revenir à l’état initial',
+        'toast.err.dirtyOverwrite': 'Des modifications locales non validées {files} seraient écrasées. Validez-les d’abord dans Modifications (ou mettez-les de côté avec stash), puis relancez l’opération',
+        'toast.err.untrackedOverwrite': 'Des fichiers non suivis {files} seraient écrasés par cette opération. Sauvegardez ou déplacez ces fichiers d’abord, puis réessayez lorsque rien ne risque d’être perdu',
+        'toast.err.unmergedInProgress': 'Une fusion ou un rebase précédent n’est pas terminé (conflits non résolus ou étapes inachevées). Résolvez les conflits dans Modifications puis validez ; pour abandonner, utilisez Abandonner la fusion ou Abandonner le rebase dans le menu Plus',
+        'toast.err.noUpstreamPush': 'Cette branche n’a pas encore de branche amont (upstream) associée, Git ne sait pas où pousser. Cliquez sur Push ou Publier la branche dans le panneau pour choisir la branche distante et suivre son suivi',
+        'toast.err.noUpstreamPull': 'Cette branche n’a pas de suivi amont configuré, Git ne sait pas d’où tirer. Lancez d’abord Fetch, puis faites un clic droit sur la branche et utilisez Définir l’amont pour associer la branche distante',
+        'toast.err.refNotFound': 'Branche, tag ou commit introuvable. Il a peut-être été supprimé, renommé ou pas encore récupéré en local. Cliquez d’abord sur Fetch pour mettre à jour les références distantes, puis vérifiez le nom',
+        'toast.err.notRepo': 'Ce dossier n’est plus un dépôt Git valide (déplacé, renommé ou supprimé). Resélectionnez le dossier du dépôt dans le sélecteur de dépôt',
+        'toast.err.indexLock': 'Un autre processus Git utilise ce dépôt (fichier de verrou présent). Un autre client Git ou IDE est peut-être en train de travailler. Patientez quelques secondes et réessayez, ou fermez le programme qui occupe le dépôt',
+        'toast.err.permissionLocal': 'Fichiers locaux verrouillés ou en lecture seule, souvent parce qu’un éditeur, un aperçu ou un antivirus les a ouverts. Fermez les programmes utilisant ces fichiers puis réessayez',
+        'toast.err.commitEmpty': 'Rien à valider (l’arbre de travail est propre ou les modifications ne sont pas indexées). Pour valider des modifications non indexées, indexez d’abord les fichiers dans Modifications',
+        'toast.err.gitMissing': 'Impossible de lancer Git. La machine qui exécute DSH n’a peut-être pas Git installé ou dans le PATH. Vérifiez que la commande git fonctionne sur cette machine, puis réessayez',
+        'toast.err.undoFailed': 'Cette action ne peut plus être annulée en toute sécurité (entrée expirée ou fichiers/branches modifiés depuis). Rien n’a été écrasé ; vérifiez manuellement l’état actuel',
+        'toast.err.generic': '{op} non terminé : {reason}. Cette erreur n’a pas pu être classée automatiquement. Utilisez Copier les détails pour consulter le message complet',
+        'toast.op.pull': 'Pull',
+        'toast.op.push': 'Push',
+        'toast.op.fetch': 'Fetch',
+        'toast.op.merge': 'Fusion',
+        'toast.op.rebase': 'Rebase',
+        'toast.op.checkout': 'Changement de branche',
+        'toast.op.commit': 'Commit',
+        'toast.op.branch': 'Action sur branche',
+        'toast.op.stash': 'Stash',
+        'toast.op.cherryPick': 'Cherry-pick',
+        'toast.op.revert': 'Revert',
+        'toast.op.reset': 'Reset',
+        'toast.op.worktree': 'Action sur worktree',
+        'toast.op.tag': 'Action sur tag',
+        'toast.op.other': 'Commande Git',
+        'toast.fileOne': ' ({files})',
+        'toast.fileList': ' ({files})',
+        'toast.fileMany': ' ({files}, {count} fichiers au total)',
+        'toast.act.pullThenPush': 'Pull puis push',
+        'toast.act.pullMerge': 'Pull (merge)',
+        'toast.act.copyDetail': 'Copier les détails',
+        'toast.copiedDetail': 'Détails de l’erreur copiés',
+        'toast.localCommitSaved': 'Votre commit local a bien été enregistré, mais le push a échoué. ',
         'status.loading': 'Lecture...',
         'status.busy': 'En cours...',
         'load.slow': 'Chargement lent',
@@ -4536,6 +4941,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': 'Локальная и удалённая ветки разошлись; fast-forward невозможен. Используйте pull (merge) или pull (rebase).',
         'error.pullConflict': 'Pull остановился из-за конфликтов: разрешите конфликтные файлы в «Изменениях» и закоммитьте их.',
         'error.pullDirty': 'Pull перезапишет незакоммиченные локальные изменения. Сначала закоммитьте или спрячьте их.',
+        'toast.err.network': 'Не удаётся подключиться к удалённому репозиторию {remote}. Возможно, сеть недоступна, прокси/VPN не работает или порт заблокирован. Проверьте сеть и настройки прокси и повторите попытку; локальные коммиты и изменения в безопасности',
+        'toast.err.gitTimeout': 'Истекло время ожидания при обращении к удалённому репозиторию {remote}. Обычно это медленная сеть, нестабильный прокси или медленный ответ сервера. Проверьте соединение и повторите; локальные данные не затронуты',
+        'toast.err.auth': 'Ошибка аутентификации на удалённом сервере {remote}. Пароль, токен доступа или ключ SSH недействителен/истёк, либо у учётной записи нет доступа. Обновите сохранённые учётные данные, проверьте права на репозиторий и повторите попытку',
+        'toast.err.repoNotFound': 'Удалённый репозиторий {remote} не найден. Возможно, его перенесли, переименовали или удалили, либо у вашей учётной записи нет прав. Проверьте URL удалённого репозитория и права доступа',
+        'toast.err.pushRejected': 'Push отклонён: в удалённой ветви есть коммиты, которых нет локально. Сначала подтяните и объедините удалённые изменения (pull с merge), затем отправляйте; не используйте принудительный push, перезаписывающий историю',
+        'toast.err.pushProtected': 'Сервер отклонил push: ветвь может быть защищена (запрет прямого или принудительного push) либо заблокирована правилами/хуками репозитория. Отправьте изменения в рабочую ветку и создайте запрос на слияние; точное правило можно посмотреть через копирование деталей',
+        'toast.err.pullDiverged': 'В локальной и удалённой ветвях есть свои новые коммиты, быстрая перемотка (fast-forward) невозможна. Сделайте pull с merge (сохранить историю слияния) или pull с rebase (переставить ваши коммиты поверх), затем выполните push',
+        'toast.err.mergeConflict': 'Конфликты файлов при слиянии или применении {files}. Откройте эти файлы в разделе «Изменения», устраните маркеры <<<<<<< и закоммитьте; если нужно отменить операцию, проверьте пункты прерывания в меню «Ещё»',
+        'toast.err.rebaseConflict': 'Rebase остановлен из-за конфликтов {files}. Разрешите конфликты в этих файлах в разделе «Изменения» и закоммитьте, чтобы продолжить, или выберите «Прервать rebase» в меню «Ещё», чтобы вернуться к исходному состоянию',
+        'toast.err.dirtyOverwrite': 'Локальные незакоммиченные изменения {files} будут перезаписаны. Сначала закоммитьте их в разделе «Изменения» (или спрячьте через stash), затем повторите операцию',
+        'toast.err.untrackedOverwrite': 'Неподслеживаемые файлы {files} будут перезаписаны этой операцией. Сначала сделайте резервную копию или переместите их и убедитесь, что ничего не пропадёт, затем повторите',
+        'toast.err.unmergedInProgress': 'Предыдущее слияние или rebase ещё не завершено (есть неразрешённые конфликты или незаконченные шаги). Разрешите конфликты в разделе «Изменения» и закоммитьте; чтобы отменить, выберите «Прервать merge» или «Прервать rebase» в меню «Ещё»',
+        'toast.err.noUpstreamPush': 'У текущей ветви ещё не настроена отслеживаемая удалённая ветвь, поэтому Git не знает, куда отправлять push. Нажмите «Push» или «Опубликовать ветвь» в панели, выберите удалённую ветвь и настройте отслеживание',
+        'toast.err.noUpstreamPull': 'У текущей ветви не настроено отслеживание upstream, Git не знает, откуда выполнять pull. Сначала выполните «Fetch (Получить)», затем через контекстное меню ветви «Настроить upstream» привяжите нужную удалённую ветвь',
+        'toast.err.refNotFound': 'Указанная ветвь, тег или коммит не найдены. Возможно, они удалены, переименованы или ещё не загружены локально. Нажмите «Fetch» для обновления удалённых ссылок, затем проверьте имя',
+        'toast.err.notRepo': 'Эта папка больше не является допустимым Git-репозиторием (перемещена, переименована или удалена). Заново выберите папку репозитория в селекторе репозиториев',
+        'toast.err.indexLock': 'Другой процесс Git использует этот репозиторий (существует файл блокировки). Возможно, другой Git-клиент или IDE сейчас выполняет операцию. Подождите несколько секунд и повторите или закройте программу, работающую с репозиторием',
+        'toast.err.permissionLocal': 'Локальные файлы заблокированы или недоступны для записи — часто их открыл редактор, окно предпросмотра или антивирус. Закройте программы, использующие эти файлы, и повторите попытку',
+        'toast.err.commitEmpty': 'Нет изменений для коммита (рабочее дерево чистое или изменения не добавлены в индекс). Чтобы закоммитить неиндексированные правки, сначала добавьте файлы в индекс в разделе «Изменения»',
+        'toast.err.gitMissing': 'Не удалось запустить Git. На машине, где работает DSH, Git может быть не установлен или отсутствовать в PATH. Убедитесь, что команда git работает в терминале этой машины, затем повторите попытку',
+        'toast.err.undoFailed': 'Это действие больше нельзя безопасно отменить (срок записи отмены истёк либо файлы/ветви изменились после операции). Ничего не перезаписано; проверьте текущее состояние вручную',
+        'toast.err.generic': '{op} не завершена: {reason}. Эта ошибка не была распознана автоматически. Нажмите «Копировать детали», чтобы посмотреть полный вывод ошибки',
+        'toast.op.pull': 'Pull',
+        'toast.op.push': 'Push',
+        'toast.op.fetch': 'Fetch',
+        'toast.op.merge': 'Слияние',
+        'toast.op.rebase': 'Rebase',
+        'toast.op.checkout': 'Переключение ветви',
+        'toast.op.commit': 'Коммит',
+        'toast.op.branch': 'Операция с ветвью',
+        'toast.op.stash': 'Stash',
+        'toast.op.cherryPick': 'Cherry-pick',
+        'toast.op.revert': 'Revert',
+        'toast.op.reset': 'Сброс',
+        'toast.op.worktree': 'Операция с worktree',
+        'toast.op.tag': 'Операция с тегом',
+        'toast.op.other': 'Команда Git',
+        'toast.fileOne': ' ({files})',
+        'toast.fileList': ' ({files})',
+        'toast.fileMany': ' ({files} и др., всего файлов: {count})',
+        'toast.act.pullThenPush': 'Сначала pull, затем push',
+        'toast.act.pullMerge': 'Pull (merge)',
+        'toast.act.copyDetail': 'Копировать детали',
+        'toast.copiedDetail': 'Подробности ошибки скопированы',
+        'toast.localCommitSaved': 'Локальный коммит сохранён, но последующий push не выполнен. ',
         'status.loading': 'Чтение...',
         'status.busy': 'Работа...',
         'load.slow': 'Медленная загрузка',
@@ -4981,6 +5431,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': 'Local e remoto avançaram; o fast-forward é impossível. Use pull (merge) ou pull (rebase).',
         'error.pullConflict': 'O pull parou em conflitos: resolva os arquivos em conflito em "Alterações" e faça o commit.',
         'error.pullDirty': 'O pull sobrescreveria alterações locais não commitadas. Faça commit ou stash primeiro.',
+        'toast.err.network': 'Não foi possível conectar ao repositório remoto {remote}. A rede, proxy/VPN ou uma porta pode estar bloqueada. Verifique as configurações de rede e proxy e tente novamente; seus commits e alterações locais estão seguros',
+        'toast.err.gitTimeout': 'Tempo esgotado ao acessar o repositório remoto {remote}. A rede pode estar lenta ou o proxy instável. Verifique a conexão de rede/proxy e tente novamente; os dados locais não são afetados',
+        'toast.err.auth': 'Falha de autenticação no repositório remoto {remote}. Senha, token de acesso ou chave SSH inválida/expirada, ou conta sem permissão. Atualize suas credenciais salvas, confirme o acesso ao repositório e tente novamente',
+        'toast.err.repoNotFound': 'Repositório remoto {remote} não encontrado. Pode ter sido movido, renomeado ou excluído, ou sua conta não tem permissão. Verifique a URL remota e a permissão da conta',
+        'toast.err.pushRejected': 'Push rejeitado: o branch remoto tem commits que você não tem localmente. Faça pull e mescle as mudanças remotas antes de enviar; evite push forçado sobrescrevendo o histórico remoto',
+        'toast.err.pushProtected': 'Push recusado pelo servidor: o branch pode ser protegido (push direto ou forçado proibido) ou bloqueado por regras/hooks. Envie para um branch de recurso e abra um pull/merge request; copie os detalhes para ver a regra exata',
+        'toast.err.pullDiverged': 'Os branches local e remoto têm novos commits próprios, então fast-forward não é possível. Faça pull com merge (preservando o merge) ou pull com rebase (colocando seus commits depois), e depois faça push',
+        'toast.err.mergeConflict': 'Conflitos em arquivos durante merge ou aplicação {files}. Abra esses arquivos em Alterações, resolva os marcadores <<<<<<< e faça commit; o menu Mais também mostra opções para abortar',
+        'toast.err.rebaseConflict': 'Rebase pausado por conflitos {files}. Resolva esses arquivos em Alterações e faça commit para continuar, ou escolha Abortar rebase no menu Mais para voltar ao estado anterior',
+        'toast.err.dirtyOverwrite': 'Alterações locais não commitadas {files} seriam sobrescritas. Faça commit delas primeiro em Alterações (ou use stash), depois execute a operação novamente',
+        'toast.err.untrackedOverwrite': 'Arquivos não rastreados {files} seriam sobrescritos por esta operação. Faça backup ou mova esses arquivos primeiro e tente novamente quando nada puder ser perdido',
+        'toast.err.unmergedInProgress': 'Um merge ou rebase anterior ainda não terminou (conflitos não resolvidos ou passos pendentes). Resolva os conflitos em Alterações e faça commit; para desistir, escolha Abortar merge ou Abortar rebase no menu Mais',
+        'toast.err.noUpstreamPush': 'Este branch ainda não tem branch upstream associado, então o Git não sabe para onde enviar. Clique em Push ou Publicar branch no painel para escolher o branch remoto e definir o rastreamento',
+        'toast.err.noUpstreamPull': 'Este branch não tem upstream configurado, então o Git não sabe de onde puxar. Clique em Fetch primeiro e depois, no menu de botão direito do branch, use Definir upstream para associar o branch remoto',
+        'toast.err.refNotFound': 'O branch, tag ou commit não foi encontrado. Pode ter sido excluído, renomeado ou ainda não baixado localmente. Clique em Fetch para atualizar as referências remotas e confira o nome',
+        'toast.err.notRepo': 'Esta pasta não é mais um repositório Git válido (movida, renomeada ou excluída). Selecione a pasta correta novamente no seletor de repositório',
+        'toast.err.indexLock': 'Outro processo Git está usando este repositório (há um arquivo de trava). Pode ser outro cliente Git ou IDE em execução. Aguarde alguns segundos e tente novamente, ou feche o programa que está usando o repositório',
+        'toast.err.permissionLocal': 'Arquivos locais bloqueados ou sem permissão de escrita, geralmente por editor, visualização ou antivírus abertos. Feche os programas que usam esses arquivos e tente novamente',
+        'toast.err.commitEmpty': 'Nada para commitar (árvore de trabalho limpa ou alterações não preparadas/staged). Para commitar alterações não preparadas, prepare os arquivos primeiro em Alterações',
+        'toast.err.gitMissing': 'Não foi possível iniciar o Git. A máquina que executa o DSH pode não ter o Git instalado ou no PATH. Verifique se o comando git funciona no terminal dessa máquina e tente novamente',
+        'toast.err.undoFailed': 'Esta ação não pode mais ser desfeita com segurança (registro de desfazer expirado ou arquivos/branches alterados depois). Nada foi sobrescrito; verifique o estado atual manualmente',
+        'toast.err.generic': '{op} não foi concluído: {reason}. Este erro não foi classificado automaticamente. Use Copiar detalhes para ver a mensagem de erro completa',
+        'toast.op.pull': 'Pull',
+        'toast.op.push': 'Push',
+        'toast.op.fetch': 'Fetch',
+        'toast.op.merge': 'Merge',
+        'toast.op.rebase': 'Rebase',
+        'toast.op.checkout': 'Troca de branch',
+        'toast.op.commit': 'Commit',
+        'toast.op.branch': 'Ação de branch',
+        'toast.op.stash': 'Stash',
+        'toast.op.cherryPick': 'Cherry-pick',
+        'toast.op.revert': 'Revert',
+        'toast.op.reset': 'Reset',
+        'toast.op.worktree': 'Ação de worktree',
+        'toast.op.tag': 'Ação de tag',
+        'toast.op.other': 'Comando Git',
+        'toast.fileOne': ' ({files})',
+        'toast.fileList': ' ({files})',
+        'toast.fileMany': ' ({files} e outros, {count} arquivos no total)',
+        'toast.act.pullThenPush': 'Puxar e depois enviar',
+        'toast.act.pullMerge': 'Pull (merge)',
+        'toast.act.copyDetail': 'Copiar detalhes',
+        'toast.copiedDetail': 'Detalhes do erro copiados',
+        'toast.localCommitSaved': 'Seu commit local foi salvo, mas o push falhou. ',
         'status.loading': 'Lendo...',
         'status.busy': 'Trabalhando...',
         'load.slow': 'Carregamento lento',
@@ -5426,6 +5921,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': 'Locale e remoto sono avanzati entrambi; il fast-forward è impossibile. Usa pull (merge) o pull (rebase).',
         'error.pullConflict': 'Il pull si è fermato per conflitti: risolvi i file in conflitto in "Modifiche", poi esegui il commit.',
         'error.pullDirty': 'Il pull sovrascriverebbe modifiche locali non committate. Esegui prima commit o stash.',
+        'toast.err.network': 'Impossibile raggiungere il repository remoto {remote}. Rete, proxy/VPN o una porta potrebbero essere bloccati. Controlla le impostazioni di rete e proxy e riprova; i commit e le modifiche locali non sono toccati',
+        'toast.err.gitTimeout': 'Tempo scaduto nel contattare il repository remoto {remote}. La rete potrebbe essere lenta o il proxy instabile. Verifica la connessione di rete/proxy e riprova; i dati locali non sono interessati',
+        'toast.err.auth': 'Autenticazione non riuscita sul repository remoto {remote}. Password, token di accesso o chiave SSH non validi/scaduti, oppure account senza permessi. Aggiorna le credenziali salvate, verifica i permessi sul repository e riprova',
+        'toast.err.repoNotFound': 'Repository remoto {remote} non trovato. Potrebbe essere stato spostato, rinominato o eliminato, oppure il tuo account non ha il permesso di accesso. Controlla l’URL remoto e i permessi dell’account',
+        'toast.err.pushRejected': 'Push rifiutato: il branch remoto contiene commit che non hai in locale. Esegui prima pull e merge delle modifiche remote, poi fai push; evita il push forzato che sovrascrive la cronologia remota',
+        'toast.err.pushProtected': 'Push rifiutato dal server: il branch potrebbe essere protetto (push diretto o forzato vietato) o bloccato da regole/hook. Fai push su un branch di funzionalità e apri una pull/merge request; copia i dettagli per vedere la regola esatta',
+        'toast.err.pullDiverged': 'I branch locale e remoto hanno ciascuno nuovi commit, quindi fast-forward non è possibile. Fai pull con merge (mantenendo il merge) o pull con rebase (ponendo i tuoi commit in cima), poi fai push',
+        'toast.err.mergeConflict': 'Conflitti nei file durante merge o applicazione {files}. Apri questi file in Modifiche, risolvi i marcatori <<<<<<< ed esegui commit; nel menu Altro trovi anche le opzioni per annullare',
+        'toast.err.rebaseConflict': 'Rebase in pausa per conflitti {files}. Risolvi questi file in Modifiche e fai commit per continuare, oppure scegli Annulla rebase nel menu Altro per tornare allo stato precedente',
+        'toast.err.dirtyOverwrite': 'Modifiche locali non committate {files} verrebbero sovrascritte. Esegui prima commit in Modifiche (oppure stash), poi riesegui l’operazione',
+        'toast.err.untrackedOverwrite': 'File non tracciati {files} verrebbero sovrascritti da questa operazione. Esegui prima un backup o sposta questi file, poi riprova quando non rischi di perdere contenuto',
+        'toast.err.unmergedInProgress': 'Un merge o rebase precedente non è ancora terminato (conflitti non risolti o passaggi incompleti). Risolvi i conflitti in Modifiche ed esegui commit; per abbandonare usa Annulla merge o Annulla rebase nel menu Altro',
+        'toast.err.noUpstreamPush': 'Questo branch non ha ancora un branch upstream remoto associato, quindi Git non sa dove inviare. Clicca Push o Pubblica branch nel pannello per scegliere il branch remoto e impostare il tracciamento',
+        'toast.err.noUpstreamPull': 'Questo branch non ha un upstream configurato, quindi Git non sa da dove scaricare. Esegui prima Fetch, poi dal menu contestuale del branch usa Imposta upstream per collegare il branch remoto',
+        'toast.err.refNotFound': 'Branch, tag o commit non trovato. Potrebbe essere stato eliminato, rinominato o non ancora scaricato in locale. Clicca Fetch per aggiornare i riferimenti remoti, poi controlla il nome',
+        'toast.err.notRepo': 'Questa cartella non è più un repository Git valido (spostata, rinominata o eliminata). Riseleziona la cartella corretta nel selettore del repository',
+        'toast.err.indexLock': 'Un altro processo Git sta usando questo repository (file di blocco presente). Potrebbe essere un altro client Git o IDE al lavoro. Attendi qualche secondo e riprova, oppure chiudi il programma che usa il repository',
+        'toast.err.permissionLocal': 'File locali bloccati o senza permesso di scrittura, spesso perché aperti da editor, anteprima o antivirus. Chiudi i programmi che usano questi file e riprova',
+        'toast.err.commitEmpty': 'Non c’è nulla da committare (working tree pulito o modifiche non messe in stage). Per committare modifiche non in stage, aggiungi prima i file in Modifiche',
+        'toast.err.gitMissing': 'Impossibile avviare Git. Il computer che esegue DSH potrebbe non avere Git installato o nel PATH. Verifica che il comando git funzioni nel terminale di quella macchina, poi riprova',
+        'toast.err.undoFailed': 'Questa azione non può più essere annullata in sicurezza (voce di annullamento scaduta o file/branch modificati nel frattempo). Nulla è stato sovrascritto; controlla manualmente lo stato attuale',
+        'toast.err.generic': '{op} non completato: {reason}. Questo errore non è stato classificato automaticamente. Usa Copia dettagli per vedere il messaggio di errore completo',
+        'toast.op.pull': 'Pull',
+        'toast.op.push': 'Push',
+        'toast.op.fetch': 'Fetch',
+        'toast.op.merge': 'Merge',
+        'toast.op.rebase': 'Rebase',
+        'toast.op.checkout': 'Cambio branch',
+        'toast.op.commit': 'Commit',
+        'toast.op.branch': 'Operazione su branch',
+        'toast.op.stash': 'Stash',
+        'toast.op.cherryPick': 'Cherry-pick',
+        'toast.op.revert': 'Revert',
+        'toast.op.reset': 'Reset',
+        'toast.op.worktree': 'Operazione su worktree',
+        'toast.op.tag': 'Operazione su tag',
+        'toast.op.other': 'Comando Git',
+        'toast.fileOne': ' ({files})',
+        'toast.fileList': ' ({files})',
+        'toast.fileMany': ' ({files} e altri, {count} file in totale)',
+        'toast.act.pullThenPush': 'Prima pull poi push',
+        'toast.act.pullMerge': 'Pull (merge)',
+        'toast.act.copyDetail': 'Copia dettagli',
+        'toast.copiedDetail': 'Dettagli dell’errore copiati',
+        'toast.localCommitSaved': 'Commit locale salvato, ma push fallito. ',
         'status.loading': 'Lettura...',
         'status.busy': 'In corso...',
         'load.slow': 'Caricamento lento',
@@ -5871,6 +6411,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': 'Lokaal en remote zijn beide verdergegaan; fast-forward is onmogelijk. Gebruik pull (merge) of pull (rebase).',
         'error.pullConflict': 'Pull stopte door conflicten: los de conflictbestanden op onder "Wijzigingen" en commit daarna.',
         'error.pullDirty': 'Pull zou niet-gecommitte lokale wijzigingen overschrijven. Commit of stash ze eerst.',
+        'toast.err.network': 'Kan het remote-repository {remote} niet bereiken. Netwerk, proxy/VPN of een poort kan geblokkeerd zijn. Controleer je netwerk- en proxy-instellingen en probeer opnieuw; je lokale commits en wijzigingen blijven bewaard',
+        'toast.err.gitTimeout': 'Time-out bij het bereiken van het remote-repository {remote}. Het netwerk is mogelijk traag of de proxy instabiel. Controleer je netwerk/proxy-verbinding en probeer opnieuw; lokale gegevens zijn niet getroffen',
+        'toast.err.auth': 'Authenticatie bij remote {remote} mislukt. Wachtwoord, toegangstoken of SSH-sleutel is ongeldig/verlopen, of je account heeft geen toegang. Werk je opgeslagen inloggegevens bij, controleer de repositoryrechten en probeer opnieuw',
+        'toast.err.repoNotFound': 'Remote-repository {remote} niet gevonden. Mogelijk verplaatst, hernoemd of verwijderd, of je account heeft geen toegang. Controleer de remote-URL en je accountrechten',
+        'toast.err.pushRejected': 'Push geweigerd: de remote-branch heeft commits die je lokaal niet hebt. Haal eerst de remote-wijzigingen binnen met pull/merge en push daarna; vermijd force-push over de remote-geschiedenis',
+        'toast.err.pushProtected': 'Push door server geweigerd: de branch is mogelijk beveiligd (geen directe of geforceerde push) of geblokkeerd door regels/hooks. Push naar een eigen feature-branch en maak een merge/pull request; kopieer details voor de exacte regel',
+        'toast.err.pullDiverged': 'Lokale en remote-branch hebben elk nieuwe commits, fast-forward is niet mogelijk. Doe pull met merge (geschiedenis samenvoegen) of pull met rebase (je commits achteraan plaatsen) en push daarna',
+        'toast.err.mergeConflict': 'Bestandsconflicten tijdens samenvoegen of toepassen {files}. Open deze bestanden in Wijzigingen, los de <<<<<<<-markeringen op en commit; in het menu Meer staan ook annuleeropties',
+        'toast.err.rebaseConflict': 'Rebase gepauzeerd door conflicten {files}. Los deze bestanden op in Wijzigingen en commit om door te gaan, of kies Rebase afbreken in het menu Meer om terug te keren naar de vorige toestand',
+        'toast.err.dirtyOverwrite': 'Niet-gecommitte lokale wijzigingen {files} zouden worden overschreven. Commit ze eerst in Wijzigingen (of stash ze), en voer de bewerking daarna opnieuw uit',
+        'toast.err.untrackedOverwrite': 'Niet-gevolgde bestanden {files} zouden door deze bewerking worden overschreven. Maak eerst een back-up of verplaats deze bestanden, en probeer pas opnieuw als er niets verloren kan gaan',
+        'toast.err.unmergedInProgress': 'Een eerdere merge of rebase is nog niet afgerond (ongeloste conflicten of onafgewerkte stappen). Los de conflicten op in Wijzigingen en commit; om af te breken kies je Merge afbreken of Rebase afbreken in het menu Meer',
+        'toast.err.noUpstreamPush': 'Deze branch heeft nog geen gekoppelde remote upstream-branch, dus Git weet niet waarheen te pushen. Klik op Push of Branch publiceren in het paneel om een remote-branch te kiezen en tracking in te stellen',
+        'toast.err.noUpstreamPull': 'Voor deze branch is geen upstream-tracking ingesteld, dus Git weet niet waar vandaan te pullen. Klik eerst op Fetch en gebruik daarna via het rechtsklikmenu van de branch Upstream instellen',
+        'toast.err.refNotFound': 'Branch, tag of commit niet gevonden. Mogelijk verwijderd, hernoemd of nog niet lokaal opgehaald. Klik op Fetch om remote-referenties bij te werken en controleer daarna de naam',
+        'toast.err.notRepo': 'Deze map is geen geldige Git-repository meer (verplaatst, hernoemd of verwijderd). Selecteer de juiste repositorymap opnieuw in de repositorykiezer',
+        'toast.err.indexLock': 'Een ander Git-proces gebruikt deze repository (vergrendelbestand aanwezig). Een andere Git-client of IDE is mogelijk bezig. Wacht enkele seconden en probeer opnieuw, of sluit het programma dat de repository gebruikt',
+        'toast.err.permissionLocal': 'Lokale bestanden zijn vergrendeld of niet beschrijfbaar, vaak omdat editor, voorbeeld of antivirus ze geopend heeft. Sluit de programma’s die deze bestanden gebruiken en probeer opnieuw',
+        'toast.err.commitEmpty': 'Er zijn geen wijzigingen om te committen (werkmap is schoon of wijzigingen zijn niet gestaged). Om niet-gestagede wijzigingen te committen, stage eerst bestanden in Wijzigingen',
+        'toast.err.gitMissing': 'Git kon niet worden gestart. Op de machine waar DSH draait is Git mogelijk niet geïnstalleerd of niet in PATH. Zorg dat het git-commando daar in de terminal werkt en probeer daarna opnieuw',
+        'toast.err.undoFailed': 'Deze actie kan niet meer veilig ongedaan worden gemaakt (ongedaan-maakrecord verlopen of bestanden/branches sindsdien gewijzigd). Er is niets overschreven; controleer de huidige status handmatig',
+        'toast.err.generic': '{op} niet voltooid: {reason}. Deze fout kon niet automatisch worden ingedeeld. Gebruik Details kopiëren om de volledige foutmelding te bekijken',
+        'toast.op.pull': 'Pull',
+        'toast.op.push': 'Push',
+        'toast.op.fetch': 'Fetch',
+        'toast.op.merge': 'Merge',
+        'toast.op.rebase': 'Rebase',
+        'toast.op.checkout': 'Branch wisselen',
+        'toast.op.commit': 'Commit',
+        'toast.op.branch': 'Branch-actie',
+        'toast.op.stash': 'Stash',
+        'toast.op.cherryPick': 'Cherry-pick',
+        'toast.op.revert': 'Revert',
+        'toast.op.reset': 'Reset',
+        'toast.op.worktree': 'Worktree-actie',
+        'toast.op.tag': 'Tag-actie',
+        'toast.op.other': 'Git-opdracht',
+        'toast.fileOne': ' ({files})',
+        'toast.fileList': ' ({files})',
+        'toast.fileMany': ' ({files} e.a., {count} bestanden totaal)',
+        'toast.act.pullThenPush': 'Eerst pullen, dan pushen',
+        'toast.act.pullMerge': 'Pull (merge)',
+        'toast.act.copyDetail': 'Details kopiëren',
+        'toast.copiedDetail': 'Volledige foutdetails gekopieerd',
+        'toast.localCommitSaved': 'Je lokale commit is opgeslagen, maar het pushen is mislukt. ',
         'status.loading': 'Lezen...',
         'status.busy': 'Bezig...',
         'load.slow': 'Traag laden',
@@ -6316,6 +6901,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': 'Lokalna i zdalna gałąź rozeszły się; fast-forward jest niemożliwy. Użyj pull (merge) lub pull (rebase).',
         'error.pullConflict': 'Pull zatrzymał się na konfliktach: rozwiąż pliki konfliktów w „Zmianach” i zatwierdź zmiany.',
         'error.pullDirty': 'Pull nadpisałby niezatwierdzone zmiany lokalne. Najpierw je zatwierdź lub schowaj.',
+        'toast.err.network': 'Nie można połączyć się ze zdalnym repozytorium {remote}. Sieć, proxy/VPN lub port mogą być zablokowane. Sprawdź ustawienia sieci i proxy, a następnie spróbuj ponownie; lokalne commity i zmiany są bezpieczne',
+        'toast.err.gitTimeout': 'Przekroczono czas oczekiwania na połączenie ze zdalnym repozytorium {remote}. Zazwyczaj wina leży w wolnej sieci lub niestabilnym proxy. Sprawdź połączenie sieciowe/proxy i spróbuj ponownie; dane lokalne nie są zagrożone',
+        'toast.err.auth': 'Uwierzytelnianie w zdalnym repozytorium {remote} nie powiodło się. Hasło, token dostępu lub klucz SSH jest nieprawidłowy/wygasł albo konto nie ma uprawnień. Zaktualizuj zapisane poświadczenia, sprawdź uprawnienia do repozytorium i spróbuj ponownie',
+        'toast.err.repoNotFound': 'Nie znaleziono zdalnego repozytorium {remote}. Mogło zostać przeniesione, zmienić nazwę lub zostać usunięte albo Twoje konto nie ma dostępu. Sprawdź adres URL zdalnego repozytorium i uprawnienia konta',
+        'toast.err.pushRejected': 'Push odrzucony: zdalna gałąź zawiera commity, których nie masz lokalnie. Najpierw pobierz i scal zmiany zdalne (pull), a potem wykonaj push; unikaj wymuszonego push nadpisującego historię zdalną',
+        'toast.err.pushProtected': 'Serwer odrzucił push: gałąź może być chroniona (zakaz bezpośredniego lub wymuszonego push) albo zablokowana przez reguły/hooki repozytorium. Wypchnij na własną gałąź roboczą i utwórz pull/merge request; dokładną regułę zobaczysz po skopiowaniu szczegółów',
+        'toast.err.pullDiverged': 'Lokalna i zdalna gałąź mają własne nowe commity, więc fast-forward jest niemożliwy. Wykonaj pull z merge (zachowując historię scalenia) lub pull z rebase (przesuwając Twoje commity na koniec), a następnie push',
+        'toast.err.mergeConflict': 'Konflikty plików podczas scalania lub stosowania zmian {files}. Otwórz te pliki w sekcji Zmiany, rozwiąż znaczniki <<<<<<< i wykonaj commit; w menu Więcej znajdziesz też opcje przerwania',
+        'toast.err.rebaseConflict': 'Rebase wstrzymany z powodu konfliktów {files}. Rozwiąż konflikty w tych plikach w sekcji Zmiany i wykonaj commit, aby kontynuować, lub wybierz Przerwij rebase w menu Więcej, aby wrócić do stanu początkowego',
+        'toast.err.dirtyOverwrite': 'Niezacommitowane lokalne zmiany {files} zostałyby nadpisane. Najpierw zacommituj je w sekcji Zmiany (lub odłóż przez stash), a następnie ponownie wykonaj operację',
+        'toast.err.untrackedOverwrite': 'Nieśledzone pliki {files} zostaną nadpisane przez tę operację. Najpierw zrób kopię zapasową lub przenieś te pliki i dopiero po upewnieniu się, że nic nie zginie, spróbuj ponownie',
+        'toast.err.unmergedInProgress': 'Poprzednie scalanie lub rebase nie zostało jeszcze zakończone (nierozwiązane konflikty lub niedokończone kroki). Rozwiąż konflikty w sekcji Zmiany i zacommituj; aby porzucić, wybierz Przerwij merge lub Przerwij rebase w menu Więcej',
+        'toast.err.noUpstreamPush': 'Ta gałąź nie ma jeszcze powiązanej zdalnej gałęzi nadrzędnej (upstream), więc Git nie wie, dokąd wypchnąć. Kliknij Push lub Opublikuj gałąź w panelu, aby wybrać zdalną gałąź i ustawić śledzenie',
+        'toast.err.noUpstreamPull': 'Dla tej gałęzi nie ustawiono śledzenia upstream, więc Git nie wie, skąd pobrać zmiany. Kliknij najpierw Fetch, a następnie w menu kontekstowym gałęzi użyj Ustaw upstream, aby powiązać zdalną gałąź',
+        'toast.err.refNotFound': 'Nie znaleziono wskazanej gałęzi, tagu lub commita. Mógł zostać usunięty, zmienić nazwę lub nie zostać jeszcze pobrany lokalnie. Kliknij Fetch, aby zaktualizować referencje zdalne, a potem sprawdź nazwę',
+        'toast.err.notRepo': 'Ten folder nie jest już prawidłowym repozytorium Git (przeniesiony, zmieniony nazwę lub usunięty). Wybierz ponownie właściwy folder repozytorium w selektorze repozytoriów',
+        'toast.err.indexLock': 'Inny proces Git używa tego repozytorium (istnieje plik blokady). Może to być inny klient Git lub IDE. Poczekaj kilka sekund i spróbuj ponownie albo zamknij program korzystający z repozytorium',
+        'toast.err.permissionLocal': 'Lokalne pliki są zablokowane lub brak uprawnień do zapisu — często otwiera je edytor, podgląd lub program antywirusowy. Zamknij programy używające tych plików i spróbuj ponownie',
+        'toast.err.commitEmpty': 'Brak zmian do commitowania (drzewo robocze jest czyste lub zmiany nie są w stagingu). Aby zacommitować niezaindeksowane zmiany, najpierw dodaj pliki do stagingu w sekcji Zmiany',
+        'toast.err.gitMissing': 'Nie można uruchomić programu Git. Na komputerze z DSH Git może nie być zainstalowany lub nie ma go w PATH. Upewnij się, że polecenie git działa w terminalu tego komputera, a następnie spróbuj ponownie',
+        'toast.err.undoFailed': 'Tej operacji nie można już bezpiecznie cofnąć (wpis cofania wygasł lub pliki/gałęzie zmieniły się po operacji). Nic nie zostało nadpisane; sprawdź ręcznie bieżący stan',
+        'toast.err.generic': '{op} nie zostało ukończone: {reason}. Ten błąd nie został automatycznie sklasyfikowany. Użyj Kopiuj szczegóły, aby zobaczyć pełną treść błędu',
+        'toast.op.pull': 'Pull',
+        'toast.op.push': 'Push',
+        'toast.op.fetch': 'Fetch',
+        'toast.op.merge': 'Scalanie',
+        'toast.op.rebase': 'Rebase',
+        'toast.op.checkout': 'Przełączanie gałęzi',
+        'toast.op.commit': 'Commit',
+        'toast.op.branch': 'Operacja na gałęzi',
+        'toast.op.stash': 'Stash',
+        'toast.op.cherryPick': 'Cherry-pick',
+        'toast.op.revert': 'Revert',
+        'toast.op.reset': 'Reset',
+        'toast.op.worktree': 'Operacja na worktree',
+        'toast.op.tag': 'Operacja na tagu',
+        'toast.op.other': 'Polecenie Git',
+        'toast.fileOne': ' ({files})',
+        'toast.fileList': ' ({files})',
+        'toast.fileMany': ' ({files} i inne, łącznie {count} plików)',
+        'toast.act.pullThenPush': 'Najpierw pull, potem push',
+        'toast.act.pullMerge': 'Pull (merge)',
+        'toast.act.copyDetail': 'Kopiuj szczegóły',
+        'toast.copiedDetail': 'Skopiowano szczegóły błędu',
+        'toast.localCommitSaved': 'Twój lokalny commit został zapisany, ale push się nie powiódł. ',
         'status.loading': 'Wczytywanie...',
         'status.busy': 'Praca...',
         'load.slow': 'Wolne ładowanie',
@@ -6761,6 +7391,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': 'Lokalt och fjärr har båda flyttats; fast-forward är omöjligt. Använd pull (merge) eller pull (rebase).',
         'error.pullConflict': 'Pull stoppade på konflikter: lös konfliktfilerna under "Ändringar" och commit:a.',
         'error.pullDirty': 'Pull skulle skriva över lokala ej commit:ade ändringar. Commit:a eller stash:a dem först.',
+        'toast.err.network': 'Kan inte nå fjärrarkivet {remote}. Nätverket, proxy/VPN eller en port kan vara blockerad. Kontrollera nätverks- och proxyinställningarna och försök igen; dina lokala commits och ändringar påverkas inte',
+        'toast.err.gitTimeout': 'Tidsgränsen uppnåddes vid kontakt med fjärrarkivet {remote}. Nätverket kan vara långsamt eller proxyn instabil. Kontrollera nätverks-/proxyanslutningen och försök igen; lokala data påverkas inte',
+        'toast.err.auth': 'Autentisering mot fjärrarkivet {remote} misslyckades. Lösenord, åtkomsttoken eller SSH-nyckel kan vara ogiltig/utgången, eller saknar konto behörighet. Uppdatera sparade inloggningsuppgifter, kontrollera arkivbehörighet och försök igen',
+        'toast.err.repoNotFound': 'Fjärrarkivet {remote} hittades inte. Det kan ha flyttats, bytt namn eller raderats, eller saknar ditt konto behörighet. Kontrollera fjärr-URL:en och kontobehörigheten',
+        'toast.err.pushRejected': 'Push avvisades: fjärrgrenen har commits som du inte har lokalt. Hämta och slå samman fjärrändringarna (pull) först och pusha därefter; undvik force-push som skriver över fjärrhistoriken',
+        'toast.err.pushProtected': 'Servern avvisade push: grenen kan vara skyddad (förbud mot direkt- eller force-push) eller blockerad av regler/hooks. Pusha till en egen funktionsgren och skapa en pull/merge request; kopiera detaljer för att se exakt regel',
+        'toast.err.pullDiverged': 'Lokal och fjärrgren har båda nya commits, så fast-forward är inte möjligt. Gör pull med merge (behåll merge-historik) eller pull med rebase (lägg dina commits sist) och pusha sedan',
+        'toast.err.mergeConflict': 'Filkonflikter vid sammanslagning eller applicering {files}. Öppna filerna under Ändringar, lös <<<<<<<-markeringarna och gör commit; menyn Mer har även alternativ för att avbryta',
+        'toast.err.rebaseConflict': 'Rebase pausad på grund av konflikter {files}. Lös konflikterna i dessa filer under Ändringar och gör commit för att fortsätta, eller välj Avbryt rebase i menyn Mer för att återgå till ursprungstillståndet',
+        'toast.err.dirtyOverwrite': 'Ej commitade lokala ändringar {files} skulle skrivas över. Gör först commit på dem i Ändringar (eller lägg dem i stash), och kör sedan åtgärden igen',
+        'toast.err.untrackedOverwrite': 'Ospårade filer {files} skulle skrivas över av den här åtgärden. Säkerhetskopiera eller flytta först filerna och försök igen först när inget kan gå förlorat',
+        'toast.err.unmergedInProgress': 'En tidigare merge eller rebase är inte färdig (olösta konflikter eller ofullständiga steg). Lös konflikterna under Ändringar och gör commit; för att avbryta välj Avbryt merge eller Avbryt rebase i menyn Mer',
+        'toast.err.noUpstreamPush': 'Denna gren har ännu ingen kopplad fjärr-upstream-gren, så Git vet inte vart push ska göras. Klicka på Push eller Publicera gren i panelen för att välja fjärrgren och ställa in spårning',
+        'toast.err.noUpstreamPull': 'Denna gren har ingen upstream-spårning inställd, så Git vet inte varifrån pull ska hämta. Klicka först på Fetch och använd sedan grenens högerklicksmeny Ställ in upstream för att koppla fjärrgrenen',
+        'toast.err.refNotFound': 'Grenen, taggen eller committen hittades inte. Den kan vara raderad, omdöpt eller ännu inte hämtad lokalt. Klicka på Fetch för att uppdatera fjärrreferenser och kontrollera sedan namnet',
+        'toast.err.notRepo': 'Mappen är inte längre ett giltigt Git-arkiv (flyttad, omdöpt eller raderad). Välj rätt arkivmapp igen i arkivväljaren',
+        'toast.err.indexLock': 'En annan Git-process använder detta arkiv (låsfil finns). Ett annat Git-verktyg eller en IDE kan arbeta på det. Vänta några sekunder och försök igen, eller stäng programmet som använder arkivet',
+        'toast.err.permissionLocal': 'Lokala filer är låsta eller saknar skrivbehörighet, ofta för att en editor, förhandsvisning eller antivirusprogram har dem öppna. Stäng programmen som använder filerna och försök igen',
+        'toast.err.commitEmpty': 'Det finns inga ändringar att committa (arbetsträdet är rent eller ändringarna är inte stagade). För att committa ostagade ändringar, stagea filer först under Ändringar',
+        'toast.err.gitMissing': 'Git-programmet kunde inte startas. Datorn som kör DSH har kanske inte Git installerat eller i PATH. Kontrollera att git-kommandot fungerar i terminalen på den datorn och försök sedan igen',
+        'toast.err.undoFailed': 'Åtgärden kan inte längre ångras säkert (ångra-posten har gått ut eller filer/grenar ändrades efteråt). Inget skrevs över; kontrollera nuvarande tillstånd manuellt',
+        'toast.err.generic': '{op} slutfördes inte: {reason}. Det här felet kunde inte klassificeras automatiskt. Använd Kopiera detaljer för att se hela felutskriften',
+        'toast.op.pull': 'Pull',
+        'toast.op.push': 'Push',
+        'toast.op.fetch': 'Fetch',
+        'toast.op.merge': 'Merge',
+        'toast.op.rebase': 'Rebase',
+        'toast.op.checkout': 'Grenbyte',
+        'toast.op.commit': 'Commit',
+        'toast.op.branch': 'Grenåtgärd',
+        'toast.op.stash': 'Stash',
+        'toast.op.cherryPick': 'Cherry-pick',
+        'toast.op.revert': 'Revert',
+        'toast.op.reset': 'Återställning',
+        'toast.op.worktree': 'Worktree-åtgärd',
+        'toast.op.tag': 'Taggåtgärd',
+        'toast.op.other': 'Git-kommando',
+        'toast.fileOne': ' ({files})',
+        'toast.fileList': ' ({files})',
+        'toast.fileMany': ' ({files} m.fl., {count} filer totalt)',
+        'toast.act.pullThenPush': 'Pulla först, pusha sedan',
+        'toast.act.pullMerge': 'Pull (merge)',
+        'toast.act.copyDetail': 'Kopiera detaljer',
+        'toast.copiedDetail': 'Feldetaljer kopierade',
+        'toast.localCommitSaved': 'Din lokala commit sparades, men push misslyckades. ',
         'status.loading': 'Läser...',
         'status.busy': 'Arbetar...',
         'load.slow': 'Långsam laddning',
@@ -7206,6 +7881,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': 'Yerel ve uzak dal ikisi de ilerledi; fast-forward mümkün değil. Pull (merge) veya pull (rebase) kullanın.',
         'error.pullConflict': 'Pull çakışmalarda durdu: "Değişiklikler" altında çakışan dosyaları çözüp commit\'leyin.',
         'error.pullDirty': 'Pull, commit\'lenmemiş yerel değişikliklerin üzerine yazar. Önce commit\'leyin veya stash\'leyin.',
+        'toast.err.network': 'Uzak depoya {remote} ulaşılamıyor. Ağ, proxy/VPN veya bir port engellenmiş olabilir. Ağ ve proxy ayarlarını kontrol edip yeniden deneyin; yerel commitleriniz ve değişiklikleriniz etkilenmez',
+        'toast.err.gitTimeout': 'Uzak depoya {remote} bağlanırken zaman aşımına uğrandı. Ağ yavaş veya proxy kararsız olabilir. Ağ/proxy bağlantısını kontrol edip yeniden deneyin; yerel veriler etkilenmez',
+        'toast.err.auth': 'Uzak depoda {remote} kimlik doğrulama başarısız. Parola, erişim belirteci veya SSH anahtarı geçersiz/süresi dolmuş olabilir ya da hesabın yetkisi yok. Kayıtlı kimlik bilgilerini güncelleyin, depo iznini doğrulayın ve yeniden deneyin',
+        'toast.err.repoNotFound': 'Uzak depo {remote} bulunamadı. Taşınmış, yeniden adlandırılmış veya silinmiş olabilir ya da hesabınızın görüntüleme izni yok. Uzak URL adresini ve hesap izinlerini kontrol edin',
+        'toast.err.pushRejected': 'Push reddedildi: uzak dalda sizde olmayan yeni commitler var. Önce uzak değişiklikleri pull ile çekip birleştirin, sonra pushlayın; uzak geçmişi ezmeyen (force olmayan) yöntemi tercih edin',
+        'toast.err.pushProtected': 'Sunucu pushu reddetti: dal korunuyor (doğrudan veya force push yasak) ya da depo kuralları/hookları tarafından engellenmiş olabilir. Bir özellik dalına pushlayıp birleştirme isteği açın; tam kuralı görmek için ayrıntıları kopyalayın',
+        'toast.err.pullDiverged': 'Yerel ve uzak dalların ikisinde de yeni commitler var, fast-forward mümkün değil. Pull ile birleştirerek (merge geçmişini koruyarak) veya pull --rebase ile (commitlerinizi sona alarak) çekip sonra pushlayın',
+        'toast.err.mergeConflict': 'Birleştirme veya uygulama sırasında dosya çakışmaları oluştu {files}. Değişiklikler bölümünde bu dosyaları tek tek açıp <<<<<<< işaretlerini çözün ve commit atın; iptal seçenekleri için Daha fazla menüsüne bakın',
+        'toast.err.rebaseConflict': 'Rebase çakışmalar nedeniyle duraklatıldı {files}. Değişiklikler bölümünde bu dosyaları çözüp commit atarak devam edebilir veya önceki duruma dönmek için Daha fazla menüsünden Rebase iptal öğesini seçebilirsiniz',
+        'toast.err.dirtyOverwrite': 'Commitlenmemiş yerel değişiklikler {files} üzerine yazılabilir. Önce Değişiklikler bölümünde commit atın (veya stash ile saklayın), sonra işlemi yeniden çalıştırın',
+        'toast.err.untrackedOverwrite': 'İzlenmeyen dosyalar {files} bu işlemle üzerine yazılacak. Önce bu dosyaları yedekleyin veya taşıyın, içerik kaybolmayacağından emin olunca yeniden deneyin',
+        'toast.err.unmergedInProgress': 'Önceki merge veya rebase henüz tamamlanmadı (çözülmemiş çakışmalar veya yarım kalan adımlar var). Önce Değişikliklerdeki çakışmaları çözüp commit atın; vazgeçmek isterseniz Daha fazla menüsünden Merge iptal veya Rebase iptal seçin',
+        'toast.err.noUpstreamPush': 'Bu dalın henüz bağlı bir uzak üst dalı (upstream) yok, bu yüzden Git nereye pushlanacağını bilmiyor. Uzak dalı seçmek ve izlemeyi ayarlamak için paneldeki Push veya Dalı yayınla düğmesine tıklayın',
+        'toast.err.noUpstreamPull': 'Bu dal için upstream izlemesi ayarlanmamış, Git nereden çekeceğini bilmiyor. Önce Fetch ile uzak listeyi çekin, sonra dalın sağ tık menüsünden Upstream ayarla ile ilgili uzak dalı bağlayın',
+        'toast.err.refNotFound': 'Belirtilen dal, etiket veya commit bulunamadı. Silinmiş, yeniden adlandırılmış veya henüz yerel olarak çekilmemiş olabilir. Uzak başvuruları güncellemek için önce Fetch düğmesine tıklayın, sonra adı kontrol edin',
+        'toast.err.notRepo': 'Bu klasör artık geçerli bir Git deposu değil (taşınmış, yeniden adlandırılmış veya silinmiş). Depo seçiciden doğru depo klasörünü yeniden seçin',
+        'toast.err.indexLock': 'Başka bir Git işlemi bu depoyu kullanıyor (kilit dosyası var). Başka bir Git istemcisi veya IDE çalışıyor olabilir. Birkaç saniye bekleyip yeniden deneyin veya depoyu kullanan programı kapatın',
+        'toast.err.permissionLocal': 'Yerel dosyalar kilitli veya yazma izni yok; genellikle editör, önizleme penceresi veya antivirüs açık tutuyordur. Bu dosyaları kullanan programları kapatıp yeniden deneyin',
+        'toast.err.commitEmpty': 'Commitlenecek değişiklik yok (çalışma ağacı temiz veya değişiklikler stage edilmemiş). Stage edilmemiş değişiklikleri commitlemek için önce Değişiklikler bölümünden dosyaları stage edin',
+        'toast.err.gitMissing': 'Git programı başlatılamadı. DSH çalıştıran makinede Git kurulu olmayabilir veya PATH içinde olmayabilir. Önce o makinede git komutunun terminalde çalıştığını doğrulayın, sonra yeniden deneyin',
+        'toast.err.undoFailed': 'Bu işlem artık güvenle geri alınamaz (geri alma kaydı süresi dolmuş veya dosyalar/dallar işlemden sonra değişmiş). Yeni değişiklikler ezilmemesi için geri alma yapılmadı; mevcut durumu elle kontrol edin',
+        'toast.err.generic': '{op} tamamlanamadı: {reason}. Bu hata otomatik olarak sınıflandırılamadı. Tam hata çıktısını görmek için Ayrıntıları kopyala öğesini kullanın',
+        'toast.op.pull': 'Pull',
+        'toast.op.push': 'Push',
+        'toast.op.fetch': 'Fetch',
+        'toast.op.merge': 'Birleştirme',
+        'toast.op.rebase': 'Rebase',
+        'toast.op.checkout': 'Dal değiştirme',
+        'toast.op.commit': 'Commit',
+        'toast.op.branch': 'Dal işlemi',
+        'toast.op.stash': 'Stash',
+        'toast.op.cherryPick': 'Cherry-pick',
+        'toast.op.revert': 'Revert',
+        'toast.op.reset': 'Sıfırlama',
+        'toast.op.worktree': 'Worktree işlemi',
+        'toast.op.tag': 'Etiket işlemi',
+        'toast.op.other': 'Git komutu',
+        'toast.fileOne': ' ({files})',
+        'toast.fileList': ' ({files})',
+        'toast.fileMany': ' ({files} vb., toplam {count} dosya)',
+        'toast.act.pullThenPush': 'Önce pull sonra push',
+        'toast.act.pullMerge': 'Pull (merge)',
+        'toast.act.copyDetail': 'Ayrıntıları kopyala',
+        'toast.copiedDetail': 'Tam hata ayrıntıları kopyalandı',
+        'toast.localCommitSaved': 'Yerel commitiniz kaydedildi ancak push başarısız oldu. ',
         'status.loading': 'Okunuyor...',
         'status.busy': 'Çalışıyor...',
         'load.slow': 'Yavaş yükleme',
@@ -7651,6 +8371,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': 'Lokal dan remote sama-sama maju; fast-forward tidak mungkin. Gunakan pull (merge) atau pull (rebase).',
         'error.pullConflict': 'Pull berhenti karena konflik: selesaikan file konflik di "Perubahan", lalu commit.',
         'error.pullDirty': 'Pull akan menimpa perubahan lokal yang belum di-commit. Commit atau stash dulu.',
+        'toast.err.network': 'Tidak dapat terhubung ke repositori jarak jauh {remote}. Jaringan, proxy/VPN, atau port mungkin terblokir. Periksa pengaturan jaringan dan proxy lalu coba lagi; commit dan perubahan lokal Anda tidak terpengaruh',
+        'toast.err.gitTimeout': 'Waktu habis saat menghubungi repositori jarak jauh {remote}. Biasanya karena jaringan lambat, proxy tidak stabil, atau respons remote lambat. Periksa koneksi jaringan/proxy lalu coba lagi; data lokal tetap aman',
+        'toast.err.auth': 'Autentikasi ke repositori jarak jauh {remote} gagal. Kata sandi, token akses, atau kunci SSH tidak valid/kedaluwarsa, atau akun tidak punya izin. Perbarui kredensial yang tersimpan, pastikan izin repositori, lalu coba lagi',
+        'toast.err.repoNotFound': 'Repositori jarak jauh {remote} tidak ditemukan. Mungkin sudah dipindah, diganti nama, atau dihapus, atau akun Anda tidak punya izin. Periksa URL remote dan izin akun Anda',
+        'toast.err.pushRejected': 'Push ditolak: branch remote memiliki commit baru yang belum ada di lokal. Tarik dan gabungkan (pull/merge) perubahan remote dulu baru push; hindari force-push yang menimpa riwayat remote',
+        'toast.err.pushProtected': 'Push ditolak server: branch mungkin dilindungi (push langsung atau force-push dilarang) atau diblokir aturan/hook repositori. Push ke branch fitur lalu buat merge/pull request; salin detail untuk melihat aturan pastinya',
+        'toast.err.pullDiverged': 'Branch lokal dan remote masing-masing punya commit baru sehingga fast-forward tidak bisa dilakukan. Lakukan pull dengan merge (mencatat penggabungan) atau pull dengan rebase (menaruh commit lokal di belakang), lalu push',
+        'toast.err.mergeConflict': 'Terjadi konflik file saat merge atau penerapan perubahan {files}. Buka file-file ini satu per satu di Perubahan, selesaikan penanda <<<<<<< lalu commit; menu Lainnya juga memiliki opsi untuk membatalkan',
+        'toast.err.rebaseConflict': 'Rebase dijeda karena konflik {files}. Selesaikan file-file ini di Perubahan lalu commit untuk melanjutkan, atau pilih Batalkan rebase di menu Lainnya untuk kembali ke keadaan semula',
+        'toast.err.dirtyOverwrite': 'Perubahan lokal yang belum di-commit {files} akan tertimpa. Commit dulu di Perubahan (atau stash), baru jalankan ulang operasi tersebut',
+        'toast.err.untrackedOverwrite': 'File yang belum dilacak {files} akan ditimpa oleh operasi ini. Cadangkan atau pindahkan dulu file-file ini, lalu coba lagi setelah yakin tidak ada isi yang hilang',
+        'toast.err.unmergedInProgress': 'Merge atau rebase sebelumnya belum selesai (masih ada konflik belum terselesaikan atau langkah belum rampung). Selesaikan konflik di Perubahan lalu commit; untuk membatalkan pilih Batalkan merge atau Batalkan rebase di menu Lainnya',
+        'toast.err.noUpstreamPush': 'Branch ini belum terhubung ke branch upstream remote, jadi Git tidak tahu mau push ke mana. Klik Push atau Publikasikan branch di panel untuk memilih branch remote dan mengatur pelacakan',
+        'toast.err.noUpstreamPull': 'Branch ini belum diatur upstream-nya, jadi Git tidak tahu harus menarik dari mana. Klik Fetch dulu, lalu lewat menu klik kanan branch gunakan Atur upstream untuk menghubungkan branch remote yang sesuai',
+        'toast.err.refNotFound': 'Branch, tag, atau commit yang dituju tidak ditemukan. Mungkin sudah dihapus, diganti nama, atau belum disinkronkan ke lokal. Klik Fetch untuk memperbarui referensi remote, lalu periksa namanya',
+        'toast.err.notRepo': 'Folder ini sudah bukan repositori Git yang valid (mungkin dipindah, diganti nama, atau dihapus). Pilih ulang folder repositori yang benar di pemilih repositori',
+        'toast.err.indexLock': 'Repositori sedang dipakai proses Git lain (ada file lock). Bisa jadi klien Git lain atau IDE sedang bekerja. Tunggu beberapa detik lalu coba lagi, atau tutup program yang memakai repositori',
+        'toast.err.permissionLocal': 'File lokal terkunci atau tidak punya izin tulis, biasanya karena dibuka editor, pratinjau, atau antivirus. Tutup program yang sedang memakai file-file tersebut lalu coba lagi',
+        'toast.err.commitEmpty': 'Tidak ada perubahan yang bisa di-commit (working tree bersih atau perubahan belum di-stage). Untuk commit perubahan yang belum di-stage, stage file dulu di Perubahan',
+        'toast.err.gitMissing': 'Program Git tidak bisa dijalankan. Mesin yang menjalankan DSH mungkin belum memasang Git atau Git tidak ada di PATH. Pastikan perintah git berjalan di terminal mesin itu, lalu coba lagi',
+        'toast.err.undoFailed': 'Tindakan ini tidak bisa lagi dibatalkan dengan aman (catatan undo kedaluwarsa atau file/branch sudah berubah sejak operasi). Tidak ada yang ditimpa; periksa kondisi saat ini secara manual',
+        'toast.err.generic': '{op} tidak selesai: {reason}. Error ini tidak dikenali secara otomatis. Klik Salin detail untuk melihat pesan error lengkap',
+        'toast.op.pull': 'Pull',
+        'toast.op.push': 'Push',
+        'toast.op.fetch': 'Fetch',
+        'toast.op.merge': 'Merge',
+        'toast.op.rebase': 'Rebase',
+        'toast.op.checkout': 'Pindah branch',
+        'toast.op.commit': 'Commit',
+        'toast.op.branch': 'Operasi branch',
+        'toast.op.stash': 'Stash',
+        'toast.op.cherryPick': 'Cherry-pick',
+        'toast.op.revert': 'Revert',
+        'toast.op.reset': 'Reset',
+        'toast.op.worktree': 'Operasi worktree',
+        'toast.op.tag': 'Operasi tag',
+        'toast.op.other': 'Perintah Git',
+        'toast.fileOne': ' ({files})',
+        'toast.fileList': ' ({files})',
+        'toast.fileMany': ' ({files} dll., total {count} file)',
+        'toast.act.pullThenPush': 'Pull dulu lalu push',
+        'toast.act.pullMerge': 'Pull (merge)',
+        'toast.act.copyDetail': 'Salin detail',
+        'toast.copiedDetail': 'Detail error lengkap disalin',
+        'toast.localCommitSaved': 'Commit lokal Anda sudah tersimpan, tetapi push setelahnya gagal. ',
         'status.loading': 'Membaca...',
         'status.busy': 'Bekerja...',
         'load.slow': 'Pemuatan lambat',
@@ -8096,6 +8861,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': 'Local và remote đều đã tiến lên; không thể fast-forward. Dùng pull (merge) hoặc pull (rebase).',
         'error.pullConflict': 'Pull dừng do xung đột: giải quyết các tệp xung đột trong "Thay đổi" rồi commit.',
         'error.pullDirty': 'Pull sẽ ghi đè thay đổi local chưa commit. Hãy commit hoặc stash trước.',
+        'toast.err.network': 'Không thể kết nối tới kho lưu trữ từ xa {remote}. Có thể mạng bị chặn, proxy/VPN chưa hoạt động hoặc cổng bị chặn. Hãy kiểm tra cài đặt mạng và proxy rồi thử lại; các commit và thay đổi cục bộ không bị ảnh hưởng',
+        'toast.err.gitTimeout': 'Hết thời gian chờ khi kết nối tới kho từ xa {remote}. Thường do mạng chậm, proxy không ổn định hoặc máy chủ phản hồi chậm. Hãy kiểm tra kết nối mạng/proxy rồi thử lại; dữ liệu cục bộ không bị ảnh hưởng',
+        'toast.err.auth': 'Xác thực với kho từ xa {remote} thất bại. Mật khẩu, token truy cập hoặc khóa SSH không hợp lệ/hết hạn, hoặc tài khoản không có quyền. Hãy cập nhật thông tin đăng nhập đã lưu, kiểm tra quyền truy cập kho rồi thử lại',
+        'toast.err.repoNotFound': 'Không tìm thấy kho từ xa {remote}. Kho có thể đã được chuyển, đổi tên, xóa, hoặc tài khoản của bạn không có quyền xem. Hãy kiểm tra URL remote và quyền tài khoản',
+        'toast.err.pushRejected': 'Push bị từ chối: nhánh từ xa có các commit mới mà bạn chưa có ở local. Hãy pull và merge thay đổi từ xa trước rồi mới push; tránh force-push ghi đè lịch sử từ xa',
+        'toast.err.pushProtected': 'Máy chủ từ chối push: nhánh có thể đang được bảo vệ (cấm push trực tiếp hoặc force push) hoặc bị chặn bởi quy tắc/hook của kho. Hãy push lên nhánh tính năng của bạn rồi tạo merge/pull request; bấm Sao chép chi tiết để xem quy tắc cụ thể',
+        'toast.err.pullDiverged': 'Nhánh local và nhánh từ xa đều có commit mới riêng nên không thể fast-forward. Hãy pull bằng merge (giữ lịch sử merge) hoặc pull bằng rebase (đưa commit local lên sau), rồi mới push',
+        'toast.err.mergeConflict': 'Xung đột tệp khi merge hoặc áp dụng thay đổi {files}. Hãy mở từng tệp trong mục Thay đổi, xử lý các dấu xung đột <<<<<<< rồi commit; nếu muốn hủy bỏ, xem mục hủy tương ứng trong menu Thêm',
+        'toast.err.rebaseConflict': 'Rebase bị tạm dừng do xung đột {files}. Hãy xử lý xung đột ở các tệp này trong mục Thay đổi rồi commit để tiếp tục, hoặc chọn Hủy rebase trong menu Thêm để quay lại trạng thái ban đầu',
+        'toast.err.dirtyOverwrite': 'Các sửa đổi cục bộ chưa commit {files} sẽ bị ghi đè. Hãy commit chúng trong mục Thay đổi trước (hoặc stash), rồi chạy lại thao tác vừa thực hiện',
+        'toast.err.untrackedOverwrite': 'Các tệp chưa được theo dõi {files} sẽ bị thao tác này ghi đè. Hãy sao lưu hoặc di chuyển các tệp đó trước, chắc chắn không mất nội dung rồi thử lại',
+        'toast.err.unmergedInProgress': 'Lần merge hoặc rebase trước chưa hoàn tất (còn xung đột chưa xử lý hoặc bước chưa kết thúc). Hãy xử lý hết xung đột trong mục Thay đổi rồi commit; nếu muốn bỏ, chọn Hủy merge hoặc Hủy rebase trong menu Thêm',
+        'toast.err.noUpstreamPush': 'Nhánh hiện tại chưa liên kết nhánh upstream từ xa nên Git không biết sẽ push lên đâu. Hãy bấm Push hoặc Xuất bản nhánh trên bảng để chọn nhánh từ xa và thiết lập theo dõi',
+        'toast.err.noUpstreamPull': 'Nhánh hiện tại chưa thiết lập upstream nên Git không biết lấy từ đâu về. Hãy bấm Fetch trước, rồi dùng menu chuột phải của nhánh chọn Đặt upstream để liên kết nhánh từ xa tương ứng',
+        'toast.err.refNotFound': 'Không tìm thấy nhánh, tag hoặc commit được chỉ định. Có thể đã bị xóa, đổi tên hoặc chưa đồng bộ về local. Hãy bấm Fetch để cập nhật thông tin từ xa rồi kiểm tra lại tên',
+        'toast.err.notRepo': 'Thư mục hiện tại không còn là kho Git hợp lệ (có thể đã bị di chuyển, đổi tên hoặc xóa). Hãy chọn lại thư mục kho đúng trong bộ chọn kho',
+        'toast.err.indexLock': 'Kho đang được một tiến trình Git khác sử dụng (có tệp khóa). Có thể một trình khách Git hoặc IDE khác đang thao tác. Hãy đợi vài giây rồi thử lại, hoặc đóng chương trình đang dùng kho',
+        'toast.err.permissionLocal': 'Tệp cục bộ đang bị khóa hoặc không có quyền ghi, thường do trình soạn thảo, cửa sổ xem trước hoặc phần mềm diệt virus đang mở. Hãy đóng các chương trình đang dùng các tệp này rồi thử lại',
+        'toast.err.commitEmpty': 'Không có thay đổi nào để commit (working tree đã sạch hoặc thay đổi chưa được stage). Nếu muốn commit sửa đổi chưa stage, hãy stage tệp trong mục Thay đổi trước',
+        'toast.err.gitMissing': 'Không thể khởi động chương trình Git. Máy chạy DSH có thể chưa cài Git hoặc Git chưa nằm trong PATH. Hãy đảm bảo lệnh git chạy được trong terminal trên máy đó rồi thử lại',
+        'toast.err.undoFailed': 'Thao tác này không thể hoàn tác an toàn nữa (bản ghi hoàn tác đã hết hạn hoặc tệp/nhánh đã bị thay đổi sau thao tác). Không có dữ liệu nào bị ghi đè; hãy kiểm tra thủ công trạng thái hiện tại',
+        'toast.err.generic': '{op} chưa hoàn tất: {reason}. Lỗi này chưa được phân loại tự động. Hãy bấm Sao chép chi tiết để xem toàn bộ nội dung báo lỗi',
+        'toast.op.pull': 'Pull',
+        'toast.op.push': 'Push',
+        'toast.op.fetch': 'Fetch',
+        'toast.op.merge': 'Merge',
+        'toast.op.rebase': 'Rebase',
+        'toast.op.checkout': 'Chuyển nhánh',
+        'toast.op.commit': 'Commit',
+        'toast.op.branch': 'Thao tác nhánh',
+        'toast.op.stash': 'Stash',
+        'toast.op.cherryPick': 'Cherry-pick',
+        'toast.op.revert': 'Revert',
+        'toast.op.reset': 'Đặt lại',
+        'toast.op.worktree': 'Thao tác worktree',
+        'toast.op.tag': 'Thao tác tag',
+        'toast.op.other': 'Lệnh Git',
+        'toast.fileOne': ' ({files})',
+        'toast.fileList': ' ({files})',
+        'toast.fileMany': ' ({files} và các tệp khác, tổng {count} tệp)',
+        'toast.act.pullThenPush': 'Pull rồi push',
+        'toast.act.pullMerge': 'Pull (merge)',
+        'toast.act.copyDetail': 'Sao chép chi tiết',
+        'toast.copiedDetail': 'Đã sao chép chi tiết lỗi đầy đủ',
+        'toast.localCommitSaved': 'Commit cục bộ của bạn đã được lưu, chỉ có bước push sau đó thất bại. ',
         'status.loading': 'Đang đọc...',
         'status.busy': 'Đang xử lý...',
         'load.slow': 'Tải chậm',
@@ -8541,6 +9351,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': 'تقدّم الفرعان المحلي والبعيد؛ لا يمكن fast-forward. استخدم pull (merge) أو pull (rebase).',
         'error.pullConflict': 'توقف pull بسبب تعارضات: حلّ ملفات التعارض في "التغييرات" ثم commit.',
         'error.pullDirty': 'سيؤدي pull إلى الكتابة فوق تغييرات محلية غير مثبتة. ثبّتها أو خزّنها أولًا.',
+        'toast.err.network': 'تعذّر الاتصال بالمستودع البعيد {remote}. قد تكون الشبكة غير متصلة أو بروكسي/VPN غير فعّال أو المنفذ محظورًا. تحقّق من إعدادات الشبكة والبروكسي ثم أعد المحاولة؛ التزاماتك وتغييراتك المحلية لن تتأثر',
+        'toast.err.gitTimeout': 'انتهت مهلة الاتصال بالمستودع البعيد {remote}. غالبًا بسبب بطء الشبكة أو عدم استقرار البروكسي أو بطء استجابة الخادم. تحقّق من اتصال الشبكة/البروكسي ثم أعد المحاولة؛ بياناتك المحلية بأمان',
+        'toast.err.auth': 'فشلت مصادقة المستودع البعيد {remote}. قد تكون كلمة المرور أو رمز الوصول أو مفتاح SSH غير صالح/منتهي الصلاحية، أو ليس لحسابك إذن وصول. حدّث بيانات الاعتماد المحفوظة وتأكد من صلاحية الوصول إلى المستودع ثم أعد المحاولة',
+        'toast.err.repoNotFound': 'لم يتم العثور على المستودع البعيد {remote}. ربما تم نقله أو إعادة تسميته أو حذفه، أو ليس لحسابك صلاحية العرض. تحقّق من عنوان المستودع البعيد ومن صلاحيات حسابك',
+        'toast.err.pushRejected': 'رُفض الإرسال (push): الفرع البعيد يحتوي على التزامات جديدة ليست لديك محليًا. يُنصح بسحب التغييرات البعيدة ودمجها أولًا ثم الإرسال؛ تجنّب الإرسال القسري الذي يستبدل تاريخ الفرع البعيد',
+        'toast.err.pushProtected': 'رفض الخادم الإرسال: قد يكون الفرع محميًا (يمنع الإرسال المباشر أو القسري) أو محظورًا بقواعد/خطافات المستودع. أرسل إلى فرع خاص بك ثم أنشئ طلب دمج (PR/MR)؛ يمكنك نسخ التفاصيل لمعرفة القاعدة الدقيقة',
+        'toast.err.pullDiverged': 'الفرع المحلي والفرع البعيد لكل منهما التزامات جديدة، لذا لا يمكن التقديم السريع (fast-forward). يُنصح بسحب ودمج لدمج السجلين، أو سحب مع إعادة الأساس (rebase) لترتيب التزاماتك بعدها، ثم الإرسال',
+        'toast.err.mergeConflict': 'حدث تعارض في الملفات أثناء الدمج أو تطبيق التغييرات {files}. افتح هذه الملفات واحدًا تلو الآخر في قائمة «التغييرات»، وأزل علامات <<<<<<< وحل التعارض ثم نفّذ commit؛ ويمكنك مراجعة خيارات الإلغاء في قائمة «المزيد»',
+        'toast.err.rebaseConflict': 'توقّف إعادة الأساس (rebase) مؤقتًا بسبب تعارضات {files}. حلّ التعارضات في هذه الملفات داخل «التغييرات» ثم نفّذ commit للمتابعة، أو اختر «إجهاض rebase» من قائمة «المزيد» للعودة إلى الحالة السابقة',
+        'toast.err.dirtyOverwrite': 'هناك تعديلات محلية غير ملتزمة {files} ستُستبدل. يُنصح بالالتزام بها أولًا في «التغييرات» (أو حفظها مؤقتًا عبر stash) ثم إعادة تنفيذ العملية',
+        'toast.err.untrackedOverwrite': 'ملفات غير متتبَّعة {files} ستُستبدل بهذه العملية. خذ نسخة احتياطية منها أو انقلها أولًا، ثم أعد المحاولة بعد التأكد من عدم ضياع محتواها',
+        'toast.err.unmergedInProgress': 'عملية دمج أو إعادة أساس سابقة لم تكتمل بعد (توجد تعارضات لم تُحل أو خطوات لم تُنهَ). أنهِ حل التعارضات في «التغييرات» ونفّذ commit؛ وللتخلي عنها اختر «إجهاض الدمج» أو «إجهاض rebase» من قائمة «المزيد»',
+        'toast.err.noUpstreamPush': 'هذا الفرع غير مرتبط بعد بفرع تتبّع بعيد، لذا لا يعرف Git أين يرسل. اضغط على «إرسال (Push)» أو «نشر الفرع» في اللوحة لاختيار الفرع البعيد وإعداد التتبّع',
+        'toast.err.noUpstreamPull': 'هذا الفرع ليس له تتبّع upstream محدد، لذا لا يعرف Git من أين يسحب. نفّذ «جلب (Fetch)» أولًا، ثم من قائمة النقر بزر الماوس الأيمن على الفرع استخدم «تعيين upstream» لربط الفرع البعيد المناسب',
+        'toast.err.refNotFound': 'لم يتم العثور على الفرع أو الوسم أو الالتزام المحدد. ربما تم حذفه أو إعادة تسميته أو لم تتم مزامنته محليًا بعد. اضغط «جلب (Fetch)» لتحديث مراجع المستودع البعيد ثم تحقّق من الاسم',
+        'toast.err.notRepo': 'هذا المجلد لم يعد مستودع Git صالحًا (ربما نُقل أو أُعيدت تسميته أو حُذف). أعد اختيار مجلد المستودع الصحيح في منتقي المستودعات',
+        'toast.err.indexLock': 'هناك عملية Git أخرى تستخدم هذا المستودع (ملف قفل موجود). ربما يعمل برنامج Git آخر أو IDE على المستودع. انتظر بضع ثوانٍ ثم أعد المحاولة، أو أغلق البرنامج الذي يشغل المستودع',
+        'toast.err.permissionLocal': 'ملفات محلية مقفلة أو ليس لديك إذن كتابة عليها، غالبًا لأن محرر نصوص أو نافذة معاينة أو برنامج حماية يفتحها. أغلق البرامج التي تستخدم هذه الملفات ثم أعد المحاولة',
+        'toast.err.commitEmpty': 'لا توجد تغييرات لالتزامها (شجرة العمل نظيفة أو التعديلات لم تُضَف إلى staging). لحفظ التعديلات غير المضافة، أضف الملفات إلى staging في «التغييرات» أولًا ثم نفّذ commit',
+        'toast.err.gitMissing': 'تعذّر تشغيل برنامج Git. قد لا تكون أداة Git مثبّتة على الجهاز الذي يشغّل DSH أو غير موجودة في PATH. تأكد من أن أمر git يعمل في الطرفية على ذلك الجهاز ثم أعد المحاولة',
+        'toast.err.undoFailed': 'لم يعد بالإمكان التراجع بأمان عن هذه العملية (انتهت صلاحية سجل التراجع أو تغيّرت الملفات/الفروع بعدها). لم يتم استبدال أي شيء؛ تحقّق من الحالة الحالية يدويًا',
+        'toast.err.generic': 'لم تكتمل العملية ({op}): {reason}. لم يتم تصنيف هذا الخطأ تلقائيًا. استخدم «نسخ التفاصيل» لعرض نص الخطأ الكامل',
+        'toast.op.pull': 'السحب (pull)',
+        'toast.op.push': 'الإرسال (push)',
+        'toast.op.fetch': 'الجلب (fetch)',
+        'toast.op.merge': 'الدمج',
+        'toast.op.rebase': 'إعادة الأساس (rebase)',
+        'toast.op.checkout': 'تبديل الفرع',
+        'toast.op.commit': 'الالتزام (commit)',
+        'toast.op.branch': 'عملية على الفرع',
+        'toast.op.stash': 'الحفظ المؤقت (stash)',
+        'toast.op.cherryPick': 'أخذ الالتزام (cherry-pick)',
+        'toast.op.revert': 'عكس الالتزام (revert)',
+        'toast.op.reset': 'إعادة الضبط (reset)',
+        'toast.op.worktree': 'عملية على شجرة العمل',
+        'toast.op.tag': 'عملية على الوسم',
+        'toast.op.other': 'أمر Git',
+        'toast.fileOne': ' ({files})',
+        'toast.fileList': ' ({files})',
+        'toast.fileMany': ' ({files} وغيرها، {count} ملفًا إجمالًا)',
+        'toast.act.pullThenPush': 'اسحب ثم أرسل',
+        'toast.act.pullMerge': 'سحب (دمج)',
+        'toast.act.copyDetail': 'نسخ التفاصيل',
+        'toast.copiedDetail': 'تم نسخ تفاصيل الخطأ الكاملة',
+        'toast.localCommitSaved': 'تم حفظ الالتزام المحلي، لكن الإرسال التالي فشل. ',
         'status.loading': 'جارٍ القراءة...',
         'status.busy': 'جارٍ العمل...',
         'load.slow': 'تحميل بطيء',
@@ -8986,6 +9841,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': 'लोकल और रिमोट दोनों आगे बढ़े हैं; fast-forward संभव नहीं। pull (merge) या pull (rebase) इस्तेमाल करें।',
         'error.pullConflict': 'pull conflicts पर रुक गया: "परिवर्तन" में conflict फ़ाइलें हल करें, फिर commit करें।',
         'error.pullDirty': 'pull लोकल की uncommitted changes को overwrite करेगा। पहले commit या stash करें।',
+        'toast.err.network': 'रिमोट रिपॉज़िटरी {remote} से कनेक्ट नहीं हो सका। हो सकता है नेटवर्क उपलब्ध न हो, प्रॉक्सी/VPN काम न कर रहा हो या पोर्ट ब्लॉक हो। अपनी नेटवर्क और प्रॉक्सी सेटिंग जांचें और फिर से कोशिश करें; आपके लोकल कमिट और बदलाव सुरक्षित हैं',
+        'toast.err.gitTimeout': 'रिमोट रिपॉज़िटरी {remote} से संपर्क करते समय समय-सीमा समाप्त (timeout) हो गई। आमतौर पर धीमे नेटवर्क, अस्थिर प्रॉक्सी या धीमी सर्वर प्रतिक्रिया के कारण होता है। कनेक्शन जांचकर फिर से कोशिश करें; लोकल डेटा प्रभावित नहीं होगा',
+        'toast.err.auth': 'रिमोट रिपॉज़िटरी {remote} में प्रमाणीकरण (login) विफल रहा। पासवर्ड, एक्सेस टोकन या SSH कुंजी अमान्य/समाप्त हो सकती है या खाते को अनुमति नहीं है। सहेजे गए क्रेडेंशियल अपडेट करें, रिपॉज़िटरी अनुमति की पुष्टि करें और फिर कोशिश करें',
+        'toast.err.repoNotFound': 'रिमोट रिपॉज़िटरी {remote} नहीं मिली। इसे स्थानांतरित, नाम बदला या हटाया गया हो सकता है, या आपके खाते को देखने की अनुमति नहीं है। रिमोट URL और खाते की अनुमति जांचें',
+        'toast.err.pushRejected': 'पुश अस्वीकार किया गया: रिमोट शाखा में ऐसे नए कमिट हैं जो आपके लोकल में नहीं हैं। पहले रिमोट बदलावों को पुल (merge) करें और फिर पुश करें; रिमोट इतिहास मिटाने वाले फ़ोर्स-पुश से बचें',
+        'toast.err.pushProtected': 'सर्वर ने पुश अस्वीकार किया: शाखा संरक्षित हो सकती है (सीधा या फ़ोर्स-पुश मना हो) या रिपॉज़िटरी नियम/हुक द्वारा रोका गया हो। अपनी फ़ीचर शाखा में पुश करें और मर्ज अनुरोध (PR/MR) खोलें; सटीक नियम जानने के लिए विवरण कॉपी करें',
+        'toast.err.pullDiverged': 'लोकल और रिमोट शाखा में अपने-अपने नए कमिट हैं, इसलिए fast-forward संभव नहीं है। इतिहास जोड़ने के लिए pull with merge या अपने कमिट को ऊपर ले जाने के लिए pull with rebase करें, फिर पुश करें',
+        'toast.err.mergeConflict': 'मर्ज या बदलाव लागू करते समय फ़ाइल संघर्ष हुआ {files}। 「बदलाव (Changes)」 में इन फ़ाइलों को खोलें, <<<<<<< जैसे संघर्ष चिह्न हटाकर समाधान करें और कमिट करें; रद्द करने के विकल्प 「अधिक (More)」 मेनू में देखें',
+        'toast.err.rebaseConflict': 'रीबेस (rebase) संघर्ष के कारण रुक गया है {files}। जारी रखने के लिए 「बदलाव」 में इन फ़ाइलों का संघर्ष सुलझाकर कमिट करें, या पुरानी स्थिति लौटने के लिए 「अधिक」 मेनू में 「रीबेस रद्द करें」 चुनें',
+        'toast.err.dirtyOverwrite': 'बिना कमिट किए गए लोकल बदलाव {files} ओवरराइट हो सकते हैं। पहले उन्हें 「बदलाव」 में कमिट करें (या stash में सहेजें), फिर वही कार्रवाई फिर से चलाएँ',
+        'toast.err.untrackedOverwrite': 'अनट्रैक किए गए फ़ाइलें {files} इस कार्रवाई से ओवरराइट होंगी। पहले इनका बैकअप लें या इन्हें किसी और जगह ले जाएँ, यह सुनिश्चित करके ही फिर कोशिश करें कि सामग्री न खोए',
+        'toast.err.unmergedInProgress': 'पिछला मर्ज या रीबेस अभी पूरा नहीं हुआ है (अनसुलझे संघर्ष या बाकी कदम हैं)। पहले 「बदलाव」 में संघर्ष हल करके कमिट पूरा करें; छोड़ना हो तो 「अधिक」 मेनू से 「मर्ज रद्द करें」 या 「रीबेस रद्द करें」 चुनें',
+        'toast.err.noUpstreamPush': 'इस शाखा से अभी कोई रिमोट अपस्ट्रीम शाखा जुड़ी नहीं है, इसलिए Git को पुश की जगह पता नहीं है। पैनल में 「पुश」 या 「शाखा प्रकाशित करें」 पर क्लिक करके रिमोट शाखा चुनें और ट्रैकिंग सेट करें',
+        'toast.err.noUpstreamPull': 'इस शाखा का अपस्ट्रीम ट्रैकिंग सेट नहीं है, इसलिए Git को यह पता नहीं कि कहाँ से पुल करें। पहले 「फ़ेच (Fetch)」 करें, फिर शाखा पर राइट-क्लिक मेनू के 「अपस्ट्रीम सेट करें」 से संबंधित रिमोट शाखा जोड़ें',
+        'toast.err.refNotFound': 'बताई गई शाखा, टैग या कमिट नहीं मिला। यह हटाया गया, नाम बदला गया या अभी लोकल में सिंक नहीं हुआ हो सकता है। पहले 「फ़ेच (Fetch)」 से रिमोट जानकारी अपडेट करें फिर नाम जांचें',
+        'toast.err.notRepo': 'यह फ़ोल्डर अब मान्य Git रिपॉज़िटरी नहीं है (स्थान बदला, नाम बदला या हटाया गया हो सकता है)। रिपॉज़िटरी चुनने वाले विकल्प से सही फ़ोल्डर फिर से चुनें',
+        'toast.err.indexLock': 'कोई अन्य Git प्रोसेस इस रिपॉज़िटरी का उपयोग कर रहा है (लॉक फ़ाइल मौजूद है)। संभव है कोई दूसरा Git क्लाइंट या IDE काम कर रहा हो। कुछ सेकंड प्रतीक्षा कर फिर कोशिश करें या रिपॉज़िटरी चलाने वाला प्रोग्राम बंद करें',
+        'toast.err.permissionLocal': 'लोकल फ़ाइलें लॉक हैं या लिखने की अनुमति नहीं है — प्रायः एडिटर, प्रीव्यू विंडो या एंटीवायरस उन्हें खोले रखता है। इन फ़ाइलों का उपयोग करने वाले प्रोग्राम बंद करें और फिर कोशिश करें',
+        'toast.err.commitEmpty': 'कमिट करने लायक कोई बदलाव नहीं है (वर्किंग ट्री साफ़ है या बदलाव स्टेज नहीं किए गए)। अनस्टेज बदलाव कमिट करने के लिए पहले 「बदलाव」 में फ़ाइलें स्टेज करें',
+        'toast.err.gitMissing': 'Git प्रोग्राम शुरू नहीं हो सका। जिस मशीन पर DSH चल रहा है उसमें Git इंस्टॉल न हो या PATH में न हो। पहले जांचें कि उस मशीन के टर्मिनल में git कमांड चल रहा है, फिर कोशिश करें',
+        'toast.err.undoFailed': 'इस कार्रवाई को अब सुरक्षित रूप से पूर्ववत (undo) नहीं किया जा सकता (अंडू रिकॉर्ड समाप्त या कार्रवाई के बाद फ़ाइल/शाखा बदली गई)। नए बदलाव न मिटें इसलिए अंडू नहीं चलाया; वर्तमान स्थिति स्वयं जांचें',
+        'toast.err.generic': '{op} पूरा नहीं हुआ: {reason}। यह त्रुटि स्वतः वर्गीकृत नहीं हो सकी। पूरी त्रुटि जानकारी देखने के लिए 「विवरण कॉपी करें」 दबाएँ',
+        'toast.op.pull': 'पुल (pull)',
+        'toast.op.push': 'पुश (push)',
+        'toast.op.fetch': 'फ़ेच (fetch)',
+        'toast.op.merge': 'मर्ज',
+        'toast.op.rebase': 'रीबेस',
+        'toast.op.checkout': 'शाखा बदलना',
+        'toast.op.commit': 'कमिट',
+        'toast.op.branch': 'शाखा संबंधी कार्रवाई',
+        'toast.op.stash': 'स्टैश',
+        'toast.op.cherryPick': 'चेरी-पिक',
+        'toast.op.revert': 'रिवर्ट',
+        'toast.op.reset': 'रीसेट',
+        'toast.op.worktree': 'वर्कट्री कार्रवाई',
+        'toast.op.tag': 'टैग कार्रवाई',
+        'toast.op.other': 'Git कमांड',
+        'toast.fileOne': ' ({files})',
+        'toast.fileList': ' ({files})',
+        'toast.fileMany': ' ({files} आदि, कुल {count} फ़ाइलें)',
+        'toast.act.pullThenPush': 'पहले पुल, फिर पुश',
+        'toast.act.pullMerge': 'पुल (मर्ज)',
+        'toast.act.copyDetail': 'विवरण कॉपी करें',
+        'toast.copiedDetail': 'पूरी त्रुटि का विवरण कॉपी किया गया',
+        'toast.localCommitSaved': 'आपका लोकल कमिट सहेज लिया गया है, केवल उसके बाद का पुश विफल हुआ। ',
         'status.loading': 'पढ़ा जा रहा है...',
         'status.busy': 'कार्य जारी...',
         'load.slow': 'धीमी लोडिंग',
@@ -9431,6 +10331,51 @@ window.__ModuleLoader__.load({
         'error.pullDiverged': 'ทั้ง local และ remote มี commit ใหม่; fast-forward ไม่ได้ ใช้ pull (merge) หรือ pull (rebase)',
         'error.pullConflict': 'Pull หยุดเพราะมี conflict: แก้ไฟล์ที่ขัดแย้งใน "การเปลี่ยนแปลง" แล้ว commit',
         'error.pullDirty': 'Pull จะเขียนทับการเปลี่ยนแปลง local ที่ยังไม่ commit: ให้ commit หรือ stash ก่อน',
+        'toast.err.network': 'เชื่อมต่อที่เก็บโค้ดรีโมต {remote} ไม่ได้ อาจเกิดจากเครือข่ายไม่พร้อมใช้งาน พรอกซี/VPN ไม่ทำงาน หรือพอร์ตถูกบล็อก แนะนำให้ตรวจสอบการตั้งค่าเครือข่ายและพรอกซีแล้วลองอีกครั้ง คอมมิตและการเปลี่ยนแปลงในเครื่องของคุณยังคงอยู่ครบถ้วน',
+        'toast.err.gitTimeout': 'หมดเวลาเชื่อมต่อที่เก็บโค้ดรีโมต {remote} มักเกิดจากเครือข่ายช้า พรอกซีไม่เสถียร หรือเซิร์ฟเวอร์ตอบสนองช้า แนะนำให้ตรวจสอบการเชื่อมต่อเครือข่าย/พรอกซีแล้วลองใหม่ ข้อมูลในเครื่องไม่ได้รับผลกระทบ',
+        'toast.err.auth': 'การยืนยันตัวตนกับที่เก็บโค้ดรีโมต {remote} ล้มเหลว รหัสผ่าน โทเค็นการเข้าถึง หรือคีย์ SSH อาจไม่ถูกต้อง/หมดอายุ หรือบัญชีไม่มีสิทธิ์เข้าถึง แนะนำให้อัปเดตข้อมูลรับรองที่บันทึกไว้ ตรวจสอบสิทธิ์ที่เก็บโค้ดแล้วลองอีกครั้ง',
+        'toast.err.repoNotFound': 'ไม่พบที่เก็บโค้ดรีโมต {remote} อาจถูกย้าย เปลี่ยนชื่อ หรือลบไปแล้ว หรือบัญชีของคุณไม่มีสิทธิ์ดู แนะนำให้ตรวจสอบ URL รีโมตและสิทธิ์ของบัญชี',
+        'toast.err.pushRejected': 'Push ถูกปฏิเสธ: บน branch รีโมตมีคอมมิตใหม่ที่คุณยังไม่มีในเครื่อง แนะนำให้ pull มารวม (merge) การเปลี่ยนแปลงจากรีโมตก่อนแล้วค่อย push ไม่แนะนำให้ force-push ทับประวัติรีโมต',
+        'toast.err.pushProtected': 'เซิร์ฟเวอร์ปฏิเสธการ push: branch อาจถูกป้องกัน (ห้าม push ตรงหรือ force-push) หรือถูกบล็อกด้วยกฎ/hook ของที่เก็บโค้ด แนะนำให้ push ขึ้น branch ของคุณแล้วเปิด merge/pull request กดคัดลอกรายละเอียดเพื่อดูกฎที่แน่ชัด',
+        'toast.err.pullDiverged': 'branch ในเครื่องและรีโมตต่างก็มีคอมมิตใหม่ของตัวเอง จึงไม่สามารถ fast-forward ได้ แนะนำให้ pull แบบ merge (เก็บประวัติการรวมไว้) หรือ pull แบบ rebase (ย้ายคอมมิตของคุณไปไว้ท้ายสุด) แล้วค่อย push',
+        'toast.err.mergeConflict': 'เกิดความขัดแย้งของไฟล์ตอน merge หรือนำการเปลี่ยนแปลงมาใช้ {files} แนะนำให้เปิดไฟล์เหล่านี้ทีละไฟล์ในเมนูการเปลี่ยนแปลง แก้ไขเครื่องหมาย <<<<<<< ให้เรียบร้อยแล้วคอมมิต ดูตัวเลือกยกเลิกที่เกี่ยวข้องได้ในเมนูเพิ่มเติม',
+        'toast.err.rebaseConflict': 'Rebase หยุดชั่วคราวเพราะมีความขัดแย้ง {files} แนะนำให้แก้ความขัดแย้งในไฟล์เหล่านี้ในเมนูการเปลี่ยนแปลงแล้วคอมมิตเพื่อดำเนินการต่อ หรือเลือก “ยกเลิก rebase” ในเมนูเพิ่มเติมเพื่อกลับไปสภาพเดิม',
+        'toast.err.dirtyOverwrite': 'การแก้ไขในเครื่องที่ยังไม่ได้คอมมิต {files} จะถูกเขียนทับ แนะนำให้คอมมิตในเมนูการเปลี่ยนแปลงก่อน (หรือ stash เก็บไว้ชั่วคราว) แล้วจึงรันคำสั่งเดิมซ้ำ',
+        'toast.err.untrackedOverwrite': 'ไฟล์ที่ยังไม่ได้ติดตาม {files} จะถูกเขียนทับจากคำสั่งนี้ แนะนำให้สำรองข้อมูลหรือย้ายไฟล์เหล่านั้นไปก่อน เมื่อมั่นใจว่าเนื้อหาจะไม่สูญหายแล้วจึงลองอีกครั้ง',
+        'toast.err.unmergedInProgress': 'การ merge หรือ rebase ครั้งก่อนยังไม่เสร็จสมบูรณ์ (ยังมีความขัดแย้งที่ยังไม่แก้หรือขั้นตอนที่ยังไม่จบ) กรุณาแก้ความขัดแย้งในเมนูการเปลี่ยนแปลงให้เรียบร้อยแล้วคอมมิต หากต้องการยกเลิก ให้เลือก “ยกเลิก merge” หรือ “ยกเลิก rebase” ในเมนูเพิ่มเติม',
+        'toast.err.noUpstreamPush': 'branch นี้ยังไม่ได้เชื่อมโยงกับ branch ต้นทาง (upstream) บนรีโมต Git จึงไม่รู้ว่าจะ push ไปที่ไหน แนะนำให้คลิก Push หรือเผยแพร่ branch ในแผงเพื่อเลือก branch รีโมตและตั้งค่าการติดตาม',
+        'toast.err.noUpstreamPull': 'branch นี้ยังไม่ได้ตั้งค่าการติดตาม upstream Git จึงไม่รู้ว่าจะดึงข้อมูลมาจากไหน แนะนำให้กด Fetch ก่อน แล้วคลิกขวาที่ branch เลือกตั้งค่า upstream เพื่อผูกกับ branch รีโมตที่ต้องการ',
+        'toast.err.refNotFound': 'ไม่พบ branch, tag หรือคอมมิตที่ระบุ อาจถูกลบ เปลี่ยนชื่อ หรือยังไม่ได้ซิงก์ลงเครื่อง แนะนำให้กด Fetch เพื่ออัปเดตข้อมูลรีโมตก่อน แล้วตรวจสอบชื่ออีกครั้ง',
+        'toast.err.notRepo': 'โฟลเดอร์นี้ไม่ใช่ที่เก็บโค้ด Git ที่ถูกต้องอีกต่อไป (อาจถูกย้าย เปลี่ยนชื่อ หรือลบไปแล้ว) แนะนำให้เลือกโฟลเดอร์ที่เก็บโค้ดที่ถูกต้องอีกครั้งในตัวเลือกที่เก็บโค้ด',
+        'toast.err.indexLock': 'มีโปรเซส Git อื่นกำลังใช้งานที่เก็บโค้ดนี้ (มีไฟล์ล็อกอยู่) อาจเป็นโปรแกรม Git หรือ IDE อื่นกำลังทำงานอยู่ แนะนำให้รอสักครู่แล้วลองอีกครั้ง หรือปิดโปรแกรมที่กำลังใช้งานที่เก็บโค้ด',
+        'toast.err.permissionLocal': 'ไฟล์ในเครื่องถูกล็อกหรือไม่มีสิทธิ์เขียน มักเกิดจากโปรแกรมแก้ไขโค้ด หน้าต่างพรีวิว หรือโปรแกรมป้องกันไวรัสเปิดไฟล์ไว้ แนะนำให้ปิดโปรแกรมที่ใช้ไฟล์เหล่านี้แล้วลองอีกครั้ง',
+        'toast.err.commitEmpty': 'ไม่มีการเปลี่ยนแปลงให้คอมมิต (working tree สะอาดแล้วหรือยังไม่ได้ stage การแก้ไข) หากต้องการคอมมิตการแก้ไขที่ยังไม่ได้ stage ให้ stage ไฟล์ในเมนูการเปลี่ยนแปลงก่อนแล้วจึงคอมมิต',
+        'toast.err.gitMissing': 'ไม่สามารถเริ่มโปรแกรม Git ได้ เครื่องที่รัน DSH อาจยังไม่ได้ติดตั้ง Git หรือ Git ไม่อยู่ใน PATH แนะนำให้ตรวจสอบก่อนว่าคำสั่ง git ใช้งานได้ในเทอร์มินัลของเครื่องนั้นแล้วจึงลองใหม่',
+        'toast.err.undoFailed': 'ไม่สามารถย้อนกลับคำสั่งนี้อย่างปลอดภัยได้อีกแล้ว (บันทึกการย้อนกลับหมดอายุ หรือไฟล์/branch ถูกแก้ไขหลังคำสั่งนั้น) เพื่อไม่ให้การแก้ไขใหม่ถูกเขียนทับ จึงไม่ได้ดำเนินการย้อนกลับ กรุณาตรวจสอบสถานะปัจจุบันด้วยตนเอง',
+        'toast.err.generic': '{op} ยังไม่เสร็จสิ้น: {reason} ระบบจำแนกข้อผิดพลาดนี้อัตโนมัติไม่ได้ แนะนำให้กด “คัดลอกรายละเอียด” เพื่อดูข้อความข้อผิดพลาดฉบับเต็ม',
+        'toast.op.pull': 'Pull',
+        'toast.op.push': 'Push',
+        'toast.op.fetch': 'Fetch',
+        'toast.op.merge': 'Merge',
+        'toast.op.rebase': 'Rebase',
+        'toast.op.checkout': 'การสลับ branch',
+        'toast.op.commit': 'การคอมมิต',
+        'toast.op.branch': 'คำสั่งเกี่ยวกับ branch',
+        'toast.op.stash': 'การ stash',
+        'toast.op.cherryPick': 'การ cherry-pick',
+        'toast.op.revert': 'การ revert',
+        'toast.op.reset': 'การรีเซ็ต',
+        'toast.op.worktree': 'คำสั่งเกี่ยวกับ worktree',
+        'toast.op.tag': 'คำสั่งเกี่ยวกับ tag',
+        'toast.op.other': 'คำสั่ง Git',
+        'toast.fileOne': ' ({files})',
+        'toast.fileList': ' ({files})',
+        'toast.fileMany': ' ({files} และไฟล์อื่นๆ รวม {count} ไฟล์)',
+        'toast.act.pullThenPush': 'Pull แล้วค่อย Push',
+        'toast.act.pullMerge': 'Pull (merge)',
+        'toast.act.copyDetail': 'คัดลอกรายละเอียด',
+        'toast.copiedDetail': 'คัดลอกรายละเอียดข้อผิดพลาดฉบับเต็มแล้ว',
+        'toast.localCommitSaved': 'บันทึกคอมมิตในเครื่องของคุณแล้ว แต่การ push ต่อจากนั้นล้มเหลว ',
         'status.loading': 'กำลังอ่าน...',
         'status.busy': 'กำลังทำงาน...',
         'load.slow': 'โหลดช้า',
@@ -9523,6 +10468,71 @@ window.__ModuleLoader__.load({
         if (tag !== cachedTag) { cachedTag = tag; cachedDict = dictionaryFor(tag) }
         if (hasOwnKey(cachedDict, key)) return cachedDict[key]
         return hasOwnKey(EN, key) ? EN[key] : key
+      }
+    }
+
+    /* DSH's built-in locale list includes Spanish ('es'), while this plugin's full
+       dictionaries predate it (dictionaryFor('es') falls back to EN). Keep the
+       full-dictionary key-set invariant untouched by shipping the 45 toast strings
+       in their own patch dictionary consulted only by toastTranslatorOf. */
+    const LOCALE_ES_TOAST = {
+      /* Reused non-toast action label keys also need Spanish because es is not in LOCALES (fallback would give English). */
+      'all.retry': 'Reintentar',
+      'toolbar.fetch': 'Obtener',
+      'more.pullRebase': 'Traer (rebase)',
+      'toast.err.network': 'No se puede conectar con el repositorio remoto {remote}. La red, el proxy/VPN o un puerto pueden estar bloqueados. Revisa la configuración de red y proxy e inténtalo de nuevo; tus commits y cambios locales no se pierden',
+      'toast.err.gitTimeout': 'Tiempo de espera agotado al contactar con el repositorio remoto {remote}. Suele deberse a una red lenta, un proxy inestable o respuesta lenta del servidor. Comprueba tu conexión de red/proxy y vuelve a intentarlo; tus datos locales están a salvo',
+      'toast.err.auth': 'Fallo de autenticación en el repositorio remoto {remote}. La contraseña, el token de acceso o la clave SSH pueden ser inválidos o haber caducado, o tu cuenta no tiene permiso. Actualiza tus credenciales guardadas, comprueba el acceso al repositorio y vuelve a intentarlo',
+      'toast.err.repoNotFound': 'No se encontró el repositorio remoto {remote}. Puede haberse movido, renombrado o eliminado, o tu cuenta no tiene permiso para verlo. Revisa la URL remota y los permisos de tu cuenta',
+      'toast.err.pushRejected': 'Push rechazado: la rama remota tiene commits que no tienes en local. Haz pull y fusiona (merge) los cambios remotos antes de hacer push; evita el force-push que sobrescribe el historial remoto',
+      'toast.err.pushProtected': 'El servidor rechazó el push: la rama puede estar protegida (push directo o forzado prohibido) o bloqueada por reglas/hooks. Sube a tu propia rama de funcionalidad y abre una pull/merge request; copia los detalles para ver la regla exacta',
+      'toast.err.pullDiverged': 'Las ramas local y remota tienen commits nuevos propios, por lo que no se puede hacer fast-forward. Haz pull con merge (conservando el merge) o pull con rebase (colocando tus commits al final) y después haz push',
+      'toast.err.mergeConflict': 'Conflictos en archivos durante la fusión o aplicación de cambios {files}. Abre estos archivos en Cambios, resuelve los marcadores <<<<<<< y haz commit; en el menú Más también hay opciones para abortar',
+      'toast.err.rebaseConflict': 'Rebase en pausa por conflictos {files}. Resuelve estos archivos en Cambios y haz commit para continuar, o elige Abortar rebase en el menú Más para volver al estado anterior',
+      'toast.err.dirtyOverwrite': 'Cambios locales sin commit {files} se sobrescribirían. Haz commit primero en Cambios (o guárdalos con stash) y después vuelve a ejecutar la operación',
+      'toast.err.untrackedOverwrite': 'Archivos sin seguimiento {files} serían sobrescritos por esta operación. Haz una copia de seguridad o muévelos primero, y vuelve a intentarlo cuando nada pueda perderse',
+      'toast.err.unmergedInProgress': 'Un merge o rebase anterior aún no ha terminado (hay conflictos sin resolver o pasos pendientes). Resuelve los conflictos en Cambios y haz commit; para abandonarlo, usa Abortar merge o Abortar rebase en el menú Más',
+      'toast.err.noUpstreamPush': 'Esta rama todavía no tiene rama upstream remota asociada, así que Git no sabe a dónde subir. Haz clic en Push o Publicar rama en el panel para elegir la rama remota y configurar el seguimiento',
+      'toast.err.noUpstreamPull': 'Esta rama no tiene configurado el seguimiento upstream, así que Git no sabe de dónde descargar. Pulsa Fetch primero y luego, en el menú contextual de la rama, usa Establecer upstream para vincular la rama remota',
+      'toast.err.refNotFound': 'No se encontró la rama, etiqueta o commit indicado. Puede haberse eliminado, renombrado o aún no se ha descargado localmente. Pulsa Fetch para actualizar las referencias remotas y comprueba el nombre',
+      'toast.err.notRepo': 'Esta carpeta ya no es un repositorio Git válido (puede haberse movido, renombrado o eliminado). Vuelve a seleccionar la carpeta correcta en el selector de repositorio',
+      'toast.err.indexLock': 'Otro proceso de Git está usando este repositorio (hay un archivo de bloqueo). Puede que otro cliente Git o IDE esté trabajando en él. Espera unos segundos y reintenta, o cierra el programa que usa el repositorio',
+      'toast.err.permissionLocal': 'Los archivos locales están bloqueados o sin permiso de escritura, a menudo porque un editor, vista previa o antivirus los tiene abiertos. Cierra los programas que usan estos archivos e inténtalo de nuevo',
+      'toast.err.commitEmpty': 'No hay cambios para hacer commit (el árbol de trabajo está limpio o los cambios no están en stage). Para commitear cambios sin stage, añade primero los archivos al stage en Cambios',
+      'toast.err.gitMissing': 'No se pudo iniciar el programa Git. Puede que la máquina que ejecuta DSH no tenga Git instalado o en PATH. Asegúrate de que el comando git funciona en la terminal de esa máquina y vuelve a intentarlo',
+      'toast.err.undoFailed': 'Esta acción ya no se puede deshacer de forma segura (la entrada de deshacer caducó o los archivos/ramas cambiaron después). No se sobrescribió nada; comprueba el estado actual manualmente',
+      'toast.err.generic': '{op} no se completó: {reason}. Este error no se pudo clasificar automáticamente. Usa Copiar detalles para ver el mensaje de error completo',
+      'toast.op.pull': 'Pull',
+      'toast.op.push': 'Push',
+      'toast.op.fetch': 'Fetch',
+      'toast.op.merge': 'Merge',
+      'toast.op.rebase': 'Rebase',
+      'toast.op.checkout': 'Cambio de rama',
+      'toast.op.commit': 'Commit',
+      'toast.op.branch': 'Operación de rama',
+      'toast.op.stash': 'Stash',
+      'toast.op.cherryPick': 'Cherry-pick',
+      'toast.op.revert': 'Revert',
+      'toast.op.reset': 'Reset',
+      'toast.op.worktree': 'Operación de worktree',
+      'toast.op.tag': 'Operación de etiqueta',
+      'toast.op.other': 'Comando Git',
+      'toast.fileOne': ' ({files})',
+      'toast.fileList': ' ({files})',
+      'toast.fileMany': ' ({files} y otros, {count} archivos en total)',
+      'toast.act.pullThenPush': 'Pull y luego push',
+      'toast.act.pullMerge': 'Pull (merge)',
+      'toast.act.copyDetail': 'Copiar detalles',
+      'toast.copiedDetail': 'Detalles del error copiados',
+      'toast.localCommitSaved': 'Tu commit local se ha guardado, pero el push falló. ',
+    }
+
+    function toastTranslatorOf(ctx) {
+      const fallback = translatorOf(ctx)
+      return (key) => {
+        const tag = String(activeLocaleOf(ctx) || '').toLowerCase().replace(/_/g, '-').split('-')[0]
+        if (tag === 'es' && hasOwnKey(LOCALE_ES_TOAST, key)) return LOCALE_ES_TOAST[key]
+        return fallback(key)
       }
     }
 
@@ -13225,11 +14235,12 @@ window.__ModuleLoader__.load({
        notice outlives the surface that raised it. */
     const nativeNotices = { seq: 0, current: null, listeners: new Set() }
 
-    function nativeNoticeHoldMsOf(text) {
-      /* DSH's default hold is 3s; a failure that names what broke earns more
-         reading time (bounded so a wall of git output cannot pin the toast). */
+    function nativeNoticeHoldMsOf(text, hasActions) {
+      /* DSH's default hold is 3s and it never pauses on hover, so actionable
+         notices with buttons must stay long enough to read and click. */
       const length = String(text === undefined || text === null ? '' : text).length
-      return Math.min(12000, Math.max(6000, 4000 + length * 45))
+      if (hasActions === true) return Math.min(22000, Math.max(12000, 6500 + length * 55))
+      return Math.min(15000, Math.max(7000, 4500 + length * 50))
     }
 
     function subscribeNativeNotices(listener) {
@@ -13245,16 +14256,23 @@ window.__ModuleLoader__.load({
 
     function pushNativeNotice(input) {
       const raw = input === null || input === undefined ? {} : input
-      const text = String(raw.text === undefined || raw.text === null ? '' : raw.text)
+      const failure = raw.failure !== null && raw.failure !== undefined && typeof raw.failure === 'object' ? raw.failure : null
+      const text = failure === null ? String(raw.text === undefined || raw.text === null ? '' : raw.text) : ''
+      const actions = Array.isArray(raw.actions) ? raw.actions : []
+      const actionIds = Array.isArray(raw.actionIds) ? raw.actionIds.slice() : []
+      const hasActions = failure !== null ? actionIds.length > 0 : actions.length > 0
       nativeNotices.seq += 1
       nativeNotices.current = {
         seq: nativeNotices.seq,
-        /* Severity: 'error' is the failure tier (native warning icon);
-           'info' keeps the neutral icon; 'success' maps to the native tone. */
         level: raw.level === 'success' ? 'success' : raw.level === 'info' ? 'info' : 'error',
         text: text,
-        actions: Array.isArray(raw.actions) ? raw.actions : [],
-        holdMs: typeof raw.holdMs === 'number' && raw.holdMs > 0 ? raw.holdMs : nativeNoticeHoldMsOf(text),
+        failure: failure,
+        actionIds: actionIds,
+        handlers: raw.handlers !== null && raw.handlers !== undefined && typeof raw.handlers === 'object' ? raw.handlers : {},
+        copyText: typeof raw.copyText === 'string' ? raw.copyText : (failure !== null && typeof failure.fullRaw === 'string' ? failure.fullRaw : ''),
+        actions: actions,
+        /* holdMs 0 means: compute from the localized text once rendered. */
+        holdMs: typeof raw.holdMs === 'number' && raw.holdMs > 0 ? raw.holdMs : nativeNoticeHoldMsOf(text, hasActions),
       }
       notifyNativeNoticesChanged()
       return nativeNotices.current.seq
@@ -13267,6 +14285,220 @@ window.__ModuleLoader__.load({
       nativeNotices.current = null
       notifyNativeNoticesChanged()
     }
+
+    /* ---- Git failure classifier (pure, language-neutral until render) ----
+         Stores structured facts (kind, operation, host, file names) in the
+         notice; GitNativeNoticeHost resolves every word through t() at render
+         time so switching UI language immediately re-renders the toast in the
+         newly selected language and never hardcodes one language. */
+    const GIT_FAILURE_ACTION_LABEL_KEYS = {
+      syncPullPush: 'toast.act.pullThenPush',
+      pullMerge: 'toast.act.pullMerge',
+      pullRebase: 'more.pullRebase',
+      fetch: 'toolbar.fetch',
+      retry: 'all.retry',
+      copyDetail: 'toast.act.copyDetail',
+    }
+    const GIT_FAILURE_OP_MAP = {
+      pull: 'pull', push: 'push', fetch: 'fetch', merge: 'merge', rebase: 'rebase',
+      checkout: 'checkout', switch: 'checkout', commit: 'commit', branch: 'branch',
+      stash: 'stash', 'cherry-pick': 'cherryPick', cherryPick: 'cherryPick',
+      revert: 'revert', reset: 'reset', worktree: 'worktree', tag: 'tag',
+    }
+    const GIT_FAILURE_KIND_SET = {
+      network: true, gitTimeout: true, auth: true, repoNotFound: true, pushRejected: true,
+      pushProtected: true, pullDiverged: true, mergeConflict: true, rebaseConflict: true,
+      dirtyOverwrite: true, untrackedOverwrite: true, unmergedInProgress: true,
+      noUpstreamPush: true, noUpstreamPull: true, refNotFound: true, notRepo: true,
+      indexLock: true, permissionLocal: true, commitEmpty: true, gitMissing: true,
+      undoFailed: true, generic: true,
+    }
+
+    function gitFailureCleanLine(text) {
+      return String(text === undefined || text === null ? '' : text)
+        .replace(/(https?|ssh|git):\/\/[^/@\s]+@/gi, '$1://')
+        .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+        .trim()
+    }
+
+    function gitFailureRemoteHost(raw) {
+      const cleaned = gitFailureCleanLine(raw)
+      const urlMatch = cleaned.match(/https?:\/\/([^/\s'"]+)/i)
+      if (urlMatch !== null) {
+        const host = urlMatch[1].split('@').pop().replace(/[)'",;]+$/g, '').slice(0, 48)
+        if (host !== '') return host
+      }
+      const sshMatch = cleaned.match(/\b[\w.-]+@([a-zA-Z0-9][a-zA-Z0-9.-]*):/)
+      if (sshMatch !== null) return sshMatch[1].slice(0, 48)
+      return ''
+    }
+
+    function gitFailureDetailBody(raw) {
+      const source = String(raw === undefined || raw === null ? '' : raw)
+      const match = source.match(/\bgit\s+[a-z][a-z-]*\b[^\n]*?\sfailed:\s*([\s\S]+)$/i)
+      return match !== null ? match[1] : source
+    }
+
+    function gitFailureReason(raw) {
+      const body = gitFailureDetailBody(raw)
+      const sources = body === String(raw === undefined || raw === null ? '' : raw) ? [body] : [body, String(raw)]
+      for (const part of sources) {
+        const rows = part.split(/\r?\n/)
+        for (const row of rows) {
+          const line = gitFailureCleanLine(row).replace(/^(fatal|error|remote)\s*:\s*/i, '').trim()
+          if (line === '' || /^hint:/i.test(line)) continue
+          if (/^please\b/i.test(line) || /^and the repository exists/i.test(line) || /^aborting$/i.test(line)) continue
+          if (/^commit succeeded, push failed:?$/i.test(line)) continue
+          return line.length > 96 ? line.slice(0, 95) + '…' : line
+        }
+      }
+      return ''
+    }
+
+    function gitFailureFiles(raw) {
+      const rows = String(raw === undefined || raw === null ? '' : raw).split(/\r?\n/)
+      const found = []
+      const pushFile = (value) => {
+        let name = gitFailureCleanLine(value).replace(/^['"]|['"]$/g, '')
+        if (name === '' || /^please\b/i.test(name) || /^aborting/i.test(name) || /^(fatal|error|hint)\b/i.test(name)) return
+        if (name.length > 44) name = name.slice(0, 21) + '…' + name.slice(-22)
+        if (!found.includes(name)) found.push(name)
+      }
+      let inList = false
+      for (const row of rows) {
+        const text = String(row)
+        const conflict = text.match(/Merge conflict in (.+)$/)
+        if (conflict !== null) { pushFile(conflict[1]); inList = false; continue }
+        if (/would be overwritten by|Your local changes to the following files/i.test(text) && text.indexOf(':') >= 0) { inList = true; continue }
+        if (inList) {
+          if (/^\s+\S/.test(text)) { pushFile(text); continue }
+          inList = false
+        }
+      }
+      return { files: found.slice(0, 2), fileCount: found.length }
+    }
+
+    function gitFailureOpOf(raw, code) {
+      const source = String(raw === undefined || raw === null ? '' : raw)
+      const match = source.match(/\bgit\s+([a-z][a-z-]*)\b[^\n]*?\sfailed:/i)
+      let sub = match !== null ? match[1].toLowerCase() : ''
+      if (sub === '') {
+        if (code === 'push-rejected') sub = 'push'
+        else if (typeof code === 'string' && code.indexOf('pull-') === 0) sub = 'pull'
+        else {
+          const lead = source.match(/^\s*(?:commit succeeded, push failed:\s*)?(merge|rebase|cherry-pick|revert|stash|push|pull|fetch|checkout)\b/i)
+          if (lead !== null) sub = lead[1].toLowerCase()
+        }
+      }
+      return Object.prototype.hasOwnProperty.call(GIT_FAILURE_OP_MAP, sub) ? GIT_FAILURE_OP_MAP[sub] : 'other'
+    }
+
+    function classifyGitError(message, code, options) {
+      const raw = message === undefined || message === null ? '' : String(message)
+      const c = typeof code === 'string' ? code : ''
+      const opts = options !== null && options !== undefined && typeof options === 'object' ? options : {}
+      const op = gitFailureOpOf(raw, c)
+      let kind = 'generic'
+      const has = (re) => re.test(raw)
+      if (typeof opts.forceKind === 'string' && GIT_FAILURE_KIND_SET[opts.forceKind] === true) kind = opts.forceKind
+      else if (c === 'undo-conflict' || c === 'undo-gone' || c === 'undo-unsupported') kind = 'undoFailed'
+      else if (c === 'git-missing' || has(/cannot (start|run) git\b/i)) kind = 'gitMissing'
+      else if (c === 'not-a-repo' || has(/not a git repository \(or any of the parent directories\)/i)) kind = 'notRepo'
+      else if (has(/protected branch|pre-receive hook declined|protected branches rule|\bGH006\b|cannot force-push|force push[^\n]*declined|refusing to allow[^\n]*to create or update workflow/i)) kind = 'pushProtected'
+      else if (has(/unmerged files|not concluded your merge|MERGE_HEAD exists|already a rebase-merge|already a rebase-apply|rebase in progress|after resolving the conflicts, mark the corrected paths/i)) kind = 'unmergedInProgress'
+      else if (c === 'push-rejected' || (op !== 'pull' && op !== 'fetch' && has(/non-fast-forward|Updates were rejected because/i)) || (op === 'push' && has(/\[rejected\]|fetch first/i))) kind = 'pushRejected'
+      else if (c === 'pull-diverged' || has(/Not possible to fast-forward|Diverging branches|divergent branches|have diverged/i)) kind = 'pullDiverged'
+      else if (has(/Untracked working tree files would be overwritten|could not restore untracked files from stash/i)) kind = 'untrackedOverwrite'
+      else if (c === 'pull-dirty' || has(/would be overwritten (by merge|by checkout|by rebase|by cherry-pick)|Your local changes to the following files would be overwritten|Please commit your changes or stash them before you (merge|rebase|pull|switch|checkout)|Your index contains uncommitted changes|not uptodate\. Cannot merge/i)) kind = 'dirtyOverwrite'
+      else if ((op === 'rebase' || has(/pull --rebase|rebase failed|rebase-merge/i) || (has(/could not apply [0-9a-f]{6,}/i) && op !== 'cherryPick')) && has(/CONFLICT \(|could not apply [0-9a-f]{6,}|patch failed at/i)) kind = 'rebaseConflict'
+      else if (c === 'pull-conflict' || has(/CONFLICT \(|Automatic merge failed|fix conflicts and then commit|fix conflicts and run/i)) kind = 'mergeConflict'
+      else if (has(/repository\s+'[^']*'\s+not found|repository not found|remote: Repository not found|the requested url returned error: 404|does not appear to be a git repository|access to the remote repository is denied/i)) kind = 'repoNotFound'
+      else if (has(/authentication failed|invalid username or password|could not read username|could not read password|terminal prompts disabled|http basic: access denied|access denied|403 forbidden|401 unauthorized|permission denied \(publickey|publickey|no supported authentication methods|password authentication is not supported|invalid credentials/i)) kind = 'auth'
+      else if (c === 'git-timeout' || has(/timed out after \d+ms/i)) kind = 'gitTimeout'
+      else if (has(/could not connect to server|failed to connect to [^\s]+ port|connection refused|connection timed out|operation timed out|could not resolve host|temporary failure in name resolution|name or service not known|network is unreachable|no route to host|connection was reset|connection reset by peer|empty reply from server|failed to receive http|recv failure|tls connect error|ssl connect error|early eof|unexpected eof|rpc failed|remote end hung up unexpectedly|error: (502|503|504)\b/i)) kind = 'network'
+      else if (has(/index\.lock|another git process seems to be running|Unable to create[^\n]*lock[^\n]*File exists|could not lock config file/i)) kind = 'indexLock'
+      else if (has(/unable to unlink|permission denied|access is denied|operation not permitted|\bEPERM\b|\bEACCES\b|being used by another process/i)) kind = 'permissionLocal'
+      else if (has(/pathspec '[^']*' did not match|did not match any file\(s\) known to git|unknown revision or path not in the working tree|couldn't find remote ref|could not find remote ref|invalid reference:|branch '[^']*' not found|Remote branch '[^']*' not found in upstream/i)) kind = 'refNotFound'
+      else if (has(/There is no tracking information for the current branch|no tracking information for the current branch/i)) kind = 'noUpstreamPull'
+      else if (has(/has no upstream branch|upstream branch[^\n]*is not configured/i)) kind = 'noUpstreamPush'
+      else if (has(/nothing to commit|nothing added to commit|no changes added to commit/i)) kind = 'commitEmpty'
+      const fileInfo = gitFailureFiles(raw)
+      const finalOp = (kind === 'pushRejected' || kind === 'pushProtected' || kind === 'noUpstreamPush') && op === 'other' ? 'push'
+        : (kind === 'pullDiverged' || kind === 'noUpstreamPull') && op === 'other' ? 'pull' : op
+      return {
+        kind: kind,
+        op: finalOp,
+        remoteHost: gitFailureRemoteHost(raw),
+        files: fileInfo.files,
+        fileCount: fileInfo.fileCount,
+        reason: gitFailureReason(raw),
+        localCommit: opts.localCommit === true,
+        fullRaw: raw,
+      }
+    }
+
+    function gitFailureWantedActions(kind) {
+      switch (kind) {
+        case 'pushRejected': return ['syncPullPush', 'copyDetail']
+        case 'pullDiverged': return ['pullMerge', 'pullRebase']
+        case 'refNotFound': case 'noUpstreamPull': return ['fetch', 'copyDetail']
+        case 'network': case 'gitTimeout': case 'auth': case 'indexLock': case 'permissionLocal': return ['retry', 'copyDetail']
+        case 'mergeConflict': case 'rebaseConflict': case 'dirtyOverwrite': case 'untrackedOverwrite':
+        case 'unmergedInProgress': case 'pushProtected': case 'repoNotFound': case 'generic':
+          return ['copyDetail']
+        default: return []
+      }
+    }
+
+    function gitFailureNoticePlan(message, code, options) {
+      const failure = classifyGitError(message, code, options)
+      return { failure: failure, actionIds: gitFailureWantedActions(failure.kind) }
+    }
+
+    function formatGitFailureText(failure, t) {
+      const lookup = typeof t === 'function' ? t : (key) => key
+      const key = failure !== null && typeof failure.kind === 'string' ? failure.kind : 'generic'
+      let tpl = lookup('toast.err.' + (GIT_FAILURE_KIND_SET[key] === true ? key : 'generic'))
+      if (typeof tpl !== 'string') tpl = lookup('toast.err.generic')
+      const info = failure !== null && typeof failure === 'object' ? failure : {}
+      let filesPart = ''
+      if (typeof info.fileCount === 'number' && info.fileCount > 0) {
+        const listed = Array.isArray(info.files) ? info.files : []
+        const filesTpl = info.fileCount === 1 ? lookup('toast.fileOne')
+          : info.fileCount > listed.length ? lookup('toast.fileMany') : lookup('toast.fileList')
+        filesPart = String(filesTpl)
+          .replace(/\{files\}/g, listed.join(', '))
+          .replace(/\{count\}/g, String(info.fileCount))
+      }
+      const opKey = info.op !== undefined && Object.prototype.hasOwnProperty.call(GIT_FAILURE_OP_MAP, info.op) ? GIT_FAILURE_OP_MAP[info.op] : 'other'
+      const opLabel = lookup('toast.op.' + opKey)
+      const vars = {
+        remote: typeof info.remoteHost === 'string' && info.remoteHost !== '' ? '(' + info.remoteHost + ')' : '',
+        files: filesPart,
+        reason: typeof info.reason === 'string' ? info.reason : '',
+        op: typeof opLabel === 'string' ? opLabel : '',
+      }
+      let text = tpl.replace(/\{(\w+)\}/g, (match, name) => Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match)
+        .replace(/ {2,}/g, ' ').replace(/ +([,.;:!?，。；：！？）)])/g, '$1').trim()
+      if (info.localCommit === true) text = lookup('toast.localCommitSaved') + text
+      return text
+    }
+
+    function pushGitFailureNotice(message, code, options, handlers) {
+      const plan = gitFailureNoticePlan(message, code, options)
+      const live = handlers !== null && handlers !== undefined && typeof handlers === 'object' ? handlers : {}
+      const filtered = plan.actionIds.filter((id) => id === 'copyDetail' || typeof live[id] === 'function')
+      if (plan.actionIds.length > 0 && filtered.length === 0) filtered.push('copyDetail')
+      return pushNativeNotice({
+        level: 'error',
+        failure: plan.failure,
+        actionIds: filtered,
+        handlers: live,
+        copyText: plan.failure.fullRaw,
+        holdMs: 0,
+      })
+    }
+
     /* ---- end native notice store ---- */
 
     /* The single `shell.overlay` entry: renders the newest notice through
@@ -13275,35 +14507,81 @@ window.__ModuleLoader__.load({
        (top-centre), z-index, portal, fade and click-through surface. */
     function GitNativeNoticeHost(props) {
       const [notice, setNotice] = useState(() => nativeNotices.current)
+      const [localeTick, setLocaleTick] = useState(0)
       useEffect(() => {
         const sync = () => { setNotice(nativeNotices.current) }
         const unsubscribe = subscribeNativeNotices(sync)
         sync()
         return unsubscribe
       }, [])
+      /* Same reason as LocaleLive: GitNativeNoticeHost is our component, not a
+         host component bound to locale state, so slot locale:NS alone does
+         not repaint an already-open Toast on language switch. Subscribing to
+         locale.subscribe re-renders in place (same key, Toast timer kept). */
+      useEffect(() => {
+        const locale = props.ctx !== undefined && props.ctx !== null && typeof props.ctx.get === 'function' ? props.ctx.get('locale') : undefined
+        if (locale === undefined || locale === null || typeof locale.subscribe !== 'function') return undefined
+        const unsubscribe = locale.subscribe(() => { setLocaleTick((value) => value + 1) })
+        return typeof unsubscribe === 'function' ? unsubscribe : undefined
+      }, [])
+      void localeTick
       if (notice === null) return null
-      const actions = notice.actions.map((action) => ({
+      const t = typeof props.t === 'function' ? props.t : (key) => key
+      const isFailure = notice.failure !== null && notice.failure !== undefined
+      const text = isFailure ? formatGitFailureText(notice.failure, t) : notice.text
+      const sourceActions = isFailure
+        ? notice.actionIds.map((id, index) => ({
+          id: id,
+          label: t(GIT_FAILURE_ACTION_LABEL_KEYS[id] || 'toast.act.copyDetail'),
+          prefix: index === 0 ? ' · ' : ' · ',
+        }))
+        : notice.actions.map((action, index) => ({
+          id: '',
+          label: action.label,
+          prefix: action.prefix || (index === 0 ? ' · ' : ' · '),
+          onClick: action.onClick,
+        }))
+      const actions = sourceActions.map((action) => ({
         label: action.label,
+        prefix: action.prefix,
         onClick: () => {
           dismissNativeNotice(notice.seq)
-          try { action.onClick() } catch (error) { void error }
+          if (isFailure && action.id === 'copyDetail') {
+            try {
+              if (typeof navigator !== 'undefined' && navigator !== null && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                Promise.resolve(navigator.clipboard.writeText(notice.copyText || '')).then(() => {
+                  pushNativeNotice({ level: 'success', text: t('toast.copiedDetail'), holdMs: 2200 })
+                }).catch(() => {})
+              }
+            } catch (error) { void error }
+            return
+          }
+          try {
+            if (action.id !== '') {
+              const fn = notice.handlers[action.id]
+              if (typeof fn === 'function') fn()
+            } else if (typeof action.onClick === 'function') action.onClick()
+          } catch (error) { void error }
         },
       }))
+      const holdMs = notice.holdMs > 0 ? notice.holdMs : nativeNoticeHoldMsOf(text, actions.length > 0)
       const Toast = UIPrimitives !== null && typeof UIPrimitives.Toast === 'function' ? UIPrimitives.Toast : null
       if (Toast === null) {
         return E(NativeNoticeFallback, {
-          key: notice.seq, notice: notice, actions: actions,
+          key: notice.seq, notice: notice, text: text, actions: actions, holdMs: holdMs,
           onDone: () => { dismissNativeNotice(notice.seq) },
         })
       }
       const icon = notice.level === 'error' ? E(Icon, { name: 'warning', size: 16 }) : undefined
       return E(Toast, {
         key: notice.seq,
-        text: notice.text,
+        text: text,
         icon: icon,
         tone: notice.level === 'success' ? 'success' : undefined,
-        holdMs: notice.holdMs,
-        actions: actions.length === 0 ? undefined : actions,
+        holdMs: holdMs,
+        actions: actions.length === 0 ? undefined : actions.map((action) => ({
+          label: action.label, prefix: action.prefix, onClick: action.onClick,
+        })),
         onDone: () => { dismissNativeNotice(notice.seq) },
       })
     }
@@ -13312,20 +14590,24 @@ window.__ModuleLoader__.load({
        in the same frame-wide overlay, drawn with the shared toast tokens. */
     function NativeNoticeFallback(props) {
       const notice = props.notice
+      const holdMs = props.holdMs !== undefined ? props.holdMs : notice.holdMs
+      const text = props.text !== undefined ? props.text : notice.text
       useEffect(() => {
-        const timer = setTimeout(() => { props.onDone() }, notice.holdMs)
+        const timer = setTimeout(() => { props.onDone() }, holdMs)
         return () => clearTimeout(timer)
       }, [notice.seq])
       return E('div', { className: 'dig-native-notice', role: 'alert' },
         notice.level === 'error' ? E('span', { className: 'dig-native-notice-icon', 'aria-hidden': true }, E(Icon, { name: 'warning', size: 16 })) : null,
         E('span', { className: 'dig-native-notice-text' },
-          notice.text,
-          props.actions.map((action, index) => E('button', {
-            key: 'notice-action-' + String(index), type: 'button', className: 'dig-native-notice-action',
-            onClick: action.onClick,
-          }, action.label))))
+          text,
+          props.actions.map((action, index) => [
+            E('span', { key: 'prefix-' + String(index), 'aria-hidden': true }, action.prefix),
+            E('button', {
+              key: 'notice-action-' + String(index), type: 'button', className: 'dig-native-notice-action',
+              onClick: action.onClick,
+            }, action.label),
+          ])))
     }
-
     function PromptDialog(props) {
       const [value, setValue] = useState(props.initialValue === undefined ? '' : props.initialValue)
       const ref = useRef(null)
@@ -16245,7 +17527,7 @@ window.__ModuleLoader__.load({
           props.onWrote(repo, data?.pushError)
           return data
         } catch (caught) {
-          pushNativeNotice({ level: 'error', text: caught instanceof Error ? caught.message : String(caught) })
+          pushGitFailureNotice(caught instanceof Error ? caught.message : String(caught), caught !== null && typeof caught === 'object' && typeof caught.code === 'string' ? caught.code : null, null, null)
           return undefined
         } finally {
           setBusy(false)
@@ -16265,7 +17547,7 @@ window.__ModuleLoader__.load({
             props.onToast({ text: t('toast.restored') + ' · ' + data.label, icon: 'check', tone: 'ok', ttl: 6000 })
           }
         } catch (caught) {
-          pushNativeNotice({ level: 'error', text: caught instanceof Error ? caught.message : String(caught) })
+          pushGitFailureNotice(caught instanceof Error ? caught.message : String(caught), caught !== null && typeof caught === 'object' && typeof caught.code === 'string' ? caught.code : null, null, null)
         }
       }
 
@@ -16619,6 +17901,7 @@ window.__ModuleLoader__.load({
       /* The native toast's Sync action reads the latest run closure: the
          notice store outlives renders, so the action stays behind a ref. */
       const syncAfterFailureRef = useRef(null)
+      const failureActionHandlersRef = useRef({})
       const repoRootRef = useRef(repoRoot)
       repoRootRef.current = repoRoot
       /* remoteReady is read by refresh(), which must not be re-created when the
@@ -17033,28 +18316,25 @@ window.__ModuleLoader__.load({
         return () => window.removeEventListener('resize', measure)
       }, [repoRoot, columns, compact])
 
-      /* Operation failures are reported through DSH's native toast channel
-         (see nativeNotices above), never as a red block in the panel. Named
-         host codes still lead with the actionable sentence, and the two
-         recoverable ones keep their Sync action. */
-      const reportFailure = useCallback((message, code) => {
-        const raw = message === undefined || message === null ? '' : String(message)
-        const hint = code === 'push-rejected' ? t('error.pushRejected')
-          : code === 'pull-diverged' ? t('error.pullDiverged')
-            : code === 'pull-conflict' ? t('error.pullConflict')
-              : code === 'pull-dirty' ? t('error.pullDirty')
-                : null
-        const actions = []
-        if (code === 'push-rejected' || code === 'pull-diverged') {
-          actions.push({
-            label: t('more.sync'),
-            onClick: () => { const sync = syncAfterFailureRef.current; if (typeof sync === 'function') sync() },
-          })
+      /* Operation failures are classified into human reasons + recommended
+         remedies and reported through DSH's native Toast (shell.overlay).
+         Translation happens at Toast render time via live t(), never here. */
+      const reportFailure = useCallback((message, code, meta) => {
+        const info = meta !== null && typeof meta === 'object' ? meta : {}
+        const live = failureActionHandlersRef.current !== null && typeof failureActionHandlersRef.current === 'object' ? failureActionHandlersRef.current : {}
+        const handlers = {}
+        for (const id of ['syncPullPush', 'pullMerge', 'pullRebase', 'fetch']) {
+          if (typeof live[id] === 'function') handlers[id] = live[id]
         }
-        pushNativeNotice({ level: 'error', text: hint === null ? raw : hint, actions: actions })
-      }, [t])
+        const method = typeof info.method === 'string' ? info.method : ''
+        if ((method === 'pull' || method === 'push' || method === 'fetch') && typeof live.retry === 'function') {
+          const payload = info.payload
+          handlers.retry = () => { live.retry(method, payload) }
+        }
+        pushGitFailureNotice(message, code, { forceKind: info.forceKind, localCommit: info.localCommit === true }, handlers)
+      }, [])
 
-      const guard = useCallback(async (work, preserveError = false) => {
+      const guard = useCallback(async (work, preserveError = false, meta = null) => {
         busyDepthRef.current += 1
         setBusy(true)
         try {
@@ -17062,7 +18342,7 @@ window.__ModuleLoader__.load({
         } catch (caught) {
           if (preserveError) return undefined
           const failure = caught instanceof Error ? caught : new Error(String(caught))
-          reportFailure(failure.message, typeof failure.code === 'string' ? failure.code : null)
+          reportFailure(failure.message, typeof failure.code === 'string' ? failure.code : null, meta)
           return undefined
         } finally {
           /* Nested guards are real (a second refresh can land on top of the
@@ -17468,7 +18748,8 @@ window.__ModuleLoader__.load({
       }, [props.visible, repoRoot, loadSummary, loadBranches, loadCommits, base])
 
       const run = useCallback(async (method, payload) => {
-        const result = await guard(() => request(method, Object.assign({}, base, payload)))
+        const body = payload !== null && typeof payload === 'object' ? payload : {}
+        const result = await guard(() => request(method, Object.assign({}, base, body)), false, { method: method, payload: body })
         if (activeBaseRef.current !== base) return result
         /* A failed pull/push still changes repository state (merge conflicts,
            or a merge that landed before the push was rejected), so refresh on
@@ -17477,7 +18758,14 @@ window.__ModuleLoader__.load({
         if (result !== undefined || method === 'pull' || method === 'push') {
           await refresh({ preserveError: result === undefined })
           if (result?.pushError && activeBaseRef.current === base) {
-            reportFailure(result.pushError, null)
+            reportFailure(result.pushError, null, { method: 'push', localCommit: true })
+          }
+          /* merge / rebase / cherry-pick / revert / stashApply return
+             { conflicted: true, output } instead of throwing on conflicts —
+             surface that through a native notice too, never silent success. */
+          if (result?.conflicted === true && activeBaseRef.current === base) {
+            const detail = typeof result.output === 'string' && result.output.trim() !== '' ? result.output : method + ' conflict'
+            reportFailure(detail, null, { method: method, forceKind: method === 'rebase' ? 'rebaseConflict' : 'mergeConflict' })
           }
           // The composer watches panel updates separately.
           if (repoRoot !== null) notifyBranchSwitched(sessionId, repoRoot, 'panel')
@@ -17485,14 +18773,21 @@ window.__ModuleLoader__.load({
         return result
       }, [base, guard, refresh, sessionId, repoRoot, reportFailure])
 
-      /* The native toast's Sync action runs against the latest run closure;
-         the notice store lives outside render, so keep the callback behind a
-         ref (the toast can outlive this render). */
+      /* The native toast's action buttons run against the latest run closure;
+         the notice store lives outside render, so keep callbacks behind refs
+         (the toast can outlive this render). */
       syncAfterFailureRef.current = () => {
         void (async () => {
           const pulled = await run('pull', { mode: 'merge' })
           if (pulled !== undefined) await run('push', { confirm: true })
         })()
+      }
+      failureActionHandlersRef.current = {
+        syncPullPush: () => { if (typeof syncAfterFailureRef.current === 'function') syncAfterFailureRef.current() },
+        pullMerge: () => { void run('pull', { mode: 'merge' }) },
+        pullRebase: () => { void run('pull', { mode: 'rebase' }) },
+        fetch: () => { void run('fetch', { prune: true }) },
+        retry: (method, payload) => { void run(method, payload) },
       }
 
       /* Issue #25: one merge verb, four intents. --no-commit alone is refused by
@@ -21764,7 +23059,7 @@ window.__ModuleLoader__.load({
           notifyBranchSwitched(sessionId, repoRoot, 'composer')
         } catch (caught) {
           setMenu(null)
-          pushNativeNotice({ level: 'error', text: caught instanceof Error ? caught.message : String(caught) })
+          pushGitFailureNotice(caught instanceof Error ? caught.message : String(caught), caught !== null && typeof caught === 'object' && typeof caught.code === 'string' ? caught.code : null, null, null)
         } finally { setCheckingOut('') }
       }
       /* Swap to a warm summary synchronously when one exists — the null gap
@@ -22810,8 +24105,8 @@ window.__ModuleLoader__.load({
           let offOverlay = null
           try {
             offOverlay = slots.inject('shell.overlay', () => slots.register(
-              { name: 'shell.overlay', id: 'dsh-ide-git:notices' },
-              () => E(GitNativeNoticeHost, { t: t }),
+              { name: 'shell.overlay', id: 'dsh-ide-git:notices', locale: LOCALE_NS },
+              () => E(GitNativeNoticeHost, { t: toastTranslatorOf(ctx), ctx: ctx }),
             ))
           } catch (error) {
             try { console.warn('[dsh-ide-git] native notice overlay unavailable: ' + String(error && error.message ? error.message : error)) } catch (_) { /* diagnostics never rethrow */ }
