@@ -58,6 +58,15 @@ function railConfigSchema(schema) {
      back and said "设置没写进去". Any new row-Config field the client writes MUST
      be declared (and volatile) here, or the write is refused before it lands. */
   shape.composerStatus = schema.boolean().default(true).volatile()
+  /* Status bar placement and bottom-row layout (v0.49.0 user request):
+     composerStatusPlacement: 'input' (default, composer tool row) | 'bottom'
+     (conversation.composer.dock beside session statistics). When at bottom,
+     composerStatusBottomLayout: 'line' (default, its own row at the very bottom
+     below the statistics row) | 'inline' (appended onto the same statistics row).
+     String fields MUST be declared volatile() or the Host refuses the settings
+     card's select writes (same lesson as composerStatus above). */
+  shape.composerStatusPlacement = schema.string().default('input').volatile()
+  shape.composerStatusBottomLayout = schema.string().default('line').volatile()
   /* Inline diff preview (issue #22): ON by default so the panel's own diff
      pane — with its split / wrap switches — stays reachable even when
      dsh-better-sidebar or the native preview seat is installed. OFF hands the

@@ -350,8 +350,16 @@ window.__ModuleLoader__.load({
       'settings.placement.title': '面板放置',
       'settings.history.title': '历史列表',
       'settings.placement.tab': '在主对话区显示 Git 标签页',
-      'settings.composer.title': '输入框 Git 状态',
-      'settings.composer.hint': '在输入框工具条显示仓库与分支(可点击切换,与 Git 面板联动);关闭后输入框不再显示。',
+      'settings.composer.title': 'Git 状态条',
+      'settings.composer.hint': '显示仓库与分支状态(可点击切换,与 Git 面板联动);关闭后不再显示。',
+      'settings.composer.place': '显示位置',
+      'settings.composer.placeInput': '输入框工具条(默认)',
+      'settings.composer.placeBottom': '底部状态栏(会话统计处)',
+      'settings.composer.placeHint': '默认放在输入框工具条;也可移到最下面会话统计所在的底部状态栏。',
+      'settings.composer.bottomLayout': '底部排版',
+      'settings.composer.bottomLine': '单独开一行(最底下,默认)',
+      'settings.composer.bottomInline': '拼接到统计同一行',
+      'settings.composer.bottomLayoutHint': '只在显示位置选「底部状态栏」时生效:单独一行放在会话统计下方、最底部独立成行,不与统计抢位置;也可拼接到同一行。',
       'composer.repoHint': '切换仓库',
       'composer.branchHint': '切换分支',
       'composer.detached': 'HEAD(游离)',
@@ -840,8 +848,16 @@ window.__ModuleLoader__.load({
       'settings.placement.title': 'Placement',
       'settings.history.title': 'History list',
       'settings.placement.tab': 'Show the Git tab in the conversation area',
-      'settings.composer.title': 'Git status in the input bar',
-      'settings.composer.hint': 'Show repository and branch beside the composer tool row — click to switch, synced with the Git panel. Off, the input bar stays clean.',
+      'settings.composer.title': 'Git status bar',
+      'settings.composer.hint': 'Show repository and branch status — click to switch, synced with the Git panel. Off, the status bar stays hidden.',
+      'settings.composer.place': 'Status bar placement',
+      'settings.composer.placeInput': 'Composer tool row (default)',
+      'settings.composer.placeBottom': 'Bottom status strip (session stats)',
+      'settings.composer.placeHint': 'Default: beside the composer tools. Can also move to the bottom strip with session statistics.',
+      'settings.composer.bottomLayout': 'Bottom-row layout',
+      'settings.composer.bottomLine': 'Separate row at the very bottom (default)',
+      'settings.composer.bottomInline': 'Append to the same statistics row',
+      'settings.composer.bottomLayoutHint': 'Only applies when placement is the bottom strip: a separate row below session stats at the very bottom never competes for space with them; or append onto that row.',
       'composer.repoHint': 'Switch repository',
       'composer.branchHint': 'Switch branch',
       'composer.detached': 'HEAD (detached)',
@@ -1338,8 +1354,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': '面板放置',
         'settings.history.title': '歷史列表',
         'settings.placement.tab': '喺主對話區顯示 Git 分頁',
-      'settings.composer.title': '輸入框 Git 狀態',
-      'settings.composer.hint': '喺輸入框工具列顯示儲存庫同分支(可以點擊切換,同 Git 面板聯動);關閉之後輸入框就唔會再顯示。',
+      'settings.composer.title': 'Git 狀態條',
+      'settings.composer.hint': '顯示儲存庫同分支狀態(可以點擊切換,同 Git 面板聯動);關閉之後就唔會再顯示。',
+      'settings.composer.place': '顯示位置',
+      'settings.composer.placeInput': '輸入框工具列(預設)',
+      'settings.composer.placeBottom': '底部狀態列(會話統計嗰度)',
+      'settings.composer.placeHint': '預設放喺輸入框工具列;亦可以搬去最下面會話統計所在嘅底部狀態列。',
+      'settings.composer.bottomLayout': '底部排版',
+      'settings.composer.bottomLine': '單獨開一行(最底,預設)',
+      'settings.composer.bottomInline': '拼埋落統計同一行',
+      'settings.composer.bottomLayoutHint': '淨係揀咗底部狀態列先生效:單獨一行放喺會話統計下面、最底部獨立成行,唔會同統計爭位;亦可以拼埋同一行。',
       'composer.repoHint': '切換儲存庫',
       'composer.branchHint': '切換分支',
       'composer.detached': 'HEAD(游離)',
@@ -1828,8 +1852,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': '面板放置',
         'settings.history.title': '歷史列表',
         'settings.placement.tab': '在主對話區顯示 Git 分頁',
-      'settings.composer.title': '輸入框 Git 狀態',
-      'settings.composer.hint': '在輸入框工具列顯示儲存庫與分支(可點擊切換,並與 Git 面板連動);關閉後輸入框不再顯示。',
+      'settings.composer.title': 'Git 狀態條',
+      'settings.composer.hint': '顯示儲存庫與分支狀態(可點擊切換,並與 Git 面板連動);關閉後不再顯示。',
+      'settings.composer.place': '顯示位置',
+      'settings.composer.placeInput': '輸入框工具列(預設)',
+      'settings.composer.placeBottom': '底部狀態列(工作階段統計處)',
+      'settings.composer.placeHint': '預設放在輸入框工具列;也可移到最下方工作階段統計所在的底部狀態列。',
+      'settings.composer.bottomLayout': '底部排版',
+      'settings.composer.bottomLine': '單獨開一行(最底部,預設)',
+      'settings.composer.bottomInline': '拼接到統計同一行',
+      'settings.composer.bottomLayoutHint': '僅在選擇底部狀態列時生效:單獨一行放在統計下方最底部獨立成行,不與統計搶位置;也可拼接到同一行。',
       'composer.repoHint': '切換儲存庫',
       'composer.branchHint': '切換分支',
       'composer.detached': 'HEAD(分離)',
@@ -2318,8 +2350,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': '面板放置',
         'settings.history.title': '歷史列表',
         'settings.placement.tab': '喺主對話區顯示 Git 分頁',
-      'settings.composer.title': '輸入框 Git 狀態',
-      'settings.composer.hint': '喺輸入框工具列顯示儲存庫同分支(可以點擊切換,同 Git 面板聯動);關閉之後輸入框就唔會再顯示。',
+      'settings.composer.title': 'Git 狀態條',
+      'settings.composer.hint': '顯示儲存庫同分支狀態(可以點擊切換,同 Git 面板聯動);關閉之後就唔會再顯示。',
+      'settings.composer.place': '顯示位置',
+      'settings.composer.placeInput': '輸入框工具列(預設)',
+      'settings.composer.placeBottom': '底部狀態列(會話統計嗰度)',
+      'settings.composer.placeHint': '預設放喺輸入框工具列;亦可以搬去最下面會話統計所在嘅底部狀態列。',
+      'settings.composer.bottomLayout': '底部排版',
+      'settings.composer.bottomLine': '單獨開一行(最底,預設)',
+      'settings.composer.bottomInline': '拼埋落統計同一行',
+      'settings.composer.bottomLayoutHint': '淨係揀咗底部狀態列先生效:單獨一行放喺會話統計下面、最底部獨立成行,唔會同統計爭位;亦可以拼埋同一行。',
       'composer.repoHint': '切換儲存庫',
       'composer.branchHint': '切換分支',
       'composer.detached': 'HEAD(游離)',
@@ -2808,8 +2848,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': 'パネル配置',
         'settings.history.title': '履歴リスト',
         'settings.placement.tab': '会話エリアに Git タブを表示',
-      'settings.composer.title': '入力欄の Git ステータス',
-      'settings.composer.hint': '入力欄ツールバーにリポジトリとブランチを表示します(クリックで切り替え、Git パネルと連動)。オフにすると入力欄には表示されません。',
+      'settings.composer.title': 'Git ステータスバー',
+      'settings.composer.hint': 'リポジトリとブランチの状態を表示します(クリックで切り替え、Git パネルと連動)。オフにすると表示されません。',
+      'settings.composer.place': '表示位置',
+      'settings.composer.placeInput': '入力欄ツールバー(デフォルト)',
+      'settings.composer.placeBottom': '下部ステータスバー(セッション統計の行)',
+      'settings.composer.placeHint': 'デフォルトは入力欄ツールバーです。最下部のセッション統計があるステータスバーにも移動できます。',
+      'settings.composer.bottomLayout': '下部での並び方',
+      'settings.composer.bottomLine': '専用の行を一番下に作る(デフォルト)',
+      'settings.composer.bottomInline': '統計と同じ行に追加する',
+      'settings.composer.bottomLayoutHint': '下部ステータスバーを選んだ場合のみ有効です。既定では統計の下の一番下に独立した行を作り、統計の場所を奪いません。',
       'composer.repoHint': 'リポジトリを切り替え',
       'composer.branchHint': 'ブランチを切り替え',
       'composer.detached': 'HEAD(切断)',
@@ -3298,8 +3346,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': '패널 배치',
         'settings.history.title': '기록 목록',
         'settings.placement.tab': '대화 영역에 Git 탭 표시',
-      'settings.composer.title': '입력창 Git 상태',
-      'settings.composer.hint': '입력창 도구 모음에 저장소와 브랜치를 표시합니다(클릭하여 전환, Git 패널과 연동). 끄면 입력창에 표시되지 않습니다.',
+      'settings.composer.title': 'Git 상태 표시줄',
+      'settings.composer.hint': '저장소와 브랜치 상태를 표시합니다(클릭하여 전환, Git 패널과 연동). 끄면 표시되지 않습니다.',
+      'settings.composer.place': '표시 위치',
+      'settings.composer.placeInput': '입력창 도구 모음(기본값)',
+      'settings.composer.placeBottom': '하단 상태 표시줄(세션 통계 위치)',
+      'settings.composer.placeHint': '기본값은 입력창 도구 모음입니다. 맨 아래 세션 통계가 있는 하단 상태 표시줄로도 옮길 수 있습니다.',
+      'settings.composer.bottomLayout': '하단 배치 방식',
+      'settings.composer.bottomLine': '맨 아래에 별도 줄로 표시(기본값)',
+      'settings.composer.bottomInline': '통계와 같은 줄에 이어 붙이기',
+      'settings.composer.bottomLayoutHint': '하단 상태 표시줄을 선택한 경우에만 적용됩니다. 기본값은 통계 아래 맨 끝에 독립된 줄을 만들어 통계와 공간을 다투지 않습니다.',
       'composer.repoHint': '저장소 전환',
       'composer.branchHint': '브랜치 전환',
       'composer.detached': 'HEAD(분리됨)',
@@ -3788,8 +3844,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': 'Panel-Platzierung',
         'settings.history.title': 'Verlaufsliste',
         'settings.placement.tab': 'Git-Tab im Gesprächsbereich anzeigen',
-      'settings.composer.title': 'Git-Status in der Eingabeleiste',
-      'settings.composer.hint': 'Repository und Zweig neben der Eingabeleiste zeigen — anklickbar zum Wechseln, mit dem Git-Panel synchron. Aus schaltet die Anzeige ab.',
+      'settings.composer.title': 'Git-Statusleiste',
+      'settings.composer.hint': 'Zeigt Repository- und Branch-Status (klickbar zum Wechseln, synchron mit dem Git-Panel). Aus blendet die Leiste aus.',
+      'settings.composer.place': 'Anzeigeort',
+      'settings.composer.placeInput': 'Werkzeugzeile der Eingabeleiste (Standard)',
+      'settings.composer.placeBottom': 'Untere Statusleiste (Sitzungsstatistik)',
+      'settings.composer.placeHint': 'Standard ist die Werkzeugzeile der Eingabeleiste; optional unten in der Statusleiste neben der Sitzungsstatistik.',
+      'settings.composer.bottomLayout': 'Layout unten',
+      'settings.composer.bottomLine': 'Eigene Zeile ganz unten (Standard)',
+      'settings.composer.bottomInline': 'An dieselbe Statistikzeile anhängen',
+      'settings.composer.bottomLayoutHint': 'Gilt nur für die untere Statusleiste: standardmäßig eine eigene Zeile ganz unten unter der Statistik, die ihr keinen Platz wegnimmt.',
       'composer.repoHint': 'Repository wechseln',
       'composer.branchHint': 'Zweig wechseln',
       'composer.detached': 'HEAD (detached)',
@@ -4278,8 +4342,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': 'Placement du panneau',
         'settings.history.title': 'Liste d’historique',
         'settings.placement.tab': 'Afficher l’onglet Git dans la zone de conversation',
-      'settings.composer.title': 'Statut Git dans la barre de saisie',
-      'settings.composer.hint': 'Affiche le dépôt et la branche à côté de la barre de saisie — cliquables pour basculer, synchronisés avec le panneau Git. Désactivé, la barre reste épurée.',
+      'settings.composer.title': 'Barre d’état Git',
+      'settings.composer.hint': 'Affiche le dépôt et la branche (cliquables, synchronisés avec le panneau Git). Désactivé, la barre est masquée.',
+      'settings.composer.place': 'Emplacement d’affichage',
+      'settings.composer.placeInput': 'Barre d’outils du champ de saisie (par défaut)',
+      'settings.composer.placeBottom': 'Barre d’état inférieure (statistiques de session)',
+      'settings.composer.placeHint': 'Par défaut dans la barre d’outils du champ de saisie ; peut aussi passer dans la barre inférieure avec les statistiques.',
+      'settings.composer.bottomLayout': 'Disposition en bas',
+      'settings.composer.bottomLine': 'Ligne dédiée tout en bas (par défaut)',
+      'settings.composer.bottomInline': 'Ajouter sur la même ligne que les stats',
+      'settings.composer.bottomLayoutHint': 'Actif uniquement en bas : par défaut, une ligne séparée tout en bas sous les statistiques, sans leur disputer leur place.',
       'composer.repoHint': 'Changer de dépôt',
       'composer.branchHint': 'Changer de branche',
       'composer.detached': 'HEAD (détaché)',
@@ -4768,8 +4840,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': 'Размещение панели',
         'settings.history.title': 'Список истории',
         'settings.placement.tab': 'Показывать вкладку Git в области диалога',
-      'settings.composer.title': 'Статус Git в строке ввода',
-      'settings.composer.hint': 'Показывает репозиторий и ветку рядом с панелью ввода — клик переключает, синхронно с панелью Git. Выключено — строка ввода остаётся чистой.',
+      'settings.composer.title': 'Строка состояния Git',
+      'settings.composer.hint': 'Показывает репозиторий и ветку (нажатие переключает, синхронно с панелью Git). Выключено — строка скрыта.',
+      'settings.composer.place': 'Место отображения',
+      'settings.composer.placeInput': 'Панель инструментов ввода (по умолчанию)',
+      'settings.composer.placeBottom': 'Нижняя строка состояния (статистика)',
+      'settings.composer.placeHint': 'По умолчанию — на панели ввода; также можно перенести в нижнюю строку рядом со статистикой сессии.',
+      'settings.composer.bottomLayout': 'Расположение внизу',
+      'settings.composer.bottomLine': 'Отдельная строка в самом низу (по умолчанию)',
+      'settings.composer.bottomInline': 'Добавить в ту же строку статистики',
+      'settings.composer.bottomLayoutHint': 'Действует только внизу: по умолчанию отдельная строка в самом низу под статистикой, не отнимающая у неё место.',
       'composer.repoHint': 'Сменить репозиторий',
       'composer.branchHint': 'Сменить ветку',
       'composer.detached': 'HEAD (отделён)',
@@ -5258,8 +5338,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': 'Posição do painel',
         'settings.history.title': 'Lista de histórico',
         'settings.placement.tab': 'Mostrar a aba Git na área de conversa',
-      'settings.composer.title': 'Status do Git na barra de entrada',
-      'settings.composer.hint': 'Mostra repositório e branch ao lado da barra de entrada — clique para alternar, em sincronia com o painel Git. Desligado, a barra fica limpa.',
+      'settings.composer.title': 'Barra de estado Git',
+      'settings.composer.hint': 'Mostra repositório e branch (clique para trocar, sincronizado com o painel Git). Desligado, a barra fica oculta.',
+      'settings.composer.place': 'Local de exibição',
+      'settings.composer.placeInput': 'Barra de ferramentas da entrada (padrão)',
+      'settings.composer.placeBottom': 'Barra de estado inferior (estatísticas da sessão)',
+      'settings.composer.placeHint': 'Por padrão fica na barra da entrada; também pode ir para a barra inferior onde ficam as estatísticas da sessão.',
+      'settings.composer.bottomLayout': 'Disposição na barra inferior',
+      'settings.composer.bottomLine': 'Linha própria bem no fundo (padrão)',
+      'settings.composer.bottomInline': 'Juntar à mesma linha das estatísticas',
+      'settings.composer.bottomLayoutHint': 'Só se aplica na barra inferior: por padrão, uma linha separada no fundo, abaixo das estatísticas, sem disputar espaço com elas.',
       'composer.repoHint': 'Trocar repositório',
       'composer.branchHint': 'Trocar branch',
       'composer.detached': 'HEAD (destacado)',
@@ -5748,8 +5836,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': 'Posizione del pannello',
         'settings.history.title': 'Elenco cronologia',
         'settings.placement.tab': 'Mostra la scheda Git nell’area conversazione',
-      'settings.composer.title': 'Stato Git nella barra di inserimento',
-      'settings.composer.hint': 'Mostra repository e ramo accanto alla barra di inserimento — cliccabili per cambiare, sincronizzati con il pannello Git. Disattivato, la barra resta pulita.',
+      'settings.composer.title': 'Barra di stato Git',
+      'settings.composer.hint': 'Mostra repository e branch (clic per cambiare, sincronizzato con il pannello Git). Disattivato, la barra è nascosta.',
+      'settings.composer.place': 'Posizione di visualizzazione',
+      'settings.composer.placeInput': 'Barra strumenti del campo di input (predefinito)',
+      'settings.composer.placeBottom': 'Barra di stato in basso (statistiche sessione)',
+      'settings.composer.placeHint': 'Predefinito nella barra strumenti dell’input; può anche spostarsi nella barra in basso con le statistiche.',
+      'settings.composer.bottomLayout': 'Disposizione in basso',
+      'settings.composer.bottomLine': 'Riga dedicata in fondo (predefinito)',
+      'settings.composer.bottomInline': 'Aggiungi sulla stessa riga delle statistiche',
+      'settings.composer.bottomLayoutHint': 'Vale solo per la barra in basso: di predefinito una riga separata in fondo sotto le statistiche, senza rubargli spazio.',
       'composer.repoHint': 'Cambia repository',
       'composer.branchHint': 'Cambia ramo',
       'composer.detached': 'HEAD (staccato)',
@@ -6238,8 +6334,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': 'Paneelplaatsing',
         'settings.history.title': 'Geschiedenislist',
         'settings.placement.tab': 'Git-tabblad in het gespreksgebied tonen',
-      'settings.composer.title': 'Git-status in de invoerbalk',
-      'settings.composer.hint': 'Toont repository en branch naast de invoerbalk — klikbaar om te wisselen, gesynchroniseerd met het Git-paneel. Uit houdt de balk schoon.',
+      'settings.composer.title': 'Git-statusbalk',
+      'settings.composer.hint': 'Toont repository en branch (klik om te wisselen, gesynchroniseerd met het Git-paneel). Uit verbergt de balk.',
+      'settings.composer.place': 'Weergaveplek',
+      'settings.composer.placeInput': 'Werkbalk van invoerveld (standaard)',
+      'settings.composer.placeBottom': 'Onderste statusbalk (sessiestatistieken)',
+      'settings.composer.placeHint': 'Standaard in de werkbalk van het invoerveld; kan ook naar de onderste balk bij de sessiestatistieken.',
+      'settings.composer.bottomLayout': 'Indeling onderaan',
+      'settings.composer.bottomLine': 'Eigen regel helemaal onderaan (standaard)',
+      'settings.composer.bottomInline': 'Toevoegen aan dezelfde statistiekregel',
+      'settings.composer.bottomLayoutHint': 'Alleen van toepassing onderaan: standaard een aparte regel helemaal onderaan onder de statistieken, zonder hun ruimte in te nemen.',
       'composer.repoHint': 'Repository wisselen',
       'composer.branchHint': 'Branch wisselen',
       'composer.detached': 'HEAD (los)',
@@ -6728,8 +6832,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': 'Rozmieszczenie panelu',
         'settings.history.title': 'Lista historii',
         'settings.placement.tab': 'Pokazuj kartę Git w obszarze rozmowy',
-      'settings.composer.title': 'Status Git w pasku wprowadzania',
-      'settings.composer.hint': 'Pokazuje repozytorium i gałąź obok paska wprowadzania — kliknij, aby przełączyć; synchronizacja z panelem Git. Wyłączone — pasek pozostaje czysty.',
+      'settings.composer.title': 'Pasek stanu Git',
+      'settings.composer.hint': 'Pokazuje repozytorium i gałąź (kliknij, aby przełączyć, zsynchronizowane z panelem Git). Wyłączone — pasek ukryty.',
+      'settings.composer.place': 'Miejsce wyświetlania',
+      'settings.composer.placeInput': 'Pasek narzędzi pola wprowadzania (domyślnie)',
+      'settings.composer.placeBottom': 'Dolny pasek stanu (statystyki sesji)',
+      'settings.composer.placeHint': 'Domyślnie w pasku narzędzi pola wprowadzania; można też przenieść na dolny pasek ze statystykami sesji.',
+      'settings.composer.bottomLayout': 'Układ na dole',
+      'settings.composer.bottomLine': 'Osobny wiersz na samym dole (domyślnie)',
+      'settings.composer.bottomInline': 'Dołącz do tego samego wiersza statystyk',
+      'settings.composer.bottomLayoutHint': 'Dotyczy tylko dolnego paska: domyślnie osobny wiersz na samym dole pod statystykami, nie zajmujący ich miejsca.',
       'composer.repoHint': 'Przełącz repozytorium',
       'composer.branchHint': 'Przełącz gałąź',
       'composer.detached': 'HEAD (odłączony)',
@@ -7218,8 +7330,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': 'Panelplacering',
         'settings.history.title': 'Historiklista',
         'settings.placement.tab': 'Visa Git-fliken i konversationsytan',
-      'settings.composer.title': 'Git-status i inmatningsfältet',
-      'settings.composer.hint': 'Visar repo och gren bredvid inmatningsfältet — klicka för att växla, synkat med Git-panelen. Av stänger av visningen.',
+      'settings.composer.title': 'Git-statusrad',
+      'settings.composer.hint': 'Visar repo och gren (klicka för att växla, synkat med Git-panelen). Av döljer raden.',
+      'settings.composer.place': 'Placering',
+      'settings.composer.placeInput': 'Inmatningsfältets verktygsrad (standard)',
+      'settings.composer.placeBottom': 'Nedre statusraden (sessionsstatistik)',
+      'settings.composer.placeHint': 'Standard är inmatningsfältets verktygsrad; kan också flyttas till den nedre raden med sessionsstatistik.',
+      'settings.composer.bottomLayout': 'Layout längst ned',
+      'settings.composer.bottomLine': 'Egen rad längst ned (standard)',
+      'settings.composer.bottomInline': 'Lägg till på samma rad som statistiken',
+      'settings.composer.bottomLayoutHint': 'Gäller bara i nedre statusraden: som standard en egen rad längst ned under statistiken utan att ta plats från den.',
       'composer.repoHint': 'Byt repo',
       'composer.branchHint': 'Byt gren',
       'composer.detached': 'HEAD (frånkopplad)',
@@ -7708,8 +7828,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': 'Panel yerleşimi',
         'settings.history.title': 'Geçmiş listesi',
         'settings.placement.tab': 'Konuşma alanında Git sekmesini göster',
-      'settings.composer.title': 'Giriş çubuğunda Git durumu',
-      'settings.composer.hint': 'Giriş çubuğu yanında depo ve dal gösterir — geçiş için tıklayın, Git paneliyle eşitlenir. Kapalıyken giriş çubuğu temiz kalır.',
+      'settings.composer.title': 'Git durum çubuğu',
+      'settings.composer.hint': 'Depo ve dal durumunu gösterir (tıklayarak değiştirin, Git paneliyle eşzamanlı). Kapalıyken gizlenir.',
+      'settings.composer.place': 'Görüntüleme yeri',
+      'settings.composer.placeInput': 'Giriş çubuğu araç satırı (varsayılan)',
+      'settings.composer.placeBottom': 'Alt durum çubuğu (oturum istatistikleri)',
+      'settings.composer.placeHint': 'Varsayılan olarak giriş çubuğunun araç satırındadır; alt durum çubuğundaki oturum istatistiklerine de taşınabilir.',
+      'settings.composer.bottomLayout': 'Altta yerleşim',
+      'settings.composer.bottomLine': 'En altta ayrı bir satır (varsayılan)',
+      'settings.composer.bottomInline': 'İstatistiklerle aynı satıra ekle',
+      'settings.composer.bottomLayoutHint': 'Yalnızca alt durum çubuğu seçiliyken geçerlidir: varsayılan olarak en altta istatistiklerin altında ayrı bir satır açar, yerini daraltmaz.',
       'composer.repoHint': 'Depo değiştir',
       'composer.branchHint': 'Dal değiştir',
       'composer.detached': 'HEAD (ayrık)',
@@ -8198,8 +8326,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': 'Penempatan panel',
         'settings.history.title': 'Daftar riwayat',
         'settings.placement.tab': 'Tampilkan tab Git di area percakapan',
-      'settings.composer.title': 'Status Git di bilah masukan',
-      'settings.composer.hint': 'Menampilkan repositori dan cabang di samping bilah masukan — klik untuk beralih, tersinkron dengan panel Git. Matikan untuk menyembunyikannya.',
+      'settings.composer.title': 'Bilah status Git',
+      'settings.composer.hint': 'Menampilkan status repositori dan branch (klik untuk beralih, sinkron dengan panel Git). Nonaktif menyembunyikannya.',
+      'settings.composer.place': 'Lokasi tampilan',
+      'settings.composer.placeInput': 'Baris alat bilah masukan (bawaan)',
+      'settings.composer.placeBottom': 'Bilah status bawah (statistik sesi)',
+      'settings.composer.placeHint': 'Bawaan di baris alat bilah masukan; juga bisa dipindah ke bilah status bawah tempat statistik sesi berada.',
+      'settings.composer.bottomLayout': 'Tata letak di bawah',
+      'settings.composer.bottomLine': 'Baris tersendiri di paling bawah (bawaan)',
+      'settings.composer.bottomInline': 'Gabung ke baris statistik yang sama',
+      'settings.composer.bottomLayoutHint': 'Hanya berlaku di bilah bawah: bawaannya baris terpisah di paling bawah di bawah statistik, tidak berebut tempat dengan statistik.',
       'composer.repoHint': 'Ganti repositori',
       'composer.branchHint': 'Ganti cabang',
       'composer.detached': 'HEAD (lepas)',
@@ -8688,8 +8824,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': 'Vị trí bảng',
         'settings.history.title': 'Danh sách lịch sử',
         'settings.placement.tab': 'Hiện thẻ Git trong vùng hội thoại',
-      'settings.composer.title': 'Trạng thái Git trên thanh nhập',
-      'settings.composer.hint': 'Hiện kho và nhánh bên cạnh thanh nhập — bấm để chuyển đổi, đồng bộ với bảng Git. Tắt để ẩn đi.',
+      'settings.composer.title': 'Thanh trạng thái Git',
+      'settings.composer.hint': 'Hiện trạng thái kho và nhánh (nhấn để chuyển, đồng bộ với bảng Git). Tắt sẽ ẩn thanh này.',
+      'settings.composer.place': 'Vị trí hiển thị',
+      'settings.composer.placeInput': 'Hàng công cụ ô nhập (mặc định)',
+      'settings.composer.placeBottom': 'Thanh trạng thái dưới (chỗ thống kê phiên)',
+      'settings.composer.placeHint': 'Mặc định ở hàng công cụ ô nhập; cũng có thể chuyển xuống thanh trạng thái dưới cùng nơi có thống kê phiên.',
+      'settings.composer.bottomLayout': 'Cách xếp ở dưới',
+      'settings.composer.bottomLine': 'Mở hàng riêng ở dưới cùng (mặc định)',
+      'settings.composer.bottomInline': 'Ghép vào cùng hàng thống kê',
+      'settings.composer.bottomLayoutHint': 'Chỉ áp dụng khi chọn thanh dưới: mặc định là hàng riêng ở dưới cùng bên dưới hàng thống kê, không tranh chỗ với thống kê.',
       'composer.repoHint': 'Chuyển kho',
       'composer.branchHint': 'Chuyển nhánh',
       'composer.detached': 'HEAD (tách rời)',
@@ -9178,8 +9322,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': 'موضع اللوحة',
         'settings.history.title': 'قائمة السجل',
         'settings.placement.tab': 'إظهار تبويب Git في منطقة المحادثة',
-      'settings.composer.title': 'حالة Git في شريط الإدخال',
-      'settings.composer.hint': 'يعرض المستودع والفرز بجانب شريط الإدخال — انقر للتبديل، ومتزامن مع لوحة Git. عند الإيقاف يبقى الشريط نظيفًا.',
+      'settings.composer.title': 'شريط حالة Git',
+      'settings.composer.hint': 'يعرض حالة المستودع والفرع (انقر للتبديل، متزامنًا مع لوحة Git). عند إيقافه يُخفى الشريط.',
+      'settings.composer.place': 'مكان العرض',
+      'settings.composer.placeInput': 'شريط أدوات حقل الإدخال (الافتراضي)',
+      'settings.composer.placeBottom': 'شريط الحالة السفلي (إحصاءات الجلسة)',
+      'settings.composer.placeHint': 'الافتراضي في شريط أدوات الإدخال؛ ويمكن نقله أيضًا إلى شريط الحالة السفلي حيث توجد إحصاءات الجلسة.',
+      'settings.composer.bottomLayout': 'التخطيط في الأسفل',
+      'settings.composer.bottomLine': 'سطر مستقل في أدنى الأسفل (الافتراضي)',
+      'settings.composer.bottomInline': 'الإلحاق بنفس سطر الإحصاءات',
+      'settings.composer.bottomLayoutHint': 'يسري فقط عند اختيار الشريط السفلي: الوضع الافتراضي سطر مستقل في أدنى الأسفل تحت الإحصاءات دون منافستها على المساحة.',
       'composer.repoHint': 'تبديل المستودع',
       'composer.branchHint': 'تبديل الفرع',
       'composer.detached': 'HEAD (منفصل)',
@@ -9668,8 +9820,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': 'पैनल प्लेसमेंट',
         'settings.history.title': 'इतिहास सूची',
         'settings.placement.tab': 'संवाद क्षेत्र में Git टैब दिखाएँ',
-      'settings.composer.title': 'इनपुट बार में Git स्थिति',
-      'settings.composer.hint': 'इनपुट बार के बगल में रिपॉज़िटरी और शाखा दिखाता है — बदलने के लिए क्लिक करें, Git पैनल के साथ सिंक। बंद करने पर इनपुट बार साफ़ रहती है।',
+      'settings.composer.title': 'Git स्थिति पट्टी',
+      'settings.composer.hint': 'रिपॉज़िटरी और शाखा की स्थिति दिखाता है (बदलने के लिए क्लिक करें, Git पैनल से सिंक)। बंद करने पर छिप जाती है।',
+      'settings.composer.place': 'दिखाने की जगह',
+      'settings.composer.placeInput': 'इनपुट बार टूल पंक्ति (डिफ़ॉल्ट)',
+      'settings.composer.placeBottom': 'निचली स्थिति पट्टी (सत्र आँकड़े वाली जगह)',
+      'settings.composer.placeHint': 'डिफ़ॉल्ट रूप से इनपुट बार के टूल में रहती है; सबसे नीचे सत्र आँकड़ों वाली स्थिति पट्टी में भी ले जा सकते हैं।',
+      'settings.composer.bottomLayout': 'नीचे की व्यवस्था',
+      'settings.composer.bottomLine': 'सबसे नीचे अलग पंक्ति (डिफ़ॉल्ट)',
+      'settings.composer.bottomInline': 'आँकड़ों वाली ही पंक्ति में जोड़ें',
+      'settings.composer.bottomLayoutHint': 'सिर्फ़ निचली पट्टी चुनने पर लागू होता है: डिफ़ॉल्ट में सबसे नीचे आँकड़ों के नीचे अलग पंक्ति बनती है, जो आँकड़ों की जगह नहीं खाती।',
       'composer.repoHint': 'रिपॉज़िटरी बदलें',
       'composer.branchHint': 'शाखा बदलें',
       'composer.detached': 'HEAD (पृथक)',
@@ -10158,8 +10318,16 @@ window.__ModuleLoader__.load({
         'settings.placement.title': 'ตำแหน่งแผง',
         'settings.history.title': 'รายการประวัติ',
         'settings.placement.tab': 'แสดงแท็บ Git ในพื้นที่บทสนทนา',
-      'settings.composer.title': 'สถานะ Git ในแถบป้อนข้อความ',
-      'settings.composer.hint': 'แสดงที่เก็บและแบรนช์ข้างแถบป้อนข้อความ — คลิกเพื่อสลับ และซิงก์กับแผง Git ปิดแล้วแถบจะสะอาด',
+      'settings.composer.title': 'แถบสถานะ Git',
+      'settings.composer.hint': 'แสดงสถานะที่เก็บและสาขา (คลิกเพื่อสลับ ซิงก์กับแผง Git) ปิดแล้วจะซ่อนแถบนี้',
+      'settings.composer.place': 'ตำแหน่งที่แสดง',
+      'settings.composer.placeInput': 'แถวเครื่องมือช่องพิมพ์ (ค่าเริ่มต้น)',
+      'settings.composer.placeBottom': 'แถบสถานะด้านล่าง (ตำแหน่งสถิติเซสชัน)',
+      'settings.composer.placeHint': 'ค่าเริ่มต้นอยู่ที่แถวเครื่องมือช่องพิมพ์ และย้ายไปไว้แถบสถานะล่างสุดที่มีสถิติเซสชันได้',
+      'settings.composer.bottomLayout': 'รูปแบบการจัดวางด้านล่าง',
+      'settings.composer.bottomLine': 'เปิดบรรทัดแยกไว้ล่างสุด (ค่าเริ่มต้น)',
+      'settings.composer.bottomInline': 'ต่อท้ายบรรทัดเดียวกับสถิติ',
+      'settings.composer.bottomLayoutHint': 'ใช้เมื่อเลือกแถบด้านล่างเท่านั้น ค่าเริ่มต้นคือแยกบรรทัดไว้ล่างสุดใต้สถิติ ไม่แย่งพื้นที่กับสถิติ',
       'composer.repoHint': 'สลับที่เก็บ',
       'composer.branchHint': 'สลับแบรนช์',
       'composer.detached': 'HEAD (แยกขาด)',
@@ -14068,6 +14236,34 @@ window.__ModuleLoader__.load({
               E('span', { className: 'dig-settings-glyph' }, E(Icon, { name: 'branch', size: 13 })),
               E('span', { id: inputId + '-label', className: 'dig-settings-label', onClick: toggle }, t('settings.composer.title'))),
             E('div', { className: 'dig-settings-subnote' }, t('settings.composer.hint')))
+        })(),
+        (() => {
+          /* Where the repo/branch status bar lives. Default 'input' keeps it in
+             the composer tool row; 'bottom' moves it to the bottom statistics
+             strip. String field, written through selectRow like diffPlacement. */
+          const field = 'composerStatusPlacement'
+          const merged = Object.assign({}, values, textDraft)
+          const shown = composerStatusPlacementOf(merged)
+          return selectRow(field, 'settings.composer.place', shown, [
+            E('option', { key: 'input', value: 'input' }, t('settings.composer.placeInput')),
+            E('option', { key: 'bottom', value: 'bottom' }, t('settings.composer.placeBottom')),
+          ], readOnly === true, t('settings.composer.placeHint'))
+        })(),
+        (() => {
+          /* How the bar sits at the bottom — a SEPARATE setting from the
+             placement above. Default 'line' gives it its own full-width row at
+             the very bottom (below the statistics row, never competing with
+             it); 'inline' appends it onto that same statistics row. Editable
+             while bottom placement is chosen; shown greyed out otherwise so
+             the two options stay discoverable. */
+          const field = 'composerStatusBottomLayout'
+          const merged = Object.assign({}, values, textDraft)
+          const shown = composerStatusBottomLayoutOf(merged)
+          const atBottom = composerStatusPlacementOf(merged) === 'bottom'
+          return selectRow(field, 'settings.composer.bottomLayout', shown, [
+            E('option', { key: 'line', value: 'line' }, t('settings.composer.bottomLine')),
+            E('option', { key: 'inline', value: 'inline' }, t('settings.composer.bottomInline')),
+          ], readOnly === true || atBottom !== true, t('settings.composer.bottomLayoutHint'))
         })(),
         (() => {
           /* Diff placement (issue #28). The old on/off switch could only say
@@ -21591,7 +21787,9 @@ window.__ModuleLoader__.load({
       '.dig-pick-manual-form{display:flex;align-items:center;gap:4px;min-width:0}',
       '.dig-pick-manual-input{flex:1;min-width:0}',
       '.dig-pick-manual-error{margin-top:4px;color:var(--dsw-alias-state-error-primary,var(--dsw-alias-state-warn-primary));font-size:11px;overflow-wrap:anywhere}',
-      '.dig-cs-menu.dig-cs-picker{width:300px;min-width:260px;max-width:340px;max-height:360px;padding:4px;overflow:hidden;background-color:var(--dsh-any-op-menu-cordis,var(--dsw-static-neutral-bluish-00,#fff));background-image:linear-gradient(var(--dsh-any-op-menu-cordis,transparent),var(--dsh-any-op-menu-cordis,transparent))}',
+      '.dig-cs-menu.dig-cs-picker{width:300px;min-width:260px;max-width:min(340px,calc(100vw - 24px));max-height:min(360px,calc(100dvh - 140px));padding:4px;overflow:hidden}',
+      '.dig-cs-menu > .dig-pick{flex:1 1 auto;min-height:0}',
+      '.dig-cs-menu-scroll{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column}',
       /* position:relative: the marquee box paints against this wrapper (the
          scroll container is offset by the search field — same rule as
          .dig-history above). */
@@ -22001,21 +22199,16 @@ window.__ModuleLoader__.load({
       '.dig-cs-add{color:var(--dsw-alias-state-success-primary)}',
       '.dig-cs-del{color:var(--dsw-alias-state-error-primary)}',
       '.dig-cs-lines{display:inline-flex;align-items:center;gap:2px;margin-left:5px}',
-      // .dig-cs-menu opens upward (the composer sits at the bottom of the UI). The surface
-      // carries no backdrop-filter of its own: the data-cordis-panel attribute opts the popover
-      // into dsh-any-background's input-surface channel (--dsw-specific-menu remapped to
-      // var(--dsh-any-op-menu-cordis) on body — see the .dig-selection-bar note:
-      // leading with the op var keeps the fill valid even when the plugin's
-      // surface sampling misses and that remap would otherwise IVCT to transparent).
-      // --dsh-any-op-menu-cordis at the input opacity tier, plus its input blur rule), so fill
-      // opacity and frost follow the composer card exactly. Without that plugin the
-      // theme-owned menu material applies. The static fallback on the rule below lives
-      // on the menu surface only: re-declaring --dsw-alias-bg-layer-* here would inherit
-      // into the search field and pin it back to an opaque surface (the v0.27.1 white
-      // field bug). Dark themes get the matching fallback right after it, or the menu
-      // renders white under light text (issue #15).
-      '.dig-cs-menu{position:absolute;bottom:calc(100% + 6px);left:0;z-index:60;min-width:220px;max-width:320px;max-height:320px;overflow:auto;padding:6px;border-radius:var(--dsw-radius-lg,12px);background-color:var(--dsh-any-op-menu-cordis,var(--dsw-static-neutral-bluish-00,#fff));box-shadow:var(--dsw-elevation-prominent,var(--dsw-elevation-dimmed,0 8px 24px rgba(0,0,0,.2)));color:var(--dsw-alias-label-secondary);font-size:12px;line-height:20px}',
-      'body[data-ds-dark-theme] .dig-cs-menu{background-color:var(--dsh-any-op-menu-cordis,var(--dsw-static-neutral-bluish-850,#2c2c2e))}',
+      /* .dig-cs-menu opens upward in every seat (input row, bottom inline, bottom
+         separate line). Surface material is the theme-owned menu material shared
+         with .dig-menu and official MenuSurface / ContextMeter / stat-dialog cards:
+         data-menu-material='translucent' on the card (so dsh-any-background's menu
+         channel also recognises and themes it) and an isolated ::before layer at
+         z-index:-1 carrying --dsw-specific-menu + --dsw-menu-backdrop-filter, with no
+         opaque fill on the card itself. Never pin --dsw-alias-bg-layer-* here: it
+         would inherit into the search field and turn it opaque (the v0.27.1 bug). */
+      '.dig-cs-menu{position:absolute;bottom:calc(100% + 6px);left:0;z-index:60;box-sizing:border-box;display:flex;flex-direction:column;min-width:220px;max-width:min(320px,calc(100vw - 24px));max-height:340px;overflow:hidden;padding:6px;border:0;border-radius:var(--dsw-radius-lg,12px);background:transparent;isolation:isolate;box-shadow:var(--dsw-elevation-prominent,var(--dsw-elevation-dimmed,0 8px 24px rgba(0,0,0,.2)));--dsw-elevation-stroke-color:var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:20px;--dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);--dsh-scrollbar-thumb-hover:var(--dsw-alias-scrollbar-hover-l2)}',
+      '.dig-cs-menu::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--dsw-specific-menu,var(--dsw-menu-surface-fill,var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-layer-1))));-webkit-backdrop-filter:var(--dsw-menu-backdrop-filter,blur(40px) saturate(150%));backdrop-filter:var(--dsw-menu-backdrop-filter,blur(40px) saturate(150%));pointer-events:none}',
       '.dig-cs-item{display:flex;align-items:center;gap:8px;width:100%;padding:5px 10px;border:none;border-radius:var(--dsw-radius-sm,8px);background:transparent;color:var(--dsw-alias-label-primary);font-family:inherit;font-size:13px;line-height:20px;cursor:pointer;text-align:left}',
       '.dig-cs-item:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}',
       '.dig-cs-item:disabled{opacity:.5;cursor:default}',
@@ -22027,6 +22220,22 @@ window.__ModuleLoader__.load({
       '.dig-cs-item-note{color:var(--dsw-alias-label-tertiary);font-size:11px;flex:none}',
       '.dig-cs-item-counts{display:inline-flex;gap:5px;margin-left:auto;flex:none;font-variant-numeric:tabular-nums;font-size:11px}',
       '.dig-cs-static{color:var(--dsw-alias-label-tertiary);cursor:default}',
+      /* ---- bottom status strip seats (portaled into/after [data-composer-dock]).
+         In inline mode .dig-cs-dock-inline-host is display:contents, so
+         .dig-cs-root.dig-cs-bottom-inline is a direct flex item of .dock (flex,
+         justify-content:center, gap:12px). Match host StatsPills / ContextMeter
+         trigger metrics (22px line, 1px 8px pad, secondary-minus-1 font size). */
+      '.dig-cs-bottom{order:10;flex:none;flex-wrap:nowrap;white-space:nowrap}',
+      '.dig-cs-bottom .dig-cs-pill{height:22px;padding:1px 8px;font-size:calc(var(--dsh-content-font-size-secondary,13px) - 1px);line-height:20px;color:var(--dsw-alias-label-tertiary)}',
+      '.dig-cs-bottom .dig-cs-pill:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}',
+      '.dig-cs-bottom .dig-cs-name{max-width:min(200px,32vw)}',
+      '.dig-cs-dock-inline-host{display:contents}',
+      /* Separate line: a dedicated row appended AFTER [data-composer-dock] in
+         InputBar's column .root. The native statistics row keeps its exact
+         flex container untouched; our strip is centered in its own full-width
+         row at the very bottom of the composer area. */
+      '.dig-cs-dock-line-host{align-self:center;width:100%;max-width:100%;box-sizing:border-box;display:flex;justify-content:center;min-height:calc(22px + var(--dsh-content-font-delta-secondary,0px));padding-top:2px}',
+      '.dig-cs-bottom-line{flex:0 1 auto;width:auto;max-width:100%;justify-content:center;min-width:0}',
       /* ---- ModelRoutePicker (issue #19) ---- */
       '.dig-mrp-root{position:relative;display:inline-flex;flex:none;min-width:0}',
       '.dig-mrp-trigger{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:220px;font-size:11px;line-height:16px}',
@@ -22379,6 +22588,37 @@ window.__ModuleLoader__.load({
       if (ready === null) return true
       const value = ready.value !== null && typeof ready.value === 'object' ? ready.value.composerStatus : undefined
       return value !== false
+    }
+
+    /* Where the repo/branch status bar lives, and — when at the bottom — how it
+       sits relative to the session statistics row. ONE reader pair shared by
+       the settings card, the slot-seat switch in apply() and the component:
+         composerStatusPlacement:    'input' (default) | 'bottom'
+         composerStatusBottomLayout: 'line'  (default) | 'inline' */
+    function composerStatusPlacementOf(values) {
+      return values !== null && typeof values === 'object' && values.composerStatusPlacement === 'bottom' ? 'bottom' : 'input'
+    }
+
+    function composerStatusBottomLayoutOf(values) {
+      return values !== null && typeof values === 'object' && values.composerStatusBottomLayout === 'inline' ? 'inline' : 'line'
+    }
+
+    function composerStatusPlacement() {
+      const ready = railFormReady()
+      return composerStatusPlacementOf(ready === null ? null : ready.value)
+    }
+
+    function composerStatusBottomLayout() {
+      const ready = railFormReady()
+      return composerStatusBottomLayoutOf(ready === null ? null : ready.value)
+    }
+
+    /* Resolved rendering mode: 'input' (inline in the tool row), 'bottom-inline'
+       (same dock row as the session statistics), 'bottom-line' (own row at the
+       very bottom below the dock row). */
+    function composerStatusSeatMode() {
+      if (composerStatusPlacement() !== 'bottom') return 'input'
+      return composerStatusBottomLayout() === 'inline' ? 'bottom-inline' : 'bottom-line'
     }
 
     /* Where a diff opens (issue #28). The old boolean could only say "panel" or
@@ -22748,7 +22988,7 @@ window.__ModuleLoader__.load({
           E('span', { className: 'dig-mrp-label' }, current === null ? t('modelRoute.pick') : modelName),
           effortLabel === '' ? null : E('span', { className: 'dig-mrp-effort' }, effortLabel),
           E(Icon, { name: 'chevron', size: 9 })),
-        open !== true ? null : E('div', { className: 'dig-cs-menu dig-mrp-menu', role: 'menu' },
+        open !== true ? null : E('div', { className: 'dig-cs-menu dig-mrp-menu', role: 'menu', 'data-menu-material': 'translucent' }, E('div', { className: 'dig-cs-menu-scroll' },
           s !== null && typeof s.error === 'string' && s.error !== ''
             ? E('div', { className: 'dig-mrp-error', role: 'status' }, s.error)
             : null,
@@ -22801,14 +23041,16 @@ window.__ModuleLoader__.load({
             },
               E('span', { className: 'dig-cs-item-name' }, level.label),
               E('span', { className: 'dig-cs-item-note' }, selected === true ? E(Icon, { name: 'check', size: 11 }) : null))
-          })))
+          }))))
     }
 
     function ComposerGitStatus(props) {
       const ctx = props.ctx
       const t = props.t
       const sessionId = typeof props.sessionId === 'string' && props.sessionId !== '' ? props.sessionId : 'default'
-      const [enabled, setEnabled] = useState(() => composerStatusEnabled())
+      const [seatState, setSeatState] = useState(() => ({ enabled: composerStatusEnabled(), mode: composerStatusSeatMode() }))
+      const enabled = seatState.enabled
+      const seatMode = seatState.mode
       const cwd = useSessionCwd(ctx, sessionId)
       const workspaceDirs = useWorkspaceDirs(sessionId)
       const repoExtras = repoExtraPathsOf(sessionId, workspaceDirs)
@@ -22855,14 +23097,52 @@ window.__ModuleLoader__.load({
       const statsStampRef = useRef('')
       const statsAtRef = useRef(0)
       const rootRef = useRef(null)
+      const anchorRef = useRef(null)
+      const [bottomHost, setBottomHost] = useState(null)
 
-      /* The switch flips live through the same rail-config notify walk the
-         settings card and the conversation tab ride. */
+      /* Both the master switch and the seat placement flip live through the
+         same rail-config notify walk the settings card rides. */
       useEffect(() => {
-        const sync = () => setEnabled(composerStatusEnabled())
+        const sync = () => {
+          const next = { enabled: composerStatusEnabled(), mode: composerStatusSeatMode() }
+          setSeatState((prev) => (prev.enabled === next.enabled && prev.mode === next.mode ? prev : next))
+        }
         sync()
         return subscribeRailConfig(sync)
       }, [])
+
+      /* Bottom seats portal the card into THIS composer's own dock area, using
+         a hidden span inside conversation.input.left as the React mount anchor.
+         Why not slot 'conversation.composer.dock'? InputBar only renders that
+         slot once variant === 'composer', so a fresh session on the hero draft
+         screen would lose its repo/branch bar; input.left is always mounted.
+         - 'bottom-inline' appends a display:contents host into [data-composer-dock]
+           (.dock: flex, gap 12px), joining that row without touching its CSS.
+         - 'bottom-line' inserts a full-width host row right AFTER [data-composer-dock]
+           inside InputBar's column .root, below every stats pill at the very
+           bottom, never modifying .dock's flex-wrap or competing for its row. */
+      useEffect(() => {
+        if (seatMode === 'input' || typeof document === 'undefined') { setBottomHost(null); return undefined }
+        const anchor = anchorRef.current
+        if (anchor === null || anchor === undefined || typeof anchor.closest !== 'function') return undefined
+        const seat = anchor.closest('[data-composer-seat]')
+        const dock = seat !== null && seat !== undefined ? seat.querySelector('[data-composer-dock]') : null
+        if (dock === null || dock === undefined || dock.parentNode === null || dock.parentNode === undefined) return undefined
+        const host = document.createElement('div')
+        host.setAttribute('data-dig-status-dock-host', seatMode)
+        if (seatMode === 'bottom-line') {
+          host.className = 'dig-cs-dock-line-host'
+          dock.parentNode.insertBefore(host, dock.nextSibling)
+        } else {
+          host.className = 'dig-cs-dock-inline-host'
+          dock.appendChild(host)
+        }
+        setBottomHost(host)
+        return () => {
+          if (host.parentNode !== null && host.parentNode !== undefined) host.parentNode.removeChild(host)
+          setBottomHost(null)
+        }
+      }, [seatMode])
 
       /* Discovery per workspace; the pick order matches the panel's (remembered
          repo → workspace root when it is a repository → first row). */
@@ -22977,10 +23257,12 @@ window.__ModuleLoader__.load({
         return () => document.removeEventListener('mousedown', close)
       }, [menu])
 
-      if (enabled !== true) return null
-      const data = repoState
-      if (data === null || (data.isRepo !== true && (data.repos === undefined || data.repos.length === 0))) return null
-      const repoPaths = data.repos.map((repo) => repo.path)
+      /* In bottom mode we still build card against an empty stand-in so the
+         hidden anchor span always renders (bottomHost resolves from it). */
+      const data = repoState !== null && repoState !== undefined ? repoState : { isRepo: false, repos: [] }
+      const pillVisible = enabled === true && repoState !== null && repoState !== undefined
+        && (repoState.isRepo === true || (Array.isArray(repoState.repos) && repoState.repos.length > 0))
+      const repoPaths = Array.isArray(data.repos) ? data.repos.map((repo) => repo.path) : []
       /* Keep the menu reachable for a single checkout: it holds the manual
          path entry that opens a repository outside the workspace scan. */
       const singleRepo = repoPaths.length === 0
@@ -23094,7 +23376,8 @@ window.__ModuleLoader__.load({
         return row
       }
 
-      return E('div', { ref: rootRef, className: 'dig-cs-root', 'data-dsh-ide-git-status': '' },
+      const rootClass = 'dig-cs-root' + (seatMode !== 'input' ? ' dig-cs-bottom' : '') + (seatMode === 'bottom-line' ? ' dig-cs-bottom-line' : '') + (seatMode === 'bottom-inline' ? ' dig-cs-bottom-inline' : '')
+      const card = E('div', { ref: rootRef, className: rootClass, 'data-dsh-ide-git-status': '', 'data-dig-seat': seatMode },
         E('button', {
           type: 'button',
           className: 'dig-cs-pill',
@@ -23117,7 +23400,7 @@ window.__ModuleLoader__.load({
         statsNode,
         behind > 0 ? E('span', { className: 'dig-cs-badge dig-cs-behind', title: t('composer.behindHint') }, '↓' + String(behind)) : null,
         ahead > 0 ? E('span', { className: 'dig-cs-badge dig-cs-ahead', title: t('composer.aheadHint') }, '↑' + String(ahead)) : null,
-        menu === 'repo' ? E('div', { className: 'dig-cs-menu dig-cs-picker', 'data-cordis-panel': '' },
+        menu === 'repo' ? E('div', { className: 'dig-cs-menu dig-cs-picker', 'data-menu-material': 'translucent' },
           /* v0.19.2: one row per checkout — the repository's own name first
              (origin URL basename, falling back to the directory name), and the
              single-level directory name as a small sub line only when the two
@@ -23138,8 +23421,8 @@ window.__ModuleLoader__.load({
           }))
           : null,
         menu === 'branch' ? (branchLoading === true || branchList === null
-          ? E('div', { className: 'dig-cs-menu', 'data-cordis-panel': '' }, E('div', { className: 'dig-cs-item dig-cs-static' }, '…'))
-          : E('div', { className: 'dig-cs-menu dig-cs-picker', 'data-cordis-panel': '' },
+          ? E('div', { className: 'dig-cs-menu', 'data-menu-material': 'translucent' }, E('div', { className: 'dig-cs-item dig-cs-static' }, '…'))
+          : E('div', { className: 'dig-cs-menu dig-cs-picker', 'data-menu-material': 'translucent' },
             E(SearchPicker, {
               key: 'composer-branch',
               mode: 'branch',
@@ -23154,6 +23437,14 @@ window.__ModuleLoader__.load({
               },
               onClose: () => setMenu(null),
             })))
+          : null,
+      )
+      if (seatMode === 'input') return pillVisible === true ? card : null
+      if (pillVisible !== true) return E('span', { ref: anchorRef, 'data-dig-status-anchor': '', style: { display: 'none' } })
+      return E(Fragment, null,
+        E('span', { ref: anchorRef, 'data-dig-status-anchor': '', style: { display: 'none' } }),
+        bottomHost !== null && ReactDOM !== null && typeof ReactDOM.createPortal === 'function'
+          ? ReactDOM.createPortal(card, bottomHost)
           : null,
       )
     }
@@ -23930,13 +24221,13 @@ window.__ModuleLoader__.load({
         }, 'dsh-ide-git: conversation view tab')
       })
 
-      /* ---- door 4: the composer status pill (issue: status in the input bar) ---- */
-      /* A tiny repo/branch/change readout inside the host composer's tool row,
-         in the 'conversation.input.left' gap right of the permission chip. It
-         shares the first-paint cache's read paths (read-only routes only) and
-         syncs repository/branch selection with the panel through the module
-         store above. The slot is a plain list; a host without ui-conversation
-         never mounts it and nothing throws. */
+      /* ---- door 4: the Git status bar (input tool row OR bottom dock seats) ---- */
+      /* Always registered once on 'conversation.input.left' (beside the
+         permission chip, in the gap right of it) as the stable React mount.
+         ComposerGitStatus reads composerStatusSeatMode() and, when placed at
+         the bottom, portals its card into/after that composer's
+         [data-composer-dock] (see ComposerGitStatus for why input.left is the
+         anchor instead of conversation.composer.dock). */
       ctx.inject(['slots'], (pillCtx) => {
         const pillSlots = pillCtx.get('slots')
         if (pillSlots === undefined || pillSlots === null || typeof pillSlots.inject !== 'function') return
@@ -23950,6 +24241,7 @@ window.__ModuleLoader__.load({
           }
         }, 'dsh-ide-git: composer status pill')
       })
+
 
       /* ---- session-switch prewarm ---- */
       /* Warm the first-paint cache the moment a workspace session becomes

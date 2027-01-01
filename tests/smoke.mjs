@@ -3510,36 +3510,104 @@ test('repo and branch switchers search on type and fold slash namespaces (v0.27.
   for (const key of ['repo.filter', 'picker.empty']) {
     assert.equal((client.match(new RegExp("'" + key.replace(/\./g, '\\.') + "':", 'g')) || []).length, 21, '21 gates carry ' + key)
   }
-  // v0.27.1: the composer picker rides dsh-any-background's input-tier fill.
-  // v0.27.2: the menu must not re-declare --dsw-alias-bg-layer-* (it inherits
-  // into the search field and pins it opaque), and the field itself paints no
-  // fill so it fades with the popover like the panel's commit box.
-  // A low-alpha fill alone is too ghostly over a busy wallpaper, so the picker
-  // stacks the plugin fill one extra time. The second layer is transparent
-  // without the plugin, leaving the stock opaque fallback untouched. It must
-  // not depend on html.dab-input-frost: the user can keep input blur at 0
-  // while still wanting a readable menu surface.
+  // v0.49.0: the composer status menus share the exact theme-owned menu material
+  // used by official MenuSurface / ContextMeter / stat-dialog (and our own
+  // .dig-menu): data-menu-material='translucent' on the card plus an isolated
+  // ::before material layer at z-index:-1 carrying --dsw-specific-menu and
+  // --dsw-menu-backdrop-filter. The retired --dsh-any-op-menu-cordis opaque
+  // fallback painted #2c2c2e with no backdrop-filter whenever dsh-any-background
+  // was not installed (user screenshot: solid repo picker vs frosted host cards).
   const pickerCard = cssRule('.dig-cs-menu.dig-cs-picker')
-  assert.match(pickerCard, /background-color:var\(--dsh-any-op-menu-cordis,var\(--dsw-static-neutral-bluish-00,#fff\)\)/,
-    'the picker keeps the plugin transparency variable and a theme-safe fallback')
-  assert.match(pickerCard, /background-image:linear-gradient\(var\(--dsh-any-op-menu-cordis,transparent\),var\(--dsh-any-op-menu-cordis,transparent\)\)/,
-    'the picker stacks the plugin fill once so a low-alpha menu still reads as a surface')
-  assert.doesNotMatch(pickerCard, /backdrop-filter/,
-    'the picker must not install a second backdrop root; data-cordis-panel already blurs')
+  assert.doesNotMatch(pickerCard, /--dsh-any-/, 'the picker uses the theme-owned menu material, not a wallpaper-plugin variable')
+  assert.doesNotMatch(pickerCard, /background(-color|-image)?:/, 'the picker card paints no own fill; the ::before material layer owns it')
+  assert.doesNotMatch(pickerCard, /backdrop-filter/, 'backdrop-filter stays on the isolated ::before layer, never a backdrop root on the card')
   assert.equal(client.includes("'.dab-input-frost .dig-cs-menu.dig-cs-picker{"), false,
     'the surface must not depend on the input-frost marker (blur can be 0)')
   const menuCard = cssRule('.dig-cs-menu')
-  assert.doesNotMatch(menuCard, /--dsw-alias-bg-layer-[12]:/,
-    'the menu must not pin the host layer tokens into every child')
-  assert.match(menuCard, /background-color:var\(--dsh-any-op-menu-cordis,var\(--dsw-static-neutral-bluish-00,#fff\)\)/,
-    'the menu surface falls back to the light static token, not a child-pinned alias')
-  const menuDark = cssRule('body[data-ds-dark-theme] .dig-cs-menu')
-  assert.match(menuDark, /--dsw-static-neutral-bluish-850/,
-    'the dark menu keeps its own static fallback (issue #15)')
+  assert.doesNotMatch(menuCard, /--dsw-alias-bg-layer-[12]:/, 'the menu must not pin the host layer tokens into every child')
+  assert.doesNotMatch(menuCard, /--dsh-any-/, 'the menu surface does not depend on dsh-any-background tokens')
+  assert.match(menuCard, /background:transparent/, 'the menu card itself is transparent so its ::before layer supplies the material')
+  assert.match(menuCard, /isolation:isolate/, 'the menu card isolates its z-index:-1 material layer')
+  const menuMaterial = cssRule('.dig-cs-menu::before')
+  assert.match(menuMaterial, /z-index:-1/, 'the material paints behind the menu rows')
+  assert.match(menuMaterial, /border-radius:inherit/)
+  assert.match(menuMaterial, /background:var\(--dsw-specific-menu,/)
+  assert.match(menuMaterial, /backdrop-filter:var\(--dsw-menu-backdrop-filter,/)
+  assert.match(menuMaterial, /pointer-events:none/)
+  assert.equal(client.includes("'body[data-ds-dark-theme] .dig-cs-menu{"), false,
+    'dark and light themes both read --dsw-specific-menu from the theme instead of an opaque dark constant')
+  for (const anchor of [
+    "className: 'dig-cs-menu dig-cs-picker', 'data-menu-material': 'translucent'",
+    "className: 'dig-cs-menu', 'data-menu-material': 'translucent'",
+    "className: 'dig-cs-menu dig-mrp-menu', role: 'menu', 'data-menu-material': 'translucent'",
+  ]) {
+    assert.ok(client.includes(anchor), 'menu surface carries the official marker: ' + anchor)
+  }
   const pickSearch = cssRule('.dig-pick-search')
   assert.match(pickSearch, /background:transparent/, 'the sticky search strip paints no extra surface')
   const pickInput = cssRule('.dig-pick-input')
   assert.match(pickInput, /background:transparent/, 'the search field is glass over the menu, not a white box')
+})
+
+test('composer status bar placement (input default / bottom line default / bottom inline) is wired end to end', () => {
+  const card = client.slice(client.indexOf('function RailSettingsCard('), client.indexOf('function RailSettings('))
+  // Host row Config declares both volatile string fields with the requested defaults.
+  assert.match(host, /shape\.composerStatusPlacement = schema\.string\(\)\.default\('input'\)\.volatile\(\)/,
+    'composerStatusPlacement defaults to input and is volatile')
+  assert.match(host, /shape\.composerStatusBottomLayout = schema\.string\(\)\.default\('line'\)\.volatile\(\)/,
+    'composerStatusBottomLayout defaults to line (its own bottom row) and is volatile')
+
+  // Settings card writes both through selectRow with the two expected options.
+  assert.match(card, /const field = 'composerStatusPlacement'[\s\S]*?selectRow\(field, 'settings\.composer\.place', shown, \[[\s\S]*?value: 'input'[\s\S]*?value: 'bottom'/,
+    'placement select offers input and bottom')
+  assert.match(card, /const field = 'composerStatusBottomLayout'[\s\S]*?selectRow\(field, 'settings\.composer\.bottomLayout', shown, \[[\s\S]*?value: 'line'[\s\S]*?value: 'inline'/,
+    'bottom layout select offers line and inline')
+
+  // Pure readers: unknown/missing values fall back to the defaults.
+  const hStart = client.indexOf('    function composerStatusPlacementOf(values) {')
+  const hEnd = client.indexOf('    function diffPlacementOf()', hStart)
+  assert.ok(hStart >= 0 && hEnd > hStart, 'placement readers exist beside composerStatusEnabled')
+  const readers = new Function(client.slice(hStart, hEnd) + '\nreturn { composerStatusPlacementOf, composerStatusBottomLayoutOf }')()
+  assert.equal(readers.composerStatusPlacementOf(null), 'input')
+  assert.equal(readers.composerStatusPlacementOf({}), 'input')
+  assert.equal(readers.composerStatusPlacementOf({ composerStatusPlacement: 'bogus' }), 'input')
+  assert.equal(readers.composerStatusPlacementOf({ composerStatusPlacement: 'bottom' }), 'bottom')
+  assert.equal(readers.composerStatusBottomLayoutOf(null), 'line')
+  assert.equal(readers.composerStatusBottomLayoutOf({}), 'line')
+  assert.equal(readers.composerStatusBottomLayoutOf({ composerStatusBottomLayout: 'weird' }), 'line')
+  assert.equal(readers.composerStatusBottomLayoutOf({ composerStatusBottomLayout: 'inline' }), 'inline')
+
+  // Stable mount anchor on conversation.input.left; bottom seats portal into composer dock.
+  const d4Start = client.indexOf('      /* ---- door 4: the Git status bar')
+  const d4End = client.indexOf('      /* ---- session-switch prewarm ---- */', d4Start)
+  assert.ok(d4Start >= 0 && d4End > d4Start, 'door 4 status bar block exists')
+  const door4 = client.slice(d4Start, d4End)
+  assert.match(door4, /pillSlots\.inject\('conversation\.input\.left'/, 'mount anchor registers on conversation.input.left')
+  assert.equal(door4.includes("slots.inject('conversation.composer.dock'"), false, 'anchor must not rely on conversation.composer.dock (absent on hero drafts)')
+
+  // Portal placement logic in ComposerGitStatus.
+  const csStart = client.indexOf('    function ComposerGitStatus(props) {')
+  const csBody = client.slice(csStart, csStart + 23000)
+  assert.match(csBody, /composerStatusSeatMode\(\)/, 'status bar subscribes to resolved seat mode')
+  assert.match(csBody, /subscribeRailConfig\(sync\)/, 'seat mode follows row Config changes live')
+  assert.match(csBody, /anchor\.closest\('\[data-composer-seat\]'\)/, 'portal target is scoped to this composer\'s own [data-composer-seat]')
+  assert.match(csBody, /querySelector\('\[data-composer-dock\]'\)/, 'portal target finds [data-composer-dock]')
+  assert.match(csBody, /insertBefore\(host, dock\.nextSibling\)/, 'bottom-line host row sits immediately AFTER the native statistics dock')
+  assert.match(csBody, /dock\.appendChild\(host\)/, 'bottom-inline host joins inside the dock row')
+  assert.match(csBody, /host\.parentNode\.removeChild\(host\)/, 'portal host element is removed from dock DOM on unmount/seat change')
+  assert.match(csBody, /ReactDOM\.createPortal\(card, bottomHost\)/, 'bottom card renders through createPortal into bottomHost')
+  assert.match(cssRule('.dig-cs-dock-inline-host'), /display:contents/, 'inline host adds no extra box inside the dock flex row')
+  assert.match(cssRule('.dig-cs-dock-line-host'), /width:100%/, 'separate-line host takes a full row below the statistics dock')
+  assert.match(cssRule('.dig-cs-bottom-line'), /justify-content:center/, 'bottom-line strip centers its pills in its own row')
+
+  // New settings strings ship in all 21 full dictionaries plus this test/card usage.
+  for (const key of [
+    'settings.composer.place', 'settings.composer.placeInput', 'settings.composer.placeBottom', 'settings.composer.placeHint',
+    'settings.composer.bottomLayout', 'settings.composer.bottomLine', 'settings.composer.bottomInline', 'settings.composer.bottomLayoutHint',
+  ]) {
+    const occurrences = client.split("'" + key + "'").length - 1
+    assert.ok(occurrences >= 22, key + ' must ship in ZH + EN + every LOCALES entry (saw ' + occurrences + ')')
+  }
 })
 
 test('panel and composer repo pickers share origin-name labels with the directory as a subline', () => {

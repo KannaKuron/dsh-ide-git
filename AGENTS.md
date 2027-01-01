@@ -122,6 +122,8 @@
   - **非抛异常冲突**:宿主 `merge`/`rebase`/`cherryPick`/`revert`/`stashApply` 冲突返回 `{ conflicted: true, output }` 不 throw,`run` 必须检测 `result.conflicted === true` 并调 `reportFailure(..., { method, forceKind })`;`result.pushError` 必须带 `localCommit: true` 提示本地提交已保存。
   - 统一入口 Panel `reportFailure(message, code, meta)` → `pushGitFailureNotice`;composer/概览卡等非 Panel 错误也走 `pushGitFailureNotice`。中性提示(`note`/`noteBanner`)保留。允许保留的内联状态只有:「全部仓库」卡内读取失败原因 + `all.retry`(不变量 22)与工作区 diff 浮窗内容区 `diffError`。冒烟测试强制无内嵌错误横幅类名、`setErrorCode`、22 门词典键齐全与语言纯净。
 
+28. **Git 状态条位置与弹层材质（v0.49.0）**。`composerStatus` 是总开关；`composerStatusPlacement`（`'input'` 默认 / `'bottom'`）与 `composerStatusBottomLayout`（`'line'` 默认 / `'inline'`）都是行 Config **volatile string**，必须宿主 `src/host/config.js` 与客户端同步声明。组件始终注册在 `conversation.input.left`（稳定锚点），底部两档用 `ReactDOM.createPortal` 挂到当前 `[data-composer-seat]` 的 dock 区：同行挂进 `[data-composer-dock]`（`.dig-cs-dock-inline-host` `display:contents`），单独行插在 `[data-composer-dock]` 之后（`.dig-cs-dock-line-host`，最底下独占一行）。**不要改挂 `conversation.composer.dock` 槽**（hero 起草页宿主不渲染它，且切换会卸载重挂组件），也不要给 `.dock` 加 `flex-wrap`。**`.dig-cs-menu` 材质只走官方配方**：卡片带 `data-menu-material: 'translucent'`、`isolation:isolate`、自身 `background:transparent`，材质画在 `.dig-cs-menu::before`（`z-index:-1`、`background:var(--dsw-specific-menu,...)`、`backdrop-filter:var(--dsw-menu-backdrop-filter,...)`）——禁止 `--dsh-any-*` 变量、`data-cordis-panel`、不透明静态色或把背景直接画在 `.dig-cs-menu` 上；滚动内容放内部 `.dig-pick-list` / `.dig-cs-menu-scroll`，`ModelRoutePicker` 的 `.dig-mrp-menu` 同样遵守。
+
 ## 文档规范
 
 - **README 顶部顺序:标题 → 收录徽章 → 中英互切链接 → 简介引用块**,语言切换照生态惯例写:`简体中文 | [English](README_EN.md)`(英文页 `[简体中文](README.md) | English`)。

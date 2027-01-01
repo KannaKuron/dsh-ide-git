@@ -3,6 +3,26 @@
 > 倒序排列,新版本条目在最上面。条目格式:`## vX.Y.Z — YYYY-MM-DD` + 类型(feat / fix / docs / chore)+ 要点 + 相关链接。
 > 纪律见 AGENTS.md「变更记录纪律」:发版前先更新本文件并随版本提交。
 
+## v0.49.0 — 2027-01-02
+
+**类型**：feat · Git 状态条位置可配置（输入框 / 底部统计栏同行 / 底部最下方单独一行）+ 弹层统一为官方磨砂透明材质
+
+- **状态条位置与底部排版两个独立设置**：在「设置」→「Git 工具窗口」→「面板放置」里，原有「Git 状态条」开关保留为总开关，下方新增两个下拉（row Config volatile 字段，实时写入实时生效，无需刷新）：
+  - `composerStatusPlacement`（显示位置）：`'input'`（默认，输入框工具条，保持原有位置与行为）或 `'bottom'`（底部状态栏，即会话统计「N 轮 N 步 · tok/s」「N tok · 缓存命中 N%」与上下文百分比所在位置）。
+  - `composerStatusBottomLayout`（底部排版，默认 `'line'`）：仅在 `composerStatusPlacement === 'bottom'` 时启用（在输入框时置灰展示以便发现选项）。`'line'` = **单独开一行（最底下，默认）**，独占会话统计下方最底部一整行，不与统计行抢位置；`'inline'` = **拼接到统计同一行**，跟在上下文百分比后面同一水平线排列。
+- **底部挂载方式（真实 DOM 验证后定案）**：
+  - 组件始终以 `conversation.input.left` 槽作为稳定的 React 挂载锚点（隐藏 `span[data-dig-status-anchor]`），位置切到底部时通过 `ReactDOM.createPortal` 把状态条卡片挂进当前输入框所属 `[data-composer-seat]` 下的 dock 区域：`'bottom-inline'` 挂进 `[data-composer-dock]` 内（`display:contents` 宿主容器，不新增多余布局盒），`'bottom-line'` 插在 `[data-composer-dock]` **之后**的同级独立行（`.dig-cs-dock-line-host`）。
+  - **为什么不用 `conversation.composer.dock` 槽**：宿主 `InputBar` 仅在 `variant === 'composer'` 时渲染该槽，空白会话起草页（hero）不渲染——只挂该槽会让新建会话在发第一条消息前丢失仓库/分支条。`input.left` 始终挂载，配合 Portal 让底部位置在起草页和正式会话都一致生效，且**完全不修改宿主 `.dock` 的 `flex-wrap` 等 CSS**（隔离真机断言 `flexWrap === 'nowrap'` 且互不挤压）。
+  - 卸载或切回 `'input'` 时清理函数移除 Portal 宿主容器（`[data-dig-status-dock-host]`），实测切回后零残留 DOM 容器、零 pageerror。
+  - 底部胶囊尺寸对齐宿主统计胶囊（22px 行高、`1px 8px` 内边距、`secondary - 1px` 字号）。
+- **弹出卡片材质与宿主官方磨砂透明完全同步**：
+  - 根因：`.dig-cs-menu` 原先写着 `background-color: var(--dsh-any-op-menu-cordis, var(--dsw-static-neutral-bluish-850,#2c2c2e))` 且**完全没有 `backdrop-filter`**。未安装 `dsh-any-background` 时壁纸变量缺省，回退成不透明 `#2c2c2e` 死灰卡片（用户截图对比：宿主的「会话统计」/官方菜单是磨砂半透明，我们的仓库/分支下拉是不透明块）。
+  - 修复：仓库弹层、分支弹层、`ModelRoutePicker`（AI 提交信息模型）弹层统一改为与官方 `MenuSurface` 及本插件 `.dig-menu` 一致的材质配方——卡片带 `data-menu-material="translucent"`、`isolation:isolate`、`background:transparent`，材质画在独立 `::before` 层（`z-index:-1`、`border-radius:inherit`、`background:var(--dsw-specific-menu,...)`、`backdrop-filter:var(--dsw-menu-backdrop-filter,...)`、`pointer-events:none`），去掉 `data-cordis-panel` 与所有 `--dsh-any-*` / 不透明色覆盖。该标识也被 `dsh-any-background` 原生识别（菜单层令牌与模糊变量在 `[data-menu-material]` 上覆盖），有无壁纸插件两种环境材质都与宿主官方菜单一致。
+  - `.dig-cs-menu` 改为纵向 flex + `overflow:hidden`（滚动放在内部 `.dig-pick-list` / `.dig-cs-menu-scroll` 中），磨砂层不随内容滚动跑偏；搜索输入框与列表项保持透明不叠白底。
+  - 实测（隔离 `DSH_HOME` + 发布版 `@deepseek-ai/dsh@0.4.1-alpha.2` + 本地模拟模型跑通真实回合生成真实统计胶囊，Playwright + Chrome）：三种位置弹层的 `::before` computed `backgroundColor: rgba(48, 49, 54, 0.64)` 与 `backdropFilter: blur(40px) saturate(1.5)` 均与宿主「会话统计」弹层及官方 `MenuSurface` **逐项完全相等**；三种位置切换实时持久化到 profile `cordis.patch.yml`，全程 0 pageerror；`ModelRoutePicker` 弹层同为磨砂透明。
+- **多语言**：`settings.composer.title`/`hint` 更新为状态条通用表述，新增 8 个 `settings.composer.*` 键，全部同步进 21 本全量词典（ZH、EN 与 19 门 `LOCALES`，插入位置一致保证键序对齐）。
+- **测试**：`npm test` 223/223 全绿（更新 `.dig-cs-menu` 材质断言为官方 theme-owned 材质契约，新增状态条位置/底部排版端到端接线单测）；`scripts/ssr-check.mjs` 4 项通过；隔离实例三种位置、默认值、设置写入持久化、Portal 挂载与清理、材质对比均实测通过。
+
 ## v0.48.4 — 2027-01-01
 
 **类型**：feat · Git 报错人性化解析 + 推荐处理建议与一键操作，提示随界面当前语言实时切换
